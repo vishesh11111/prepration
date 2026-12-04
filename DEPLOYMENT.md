@@ -4,7 +4,8 @@
 
 | Variable | Required | Notes |
 |---|---|---|
-| `DATABASE_URL` | yes | PostgreSQL connection string |
+| `DATABASE_URL` | yes | Connection used by the app (on Neon: the pooled `-pooler` host + `&pgbouncer=true`) |
+| `DIRECT_URL` | yes | Direct (non-pooled) connection used by `prisma migrate` (locally: same as `DATABASE_URL`) |
 | `SESSION_SECRET` | yes | ≥ 32 random characters; changing it signs everyone out |
 | `OPENAI_API_KEY` | if AI | Server-side only. Empty = no-AI mode |
 | `OPENAI_MODEL` | no | Default `gpt-4o-mini` |
@@ -16,6 +17,7 @@
 docker build -t germany-it-academy .
 docker run -d --name academy -p 3000:3000 \
   -e DATABASE_URL="postgresql://user:pass@db-host:5432/academy?schema=public" \
+  -e DIRECT_URL="postgresql://user:pass@db-host:5432/academy?schema=public" \
   -e SESSION_SECRET="$(openssl rand -hex 32)" \
   -e OPENAI_API_KEY= \
   germany-it-academy
@@ -51,10 +53,11 @@ PORT=3000 pm2 start .next/standalone/server.js --name academy
 
 Repository: `https://github.com/vishesh11111/prepration` (the app is at the repository root).
 
-1. **Database** — create a free PostgreSQL database on [Neon](https://neon.tech) (or Supabase). Copy the **direct (non-pooled)** connection string, e.g. `postgresql://user:pass@ep-xxx.region.aws.neon.tech/neondb?sslmode=require`. Prisma migrations need a direct connection.
+1. **Database** — create a free PostgreSQL database on [Neon](https://neon.tech) (or Supabase). Copy BOTH connection strings: the **pooled** one (host contains `-pooler`) and the **direct** one (no `-pooler`). Prisma migrations need the direct connection.
 2. **Import** — on vercel.com → *Add New… → Project* → import `vishesh11111/prepration`. Framework preset: **Next.js**; root directory: `./`.
 3. **Environment variables** (Project → Settings → Environment Variables, for Production and Preview):
-   - `DATABASE_URL` — the Neon connection string from step 1
+   - `DATABASE_URL` — the pooled Neon string with `&pgbouncer=true` added at the end
+   - `DIRECT_URL` — the direct Neon string (used only for migrations)
    - `SESSION_SECRET` — a new random value: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
    - `OPENAI_API_KEY` — optional (AI features); leave unset for no-AI mode
    - `OPENAI_MODEL` — optional, default `gpt-4o-mini`

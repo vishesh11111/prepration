@@ -8,7 +8,10 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  // DATABASE_URL: runtime connection (pooled on Neon/Vercel). DIRECT_URL: non-pooled, used by prisma migrate.
+  // Locally both point to the same database.
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {

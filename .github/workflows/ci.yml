@@ -12,6 +12,7 @@ jobs:
           --health-cmd "pg_isready -U academy" --health-interval 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://academy:academy_dev_password@localhost:5433/academy?schema=public
+      DIRECT_URL: postgresql://academy:academy_dev_password@localhost:5433/academy?schema=public
       SESSION_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
       OPENAI_API_KEY: ""
     steps:
