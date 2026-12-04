@@ -1,0 +1,179 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-info: var(--info);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --panel-2: #f0f2f5;
+  --border: #dfe3e8;
+  --fg: #141a22;
+  --muted: #5b6573;
+  --accent: #1f5eff;
+  --accent-fg: #ffffff;
+  --ok: #18794e;
+  --warn: #a45a00;
+  --bad: #c22a2a;
+  --info: #2563a8;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --grid: #e6e9ee;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0e1116;
+  --panel: #161a21;
+  --panel-2: #1d222b;
+  --border: #2a313c;
+  --fg: #e7ebf0;
+  --muted: #98a2b1;
+  --accent: #6f95ff;
+  --accent-fg: #0b1020;
+  --ok: #4cc38a;
+  --warn: #f0a640;
+  --bad: #f07272;
+  --info: #6cb0f5;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --grid: #252b35;
+  color-scheme: dark;
+}
+
+html, body { background: var(--bg); color: var(--fg); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+
+.prose-lite { line-height: 1.6; overflow-wrap: anywhere; }
+.prose-lite > :first-child { margin-top: 0; }
+.prose-lite p { margin: 0.45rem 0; }
+.prose-lite ul { list-style: disc; padding-left: 1.4rem; margin: 0.45rem 0; }
+.prose-lite ol { list-style: decimal; padding-left: 1.4rem; margin: 0.45rem 0; }
+.prose-lite li { margin: 0.2rem 0; }
+.prose-lite li > p { margin: 0.2rem 0; }
+.prose-lite .md-h2 { font-size: 1.05rem; font-weight: 600; margin: 0.9rem 0 0.35rem; }
+.prose-lite .md-h3 { font-size: 0.97rem; font-weight: 600; margin: 0.8rem 0 0.3rem; }
+.prose-lite .md-h4 { font-size: 0.92rem; font-weight: 600; margin: 0.7rem 0 0.25rem; }
+.prose-lite strong { font-weight: 600; }
+.md-table { border-collapse: collapse; font-size: 0.85rem; min-width: 50%; }
+.md-table th, .md-table td { border: 1px solid var(--border); padding: 0.35rem 0.6rem; text-align: left; vertical-align: top; }
+.md-table th { background: var(--panel-2); font-weight: 600; }
+
+.inline-code {
+  font-family: var(--font-mono); font-size: 0.86em; padding: 0.1em 0.35em; border-radius: 4px;
+  background: var(--code-inline-bg); color: var(--code-inline-fg); border: 1px solid var(--border);
+  white-space: break-spaces;
+}
+
+/* Syntax highlighting (highlight.js token classes) */
+:root {
+  --code-bg: #f7f8fa; --code-fg: #1f2328; --code-inline-bg: #eef1f5; --code-inline-fg: #b4235b;
+  --hl-keyword: #cf222e; --hl-string: #0a3069; --hl-number: #0550ae; --hl-comment: #6e7781;
+  --hl-function: #8250df; --hl-type: #953800; --hl-attr: #116329; --hl-meta: #57606a;
+}
+.dark {
+  --code-bg: #0f131a; --code-fg: #e6edf3; --code-inline-bg: #1f2530; --code-inline-fg: #ff9bc0;
+  --hl-keyword: #ff7b72; --hl-string: #a5d6ff; --hl-number: #79c0ff; --hl-comment: #8b949e;
+  --hl-function: #d2a8ff; --hl-type: #ffa657; --hl-attr: #7ee787; --hl-meta: #a0aab6;
+}
+.hljs { background: var(--code-bg); color: var(--code-fg); font-family: var(--font-mono); tab-size: 2; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-built_in, .hljs-doctag { color: var(--hl-keyword); }
+.hljs-string, .hljs-regexp, .hljs-template-string, .hljs-addition { color: var(--hl-string); }
+.hljs-number, .hljs-symbol, .hljs-bullet, .hljs-variable.constant_ { color: var(--hl-number); }
+.hljs-comment, .hljs-quote { color: var(--hl-comment); font-style: italic; }
+.hljs-title, .hljs-title.function_, .hljs-section { color: var(--hl-function); }
+.hljs-type, .hljs-title.class_, .hljs-class .hljs-title, .hljs-params { color: var(--hl-type); }
+.hljs-attr, .hljs-attribute, .hljs-property, .hljs-name, .hljs-tag { color: var(--hl-attr); }
+.hljs-meta, .hljs-subst, .hljs-operator, .hljs-punctuation { color: var(--hl-meta); }
+.hljs-deletion { color: var(--hl-keyword); }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: 600; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; color: black; }
+  .print-area { box-shadow: none !important; border: none !important; }
+}
+
+/* ---------- yellow "Important" notes */
+:root { --note-bg: #fff8db; --note-border: #e6b400; --note-fg: #5c4400; }
+.dark { --note-bg: #2e2708; --note-border: #d4a72c; --note-fg: #f5dc8a; }
+.important-note { background: var(--note-bg); border-color: var(--note-border); color: var(--note-fg); }
+.important-note .inline-code { background: rgba(0,0,0,0.06); }
+.prose-lite .important-note ul { margin: 0.25rem 0; }
+
+/* ---------- read-aloud */
+.tts-reading { background: var(--note-bg); outline: 2px solid var(--note-border); outline-offset: 2px; border-radius: 4px; transition: background 0.2s; }
+@keyframes tts-bar { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+.tts-bar { height: 4px; animation: tts-bar 0.9s ease-in-out infinite; }
+
+/* ---------- selection tools */
+::highlight(user-hl) { background-color: #fde047; color: #1a1a1a; }
+.dark ::highlight(user-hl) { background-color: rgba(250, 204, 21, 0.45); color: inherit; }
+.ask-from-right { animation: ask-in-right 0.2s ease-out; }
+@keyframes ask-in-right { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- 3D Earth explorer labels (positioned by components/earth/globeEngine.ts) ---------- */
+.gl-label {
+  position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform, opacity;
+  font-family: var(--font-sans); line-height: 15px; color: #fff; pointer-events: none;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.7), 0 1px 1px #000;
+}
+.gl-country { font-size: 10.5px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: #f4f7fb; }
+.gl-country.gl-big { font-size: 12.5px; line-height: 18px; letter-spacing: 0.14em; font-weight: 700; }
+.gl-state { font-size: 10.5px; font-style: italic; letter-spacing: 0.03em; color: #ffd9a0; }
+.gl-city { font-size: 11.5px; font-weight: 500; color: #e9eef5; display: flex; align-items: center; gap: 4px; }
+.gl-dot { width: 6px; height: 6px; border-radius: 9999px; background: #fff; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.75); flex: none; }
+.gl-cap { font-weight: 700; color: #fff; }
+.gl-cap .gl-dot { width: 8px; height: 8px; background: #ff5a5f; box-shadow: 0 0 0 2px #fff, 0 0 6px rgba(0, 0, 0, 0.8); }
+.gl-cap2 .gl-dot { background: #ffc94d; }
+.gl-selected { color: #ffd34d !important; }
+.gl-selected .gl-dot { background: #ffd34d; box-shadow: 0 0 0 2px #000, 0 0 10px #ffd34d; }
+.earth-panel { animation: earth-panel-in 0.22s ease-out; }
+@keyframes earth-panel-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Galaxy explorer labels (positioned by components/space/spaceEngine.ts) ---------- */
+.sp-label {
+  position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; will-change: transform;
+  display: flex; align-items: center; gap: 5px; font-family: var(--font-sans); line-height: 18px; color: #eef3fa;
+  font-size: 12px; font-weight: 500; text-shadow: 0 0 4px #000, 0 1px 2px #000;
+}
+.sp-dot { width: 7px; height: 7px; border-radius: 9999px; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.7), 0 0 6px currentColor; flex: none; }
+.sp-star { font-size: 13px; font-weight: 700; color: #ffe08a; letter-spacing: 0.04em; }
+.sp-planet { font-size: 12.5px; font-weight: 600; letter-spacing: 0.03em; }
+.sp-dwarf { font-size: 11.5px; color: #e9d9c6; }
+.sp-moon { font-size: 10.5px; color: #c8d0da; font-weight: 400; }
+.sp-moon .sp-dot { width: 5px; height: 5px; }
+.sp-compare { flex-direction: column; gap: 0; font-weight: 600; line-height: 15px; }
+.sp-compare .sp-dot { display: none; }
+.sp-compare small { font-size: 10px; font-weight: 400; color: rgba(255, 255, 255, 0.6); }
+.sp-gc { font-size: 12.5px; font-weight: 600; color: #ffd9a0; }
+.sp-here { font-size: 13px; font-weight: 700; color: #ffd34d; }
+.sp-arm { font-size: 11px; font-style: italic; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(190, 210, 255, 0.75); }
+.sp-selected { color: #ffd34d !important; }
+
+/* ---------- Human body explorer labels (positioned by components/anatomy/anatomyEngine.ts) ---------- */
+.an-label {
+  position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; will-change: transform;
+  font-family: var(--font-sans); font-size: 11.5px; font-weight: 600; color: #eaf2ff; line-height: 16px;
+  background: rgba(6, 12, 26, 0.78); border: 1px solid rgba(160, 200, 255, 0.25); border-radius: 9999px; padding: 2px 9px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+.an-label::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 6px; background: rgba(160, 200, 255, 0.6); }
+.an-selected { color: #ffd34d; border-color: rgba(255, 211, 77, 0.6); }

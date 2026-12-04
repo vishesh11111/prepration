@@ -1,0 +1,467 @@
+"use client";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import clsx from "clsx";
+import { api, useApi } from "@/lib/client";
+import { speakText, ttsSupported } from "@/lib/tts";
+import { Markdown } from "./Markdown";
+import { ListenButton } from "./Speak";
+import { usePrefs, useT } from "./Prefs";
+import { Dictation } from "./Speech";
+import { SaveToNotebook } from "./SaveToNotebook";
+
+/* ======================================================================================
+ * Text selection tools: select any text → toolbar with
+ *   🔊 Listen · 🌐 Translate · ✨ Ask AI · 🖍 Highlight · 📋 Copy · 📝 Save to notes
+ * "Ask AI" opens a right-side drawer with the selected text attached and suggested questions.
+ * ==================================================================================== */
+
+/** askPanel: the Ask AI panel element (or null). The Shell places it as the right-hand column of the page grid. */
+type AskCtx = { openAsk: (quote: string) => void; askPanel: ReactNode | null };
+const AskContext = createContext<AskCtx>({ openAsk: () => {}, askPanel: null });
+export const useAskAI = () => useContext(AskContext);
+
+const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+const HL_NAME = "user-hl";
+const hlKey = (path: string) => `gita-hl:${path}`;
+function readHl(path: string): string[] {
+  try { return JSON.parse(localStorage.getItem(hlKey(path)) ?? "[]") as string[]; } catch { return []; }
+}
+function writeHl(path: string, list: string[]) {
+  try { localStorage.setItem(hlKey(path), JSON.stringify(list.slice(-200))); } catch { /* storage blocked */ }
+}
+type HighlightRegistry = { set(name: string, h: unknown): void; delete(name: string): void };
+const highlightApi = () => {
+  const C = (globalThis as unknown as { CSS?: { highlights?: HighlightRegistry } }).CSS;
+  const H = (globalThis as unknown as { Highlight?: new (...r: Range[]) => unknown }).Highlight;
+  return C?.highlights && H ? { reg: C.highlights, Highlight: H } : null;
+};
+
+/** Finds every occurrence of the saved snippets in <main> (whitespace-insensitive, across elements). */
+function rangesFor(snippets: string[]): Range[] {
+  const root = document.querySelector("main");
+  if (!root || !snippets.length) return [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => ((n.parentElement?.closest("script,style,textarea,[data-no-read]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)),
+  });
+  let text = "";
+  const map: { node: Text; offset: number }[] = [];
+  let lastSpace = true;
+  let prevBlock: Element | null = null;
+  let prevNode: Text | null = null;
+  const BLOCK = "p,li,h1,h2,h3,h4,h5,h6,td,th,dt,dd,pre,blockquote,summary,label,section,aside,div";
+  for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+    const v = n.data;
+    // a new block (paragraph, list item, cell…) starts → acts like whitespace, as in selection.toString()
+    const block = n.parentElement?.closest(BLOCK) ?? null;
+    if (block !== prevBlock && !lastSpace && prevNode) { text += " "; map.push({ node: prevNode, offset: prevNode.data.length }); lastSpace = true; }
+    prevBlock = block;
+    prevNode = n;
+    for (let i = 0; i < v.length; i++) {
+      const isSpace = /\s/.test(v[i]!);
+      if (isSpace && lastSpace) continue;
+      text += isSpace ? " " : v[i]!.toLowerCase();
+      map.push({ node: n, offset: i });
+      lastSpace = isSpace;
+    }
+  }
+  const out: Range[] = [];
+  for (const raw of snippets) {
+    const s = norm(raw).toLowerCase();
+    if (s.length < 2) continue;
+    let from = 0;
+    for (let idx = text.indexOf(s, from); idx >= 0 && out.length < 500; idx = text.indexOf(s, from)) {
+      const a = map[idx], b = map[idx + s.length - 1];
+      if (a && b) {
+        const r = document.createRange();
+        try { r.setStart(a.node, a.offset); r.setEnd(b.node, Math.min(b.offset + 1, b.node.data.length)); out.push(r); } catch { /* node changed */ }
+      }
+      from = idx + s.length;
+    }
+  }
+  return out;
+}
+
+function useHighlights(path: string) {
+  const [list, setList] = useState<string[]>([]);
+  useEffect(() => { setList(readHl(path)); }, [path]);
+  useEffect(() => {
+    const h = highlightApi();
+    if (!h) return;
+    const apply = () => {
+      const ranges = rangesFor(list);
+      if (ranges.length) h.reg.set(HL_NAME, new h.Highlight(...ranges)); else h.reg.delete(HL_NAME);
+    };
+    apply();
+    const main = document.querySelector("main");
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const obs = new MutationObserver(() => { clearTimeout(t); t = setTimeout(apply, 250); });
+    if (main) obs.observe(main, { childList: true, subtree: true, characterData: true });
+    return () => { obs.disconnect(); clearTimeout(t); };
+  }, [list]);
+  const isHighlighted = (s: string) => { const n = norm(s).toLowerCase(); return list.some((x) => { const y = norm(x).toLowerCase(); return y.includes(n) || n.includes(y); }); };
+  const toggle = (s: string) => {
+    const n = norm(s);
+    const next = isHighlighted(n) ? list.filter((x) => { const y = norm(x).toLowerCase(), m = n.toLowerCase(); return !(y.includes(m) || m.includes(y)); }) : [...list, n];
+    setList(next);
+    writeHl(path, next);
+  };
+  return { isHighlighted, toggle, supported: !!highlightApi(), count: list.length, clear: () => { setList([]); writeHl(path, []); } };
+}
+
+type Sel = { text: string; x: number; y: number; below: boolean };
+
+export function SelectionTools({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  const t = useT();
+  const { prefs, speakOpts } = usePrefs();
+  const [sel, setSel] = useState<Sel | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [tr, setTr] = useState<{ x: number; y: number; src: string; text?: string; error?: string; engine?: string; to: "hi" | "en" } | null>(null);
+  const [ask, setAsk] = useState<{ quote: string; key: number } | null>(null);
+  const hl = useHighlights(path);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
+  const flash = (m: string) => { setToast(m); setTimeout(() => setToast(null), 1800); };
+  const openAsk = useCallback((quote: string) => { setAsk({ quote, key: Date.now() }); setSel(null); }, []);
+  const closeAsk = useCallback(() => setAsk(null), []);
+  const askPanel = ask ? <AskDrawer key={ask.key} quote={ask.quote} onClose={closeAsk} lang={prefs.lang} /> : null;
+
+  useEffect(() => {
+    const update = (e: Event) => {
+      if (toolbarRef.current?.contains(e.target as Node)) return;
+      setTimeout(() => {
+        const s = window.getSelection();
+        const text = s?.toString().trim() ?? "";
+        if (!s || s.rangeCount === 0 || text.length < 2) { setSel(null); return; }
+        const anchor = s.anchorNode instanceof HTMLElement ? s.anchorNode : s.anchorNode?.parentElement;
+        if (anchor?.closest("input, textarea, select, [contenteditable=true], .monaco-editor, [data-no-select-tools]")) { setSel(null); return; }
+        const r = s.getRangeAt(0).getBoundingClientRect();
+        if (!r.width && !r.height) { setSel(null); return; }
+        const touch = e.type === "touchend";
+        const below = touch || r.top < 70;
+        setSel({ text: text.slice(0, 4000), x: Math.min(window.innerWidth - 8, Math.max(8, r.left + r.width / 2)), y: below ? r.bottom + 10 : r.top - 10, below });
+      }, 10);
+    };
+    const hide = () => setSel(null);
+    document.addEventListener("mouseup", update);
+    document.addEventListener("touchend", update);
+    document.addEventListener("keyup", update);
+    window.addEventListener("scroll", hide, true);
+    window.addEventListener("resize", hide);
+    return () => {
+      document.removeEventListener("mouseup", update);
+      document.removeEventListener("touchend", update);
+      document.removeEventListener("keyup", update);
+      window.removeEventListener("scroll", hide, true);
+      window.removeEventListener("resize", hide);
+    };
+  }, []);
+  useEffect(() => { setSel(null); setTr(null); }, [path]);
+
+  async function translate(s: Sel) {
+    const to: "hi" | "en" = /[ऀ-ॿ]/.test(s.text) ? "en" : "hi";
+    setTr({ x: s.x, y: s.y, src: s.text, to });
+    setSel(null);
+    try {
+      const r = await api<{ text: string; engine: string }>("/api/translate", { body: { text: s.text, to } });
+      setTr((old) => (old && old.src === s.text ? { ...old, text: r.text, engine: r.engine } : old));
+    } catch (e) {
+      setTr((old) => (old ? { ...old, error: e instanceof Error ? e.message : String(e) } : old));
+    }
+  }
+
+  async function saveNote(text: string) {
+    try {
+      await api("/api/resources/notes", { body: { title: `Highlight: ${norm(text).slice(0, 60)}${text.length > 60 ? "…" : ""}`, body: `> ${norm(text)}\n\nFrom: ${document.title}`, tags: ["highlight"], url: window.location.href } });
+      flash(t("Saved to Notes", "नोट्स में सेव हो गया"));
+    } catch { flash(t("Could not save", "सेव नहीं हुआ")); }
+  }
+
+  const btn = "flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium hover:bg-white/15";
+  const highlighted = sel ? hl.isHighlighted(sel.text) : false;
+
+  return (
+    <AskContext.Provider value={{ openAsk, askPanel }}>
+      {children}
+
+      {sel && (
+        <div
+          ref={toolbarRef}
+          data-no-read
+          role="toolbar"
+          aria-label={t("Selected text tools", "चुने गए टेक्स्ट के टूल")}
+          onMouseDown={(e) => e.preventDefault()}
+          className="no-print fixed z-[75] flex max-w-[calc(100vw-16px)] -translate-x-1/2 flex-wrap items-center gap-0.5 rounded-lg bg-[#1f2430] p-1 text-white shadow-2xl ring-1 ring-black/20"
+          style={{ left: sel.x, top: sel.y, transform: `translate(-50%, ${sel.below ? "0" : "-100%"})` }}
+        >
+          {ttsSupported() && <button className={btn} onClick={() => { void speakText(sel.text, speakOpts, "selection"); setSel(null); }}>🔊 {t("Listen", "सुनें")}</button>}
+          <button className={btn} onClick={() => translate(sel)}>🌐 {/[ऀ-ॿ]/.test(sel.text) ? "English" : "हिंदी"}</button>
+          <button className={clsx(btn, "bg-accent/90 text-white hover:bg-accent")} onClick={() => openAsk(sel.text)}>✨ {t("Ask AI", "AI से पूछें")}</button>
+          {hl.supported && <button className={btn} onClick={() => { hl.toggle(sel.text); window.getSelection()?.removeAllRanges(); setSel(null); flash(highlighted ? t("Highlight removed", "हाइलाइट हटाया") : t("Highlighted", "हाइलाइट किया")); }}>🖍 {highlighted ? t("Remove", "हटाएँ") : t("Highlight", "हाइलाइट")}</button>}
+          <button className={btn} onClick={() => { void navigator.clipboard?.writeText(sel.text).then(() => flash(t("Copied", "कॉपी हो गया"))); setSel(null); }}>📋 {t("Copy", "कॉपी")}</button>
+          <button className={btn} onClick={() => { void saveNote(sel.text); setSel(null); }}>📝 {t("Note", "नोट")}</button>
+        </div>
+      )}
+
+      {tr && (
+        <div data-no-read className="no-print fixed z-[74] w-[min(420px,calc(100vw-16px))] -translate-x-1/2 rounded-xl border border-border bg-panel p-3 shadow-2xl"
+          style={{ left: Math.min(window.innerWidth - 220, Math.max(220, tr.x)), top: Math.min(tr.y + 8, window.innerHeight - 220) }}>
+          <div className="mb-1 flex items-center justify-between gap-2 text-xs text-muted">
+            <span>🌐 {tr.to === "hi" ? "English → हिंदी" : "हिंदी → English"}{tr.engine ? ` · ${tr.engine === "google" ? "Google Translate" : "OpenAI"}` : ""}</span>
+            <button onClick={() => setTr(null)} aria-label={t("Close", "बंद करें")} className="rounded px-1.5 hover:bg-panel-2">✕</button>
+          </div>
+          {tr.error ? <p className="text-sm text-bad">{tr.error}</p> : tr.text ? (
+            <>
+              <p className="max-h-60 overflow-auto text-sm leading-relaxed" lang={tr.to}>{tr.text}</p>
+              <div className="mt-2 flex gap-2">
+                <ListenButton text={tr.text} size="xs" />
+                <button className="rounded-md border border-border px-2 py-0.5 text-[11px] hover:bg-panel-2" onClick={() => { void navigator.clipboard?.writeText(tr.text!); flash(t("Copied", "कॉपी हो गया")); }}>📋 {t("Copy", "कॉपी")}</button>
+                <button className="rounded-md border border-border px-2 py-0.5 text-[11px] hover:bg-panel-2" onClick={() => { openAsk(tr.src); setTr(null); }}>✨ {t("Ask AI", "AI से पूछें")}</button>
+              </div>
+              <SaveToNotebook className="mt-2" size="xs" section={t("Translation", "अनुवाद")} items={[{ q: tr.src, a: tr.text }]} tags={["translation"]} label={t("Save to notebook", "नोटबुक में सेव")} />
+            </>
+          ) : <p className="text-sm text-muted">{t("Translating…", "अनुवाद हो रहा है…")}</p>}
+        </div>
+      )}
+
+
+      {toast && <div className="no-print fixed bottom-20 left-1/2 z-[90] -translate-x-1/2 rounded-full bg-[#1f2430] px-4 py-2 text-xs text-white shadow-lg">{toast}</div>}
+    </AskContext.Provider>
+  );
+}
+
+/* ------------------------------------------------------------------ Ask AI drawer */
+
+const SUGGESTIONS: { icon: string; en: string; hi: string; prompt: string }[] = [
+  { icon: "💡", en: "Explain simply with a practical example", hi: "आसान भाषा में practical उदाहरण से समझाओ", prompt: "Explain this simply, with one practical, real-project example." },
+  { icon: "📊", en: "Explain with a diagram", hi: "डायग्राम से समझाओ", prompt: "Explain this with a diagram (Mermaid flowchart or sequence diagram), then walk me through the diagram step by step." },
+  { icon: "🔍", en: "How does this work, step by step?", hi: "यह step by step कैसे काम करता है?", prompt: "How does this work internally, step by step?" },
+  { icon: "📖", en: "Describe it in detail (what, why, when)", hi: "पूरा विस्तार से बताओ (क्या, क्यों, कब)", prompt: "Describe this in detail: what it is, why it exists, when to use it and when not to." },
+  { icon: "💻", en: "Show a code example and explain it", hi: "कोड उदाहरण दिखाओ और समझाओ", prompt: "Show a short, runnable code example of this and explain the important lines." },
+  { icon: "🏗️", en: "Where is it used in real projects?", hi: "असली प्रोजेक्ट्स में कहाँ इस्तेमाल होता है?", prompt: "Where and how is this used in real production projects (React/Next.js/Node.js/SQL)? Give 2–3 concrete scenarios." },
+  { icon: "⚠️", en: "Common mistakes & interview questions", hi: "आम गलतियाँ और इंटरव्यू सवाल", prompt: "What are the common mistakes with this, and which interview questions are asked about it (with short model answers)?" },
+  { icon: "⚖️", en: "Compare with alternatives", hi: "दूसरे विकल्पों से तुलना करो", prompt: "Compare this with its main alternatives in a short table, with when to choose which." },
+  { icon: "❓", en: "Quiz me (3 questions)", hi: "मुझसे 3 सवाल पूछो", prompt: "Quiz me with 3 short questions about this. Give the answers at the end under a 'Answers' heading." },
+  { icon: "📝", en: "Summarise in 5 bullet points", hi: "5 पॉइंट्स में सार बताओ", prompt: "Summarise this in 5 short bullet points I can revise from." },
+];
+
+type Msg = { role: "user" | "assistant"; content: string; shown?: string };
+
+function AskDrawer({ quote, onClose, lang }: { quote: string; onClose: () => void; lang: "en" | "hi" }) {
+  const t = useT();
+  const path = usePathname();
+  const { data: status } = useApi<{ enabled: boolean; provider: string; model: string | null }>("/api/ai/status");
+  const [answerLang, setAnswerLang] = useState<"en" | "hi">(lang);
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [showFull, setShowFull] = useState(false);
+  const [savedIdx, setSavedIdx] = useState<number | null>(null);
+  const threadId = useRef(`ask-${Date.now()}`);
+  const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const topicId = /^\/lessons\/([\w-]+)/.exec(path)?.[1];
+
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 640px)").matches) inputRef.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  // follow the conversation; on open (no messages yet) stay at the top so the selected text is visible
+  useEffect(() => { if (msgs.length || busy) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, busy]);
+
+
+  const langInstr = answerLang === "hi"
+    ? "Answer in simple Hindi (Devanagari script). Keep technical terms, code and product names in English."
+    : "Answer in clear, simple English.";
+
+  async function send(question: string) {
+    const q = question.trim();
+    if (!q || busy) return;
+    const first = msgs.length === 0;
+    const content = first
+      ? `I selected this text on the page "${document.title}" (${path}):\n"""\n${quote}\n"""\n\nMy question: ${q}\n\n${langInstr}`
+      : `${q}\n\n${langInstr}`;
+    setMsgs((m) => [...m, { role: "user", content, shown: q }]);
+    setInput("");
+    setBusy(true); setErr(null);
+    try {
+      const r = await api<{ reply: string }>("/api/ai/chat", { body: { threadId: threadId.current, mode: "ask", message: content, topicId, lang: answerLang } });
+      setMsgs((m) => [...m, { role: "assistant", content: r.reply }]);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally { setBusy(false); }
+  }
+
+  async function saveAnswer(answer: string, idx: number) {
+    try {
+      await api("/api/resources/notes", { body: { title: `AI: ${norm(quote).slice(0, 60)}`, body: `> ${norm(quote)}\n\n${answer}`, tags: ["ask-ai"], url: window.location.href, topicId: topicId ?? null } });
+      setErr(null);
+      setSavedIdx(idx);
+      setTimeout(() => setSavedIdx(null), 1800);
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+  }
+
+  const aiOff = !!status && !status.enabled;
+  const iconBtn = "flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-panel-2 hover:text-fg";
+  const smallBtn = "inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-panel-2";
+
+  return (
+    <>
+      {/* below lg (1024px) the panel slides in like the mobile sidebar: dim the page, tap outside to close */}
+      <div className="no-print fixed inset-0 z-[77] bg-black/30 md:hidden" onClick={onClose} aria-hidden />
+      <aside
+        role="complementary"
+        aria-label={t("Ask AI about the selected text", "चुने गए टेक्स्ट के बारे में AI से पूछें")}
+        data-no-read
+        className={clsx(
+          // < lg (1024px): slides in from the right like the mobile sidebar (400px; full width on phones), full height
+          "no-print ask-from-right fixed inset-y-0 right-0 z-[78] flex h-dvh w-full flex-col bg-panel shadow-[0_0_40px_rgba(0,0,0,0.25)] sm:w-[400px] sm:border-l sm:border-border",
+          // ≥ md (768px): fixed 400px column on the right, like the sidebar on the left (sidebar | page | AI),
+          // full height, never covering the page. Only phones (< 768px) show it full-screen.
+          "md:sticky md:top-0 md:z-20 md:h-screen md:w-[400px] md:shadow-none",
+        )}
+      >
+        {/* header */}
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3 md:h-[45px]">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-base text-accent-fg md:h-7 md:w-7 md:text-sm" aria-hidden>✨</span>
+          <div className="min-w-0 flex-1 leading-tight">
+            <h2 className="text-sm font-semibold">{t("Ask AI", "AI से पूछें")}</h2>
+            <p className="truncate text-[11px] text-muted">{t("About the text you selected", "आपके चुने गए टेक्स्ट के बारे में")}</p>
+          </div>
+          <div className="flex h-8 items-center overflow-hidden rounded-md border border-border text-xs" role="group" aria-label={t("Answer language", "जवाब की भाषा")}>
+            <button className={clsx("h-full px-2.5", answerLang === "en" ? "bg-accent text-accent-fg" : "hover:bg-panel-2")} onClick={() => setAnswerLang("en")} aria-pressed={answerLang === "en"}>EN</button>
+            <button className={clsx("h-full px-2.5", answerLang === "hi" ? "bg-accent text-accent-fg" : "hover:bg-panel-2")} onClick={() => setAnswerLang("hi")} aria-pressed={answerLang === "hi"}>हिंदी</button>
+          </div>
+          <button onClick={onClose} className={iconBtn} aria-label={t("Close", "बंद करें")}>✕</button>
+        </header>
+
+        {/* body */}
+        <div className="flex-1 space-y-4 overflow-y-auto bg-bg px-4 py-4">
+          {/* selected text */}
+          <section className="important-note rounded-lg border-l-4 px-3 py-2.5">
+            <div className="mb-1 flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wide">📎 {t("Selected text", "चुना गया टेक्स्ट")}</span>
+              <ListenButton text={quote} size="xs" variant="icon" />
+            </div>
+            <p className={clsx("whitespace-pre-wrap text-sm leading-relaxed", !showFull && "line-clamp-4")}>{quote}</p>
+            {quote.length > 220 && <button className="mt-1 text-xs font-medium underline" onClick={() => setShowFull(!showFull)}>{showFull ? t("Show less", "कम दिखाएँ") : t("Show all", "पूरा दिखाएँ")}</button>}
+          </section>
+
+          {aiOff && (
+            <section className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-sm">
+              <p className="font-semibold">{t("AI is not set up yet", "AI अभी सेट नहीं है")}</p>
+              <p className="mt-1 text-xs leading-relaxed">{t("Add your OpenAI key to the server .env file:", "सर्वर की .env फ़ाइल में अपनी OpenAI key डालें:")} <code className="inline-code">OPENAI_API_KEY=&quot;sk-…&quot;</code> {t("and restart the app. Meanwhile you can still Listen, Translate, Highlight and Save notes.", "और ऐप दोबारा चालू करें। तब तक आप सुनें, अनुवाद, हाइलाइट और नोट्स इस्तेमाल कर सकते हैं।")}</p>
+              {topicId && <a className="mt-2 inline-block text-xs text-accent underline" href={`/flashcards?topics=${topicId}`}>🃏 {t("Flashcards for this topic", "इस टॉपिक के फ़्लैशकार्ड")}</a>}
+            </section>
+          )}
+
+          {/* suggested questions */}
+          {msgs.length === 0 && !aiOff && (
+            <section>
+              <h3 className="mb-2 text-sm font-semibold">{t("What do you want to know about this?", "आप इसके बारे में क्या जानना चाहते हैं?")}</h3>
+              <ul className="space-y-1.5">
+                {SUGGESTIONS.map((s) => (
+                  <li key={s.en}>
+                    <button disabled={busy} onClick={() => send(s.prompt)}
+                      className="group flex w-full items-center gap-3 rounded-lg border border-border bg-panel px-3 py-2.5 text-left text-sm transition hover:border-accent hover:bg-accent/5 disabled:opacity-50">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-panel-2 text-sm" aria-hidden>{s.icon}</span>
+                      <span className="min-w-0 flex-1">{t(s.en, s.hi)}</span>
+                      <span className="text-muted transition group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden>›</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {/* conversation */}
+          {msgs.map((m, i) => m.role === "user" ? (
+            <div key={i} className="flex justify-end">
+              <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-accent px-3.5 py-2 text-sm text-accent-fg">{m.shown ?? m.content}</div>
+            </div>
+          ) : (
+            <article key={i} className="rounded-xl border border-border bg-panel">
+              <div className="flex items-center gap-1.5 border-b border-border px-3 py-1.5 text-[11px] font-semibold text-muted">✨ AI</div>
+              <div className="px-3 py-2.5"><Markdown text={m.content} speak={false} /></div>
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-border px-3 py-2">
+                <ListenButton text={m.content} size="xs" />
+                <button className={smallBtn} onClick={() => void navigator.clipboard?.writeText(m.content)}>📋 {t("Copy", "कॉपी")}</button>
+                <button className={smallBtn} onClick={() => saveAnswer(m.content, i)}>📝 {savedIdx === i ? t("Saved ✓", "सेव ✓") : t("Save to notes", "नोट्स में सेव")}</button>
+              </div>
+            </article>
+          ))}
+          {msgs.some((m) => m.role === "assistant") && (
+            <div className="flex justify-end">
+              <SaveToNotebook
+                section={`${t("Ask AI", "AI से पूछें")} · ${document.title}`}
+                saveKey={`ask:${threadId.current}`}
+                tags={["ask-ai"]}
+                topicId={topicId ?? null}
+                items={() => {
+                  const pairs: { q: string; a: string }[] = [];
+                  msgs.forEach((m, i) => {
+                    if (m.role === "user") pairs.push({ q: i === 0 ? `> ${norm(quote)}
+
+${m.shown ?? m.content}` : m.shown ?? m.content, a: "" });
+                    else if (pairs.length && !pairs[pairs.length - 1]!.a) pairs[pairs.length - 1]!.a = m.content;
+                  });
+                  return pairs;
+                }}
+              />
+            </div>
+          )}
+          {busy && (
+            <div className="flex items-center gap-2 rounded-xl border border-border bg-panel px-3 py-2.5 text-sm text-muted">
+              <span className="flex gap-1" aria-hidden>{[0, 1, 2].map((d) => <span key={d} className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent" style={{ animationDelay: `${d * 0.15}s` }} />)}</span>
+              {t("Thinking…", "सोच रहा है…")}
+            </div>
+          )}
+          {err && <p className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad">{err}</p>}
+
+          {msgs.length > 0 && !busy && !aiOff && (
+            <section>
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">{t("Ask more", "और पूछें")}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {SUGGESTIONS.slice(0, 6).map((s) => (
+                  <button key={s.en} onClick={() => send(s.prompt)} className="inline-flex items-center gap-1 rounded-full border border-border bg-panel px-2.5 py-1 text-xs hover:border-accent hover:text-accent">
+                    <span aria-hidden>{s.icon}</span>{t(s.en, s.hi)}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+          <div ref={endRef} />
+        </div>
+
+        {/* input */}
+        <form className="shrink-0 border-t border-border bg-panel p-3" onSubmit={(e) => { e.preventDefault(); void send(input); }}>
+          <div className={clsx("rounded-xl border bg-bg transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20", aiOff ? "border-border opacity-60" : "border-border")}>
+            <textarea
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(input); } }}
+              rows={2}
+              disabled={aiOff}
+              placeholder={t("Ask anything about the selected text…", "चुने गए टेक्स्ट के बारे में कुछ भी पूछें…")}
+              className="block w-full resize-none rounded-t-xl bg-transparent px-3 pt-2.5 text-sm outline-none"
+            />
+            <div className="flex items-center justify-between gap-2 px-2 pb-2">
+              <Dictation lang={answerLang === "hi" ? "hi-IN" : "en-IN"} onText={(x) => setInput((v) => (v ? `${v} ${x}` : x))} />
+              <div className="flex items-center gap-2">
+                <span className="hidden text-[10px] text-muted sm:inline">{t("Enter to send · Shift+Enter new line", "Enter = भेजें · Shift+Enter = नई लाइन")}</span>
+                <button type="submit" disabled={busy || !input.trim() || aiOff} aria-label={t("Send", "भेजें")}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-fg transition hover:opacity-90 disabled:opacity-40">➤</button>
+              </div>
+            </div>
+          </div>
+          {status?.enabled && <p className="mt-1.5 text-center text-[10px] text-muted">OpenAI · {status.model} · {t("answers can contain mistakes — check important facts", "जवाब में गलती हो सकती है — ज़रूरी बातें जाँच लें")}</p>}
+        </form>
+      </aside>
+    </>
+  );
+}

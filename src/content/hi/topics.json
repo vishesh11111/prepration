@@ -1,0 +1,1208 @@
+{
+  "js-execution-context": {
+    "points": [
+      "निर्माण चरण: memory को variables और function घोषणाओं के लिए आवंटित किया गया है; `this` बाध्य है।",
+      "निष्पादन चरण: कोड लाइन दर लाइन चलता है और values असाइन करता है।",
+      "प्रत्येक function कॉल एक नए context को call stack पर धकेलती है।"
+    ],
+    "realWorld": "बड़े लीगेसी कोडबेस में आश्चर्यजनक `undefined` values और ऑर्डर करने bugs की व्याख्या करता है।",
+    "assignment": "3 स्निपेट लिखें और उन्हें चलाने से पहले प्रत्येक के output का अनुमान लगाएं। प्रत्येक को सृजन बनाम निष्पादन चरण के संदर्भ में समझाएं।"
+  },
+  "js-call-stack": {
+    "points": [
+      "JS है single-threaded: एक call stack।",
+      "प्रत्येक frame में function का context होता है।",
+      "Stack traces त्रुटियों में call stack के स्नैपशॉट हैं।"
+    ],
+    "realWorld": "stack traces को जल्दी से पढ़ना तब आवश्यक होता है जब debugging production में logs से त्रुटियां होती हैं (जैसे संतरी)।",
+    "assignment": "base case के बिना एक पुनरावर्ती function लिखें, RangeError को पकड़ें, फिर उसे ठीक करें। stack वृद्धि की व्याख्या करें।"
+  },
+  "js-memory-model": {
+    "points": [
+      "आदिम immutable हैं और value द्वारा कॉपी किए गए हैं।",
+      "Objects/arrays को references के माध्यम से एक्सेस किया जाता है।",
+      "Functions की एक प्रति प्राप्त करें reference (साझा करके पास करें)।"
+    ],
+    "realWorld": "आकस्मिक साझा references React state bugs का एक उत्कृष्ट स्रोत हैं।",
+    "assignment": "एक function लिखें जो एक argument object को बदलता है और एक जो नहीं बदलता है। 3-वाक्य वाले नोट में अंतर स्पष्ट करें।"
+  },
+  "js-var-let-const": {
+    "points": [
+      "डिफ़ॉल्ट रूप से कॉन्स्ट को प्राथमिकता दें, पुन: असाइन करते समय, var से बचें।",
+      "const objects को अभी भी उत्परिवर्तित किया जा सकता है।",
+      "loops में var एक बाइंडिंग साझा करता है; प्रति iteration एक बनाता है।"
+    ],
+    "realWorld": "loop + सेटटाइमआउट प्रश्न कई frontend साक्षात्कारों में दिखाई देता है।",
+    "assignment": "एक var-आधारित loop को closures के साथ 3 तरीकों से फिर से लिखें (चलिए, IIFE, बाइंड करें) और प्रत्येक की व्याख्या करें।"
+  },
+  "js-hoisting": {
+    "points": [
+      "Function घोषणाएँ उनकी पंक्ति से पहले कॉल करने योग्य हैं।",
+      "var को undefined के रूप में फहराया गया है।",
+      "Function expressions उनके variable के hoisting नियमों का पालन करें।"
+    ],
+    "realWorld": "hoisting को समझने से module आरंभीकरण में ऑर्डर-निर्भर bugs से बचा जाता है।",
+    "assignment": "5 hoisting स्निपेट्स (घोषणा, expression, तीर, class, संस्करण) में से outputs की भविष्यवाणी करें और सत्यापित करें।"
+  },
+  "js-tdz": {
+    "points": [
+      "TDZ लेट, कॉन्स्ट और class के लिए मौजूद है।",
+      "TDZ में टाइपोफ़ भी फेंकता है।",
+      "TDZ उपयोग-पूर्व-परिभाषित bugs को पकड़ता है।"
+    ],
+    "realWorld": "जब module कोड references फ़ाइल में नीचे एक स्थिरांक घोषित किया जाता है तो क्रैश की व्याख्या करता है।",
+    "assignment": "एक उदाहरण बनाएं जहां शैडोइंग + TDZ एक आंतरिक ब्लॉक के अंदर फेंकता है, हालांकि एक बाहरी variable मौजूद है।"
+  },
+  "js-scope": {
+    "points": [
+      "लुकअप scope श्रृंखला को बाहर की ओर ले जाता है।",
+      "Scope लिखने के समय तय किया जाता है, कॉल करने के समय नहीं।",
+      "प्रत्येक lexical environment के बाहरी वातावरण में एक reference होता है।"
+    ],
+    "realWorld": "closures, module पैटर्न और React hooks व्यवहार का आधार।",
+    "assignment": "3-स्तरीय nested function उदाहरण के लिए scope श्रृंखला बनाएं (नोट्स या आरेख कार्यक्षेत्र में)।"
+  },
+  "js-closures": {
+    "points": [
+      "ए closure = function + इसका lexical environment।",
+      "डेटा गोपनीयता और संस्मरण के लिए उपयोग किया जाता है।",
+      "React में बासी closures तब होता है जब callback पुराने state को पकड़ लेता है।"
+    ],
+    "realWorld": "डिबाउंस, मेमोइज़, middleware फ़ैक्टरियाँ Express और React hooks में सभी closures पर निर्भर हैं।",
+    "assignment": "अभ्यास हल करें: काउंटर, once(), memoize()। फिर English (2 मिनट) में अपने उदाहरण का उपयोग करके समझाएं कि closure क्या है।"
+  },
+  "js-this": {
+    "points": [
+      "बाइंडिंग प्राथमिकता: नया > स्पष्ट (कॉल/लागू/बाइंड) > अंतर्निहित (obj.fn()) > डिफ़ॉल्ट।",
+      "Arrow functions इसका शाब्दिक प्रयोग करें।",
+      "methods को callbacks से गुजारते समय `this` खोना आम बात है।"
+    ],
+    "realWorld": "Class component handlers और event listeners बिना बंधन के `this` खो देते हैं।",
+    "assignment": "प्रत्येक बाइंडिंग नियम को दर्शाने वाले 4 स्निपेट लिखें; फिर बाइंड और arrow function का उपयोग करके खोए हुए bug को ठीक करें।"
+  },
+  "js-call-apply-bind": {
+    "points": [
+      "कॉल करें (यह आर्ग, ए, बी); लागू करें (यह आर्ग, [ए, बी]); बाइंड returns ए बाउंड function।",
+      "बाइंड आंशिक अनुप्रयोग का समर्थन करता है।",
+      "बाइंड पॉलीफ़िल लिखना एक सामान्य साक्षात्कार कार्य है।"
+    ],
+    "realWorld": "methods (Array.prototype.slice.call(arguments)) उधार लेना और event handler context ठीक करना।",
+    "assignment": "आंशिक arguments का समर्थन करते हुए `myBind` पॉलीफ़िल (व्यायाम) लागू करें।"
+  },
+  "js-prototype-chain": {
+    "points": [
+      "लुकअप जाता है object → prototype → … → Object। prototype → null।",
+      "Functions में .prototype का उपयोग `new` द्वारा किया जाता है।",
+      "Object.create(proto) sets सीधे prototype।"
+    ],
+    "realWorld": "यह समझना कि `class` methods क्यों साझा किए जाते हैं और बिल्ट-इन कैसे काम करते हैं।",
+    "assignment": "आपके द्वारा लिखे गए `[]` में से prototype chain और class में से instance बनाएं।"
+  },
+  "js-prototypal-inheritance": {
+    "points": [
+      "class methods पर लाइव Class.prototype.",
+      "लिंक को Child.prototype से Parent.prototype. तक विस्तारित करता है",
+      "लचीले डिज़ाइनों के लिए संरचना को प्राथमिकता दें।"
+    ],
+    "realWorld": "backend सेवाओं में त्रुटि उपवर्ग (class NotFoundError का विस्तार Error) होता है।",
+    "assignment": "status codes के साथ एक कस्टम AppError पदानुक्रम (ValidationError, NotFoundError) लागू करें।"
+  },
+  "js-objects-arrays": {
+    "points": [
+      "Object keys strings या प्रतीक हैं।",
+      "Object.फ़्रीज़ उथला है।",
+      "Array लंबाई लिखने योग्य है और इसे छोटा किया जा सकता है।"
+    ],
+    "realWorld": "रूपांतरण API payloads और विन्यास objects।",
+    "assignment": "`groupBy(arr, keyFn)` और `invert(obj)` उपयोगिताओं को tests के साथ लिखें।"
+  },
+  "js-destructuring-spread": {
+    "points": [
+      "डिफ़ॉल्ट केवल undefined के लिए लागू होते हैं।",
+      "प्रतियाँ उथले ढंग से फैलाएँ।",
+      "Rest अंतिम होना चाहिए।"
+    ],
+    "realWorld": "React props हैंडलिंग और immutable state अपडेट।",
+    "assignment": "Refactor एक function 6 स्थितीय पैरामीटरों के साथ एक विकल्प object में डिफ़ॉल्ट के साथ।"
+  },
+  "js-array-methods": {
+    "points": [
+      "map/फ़िल्टर return नया arrays; sort/रिवर्स/स्प्लिस म्यूटेट।",
+      "toSorted/toReversed गैर-परिवर्तनशील (ES2023) हैं।",
+      "सुरक्षा के लिए प्रारंभिक value की आवश्यकता कम करें।"
+    ],
+    "realWorld": "प्रत्येक डैशबोर्ड इन methods के साथ API डेटा एकत्र करता है।",
+    "assignment": "फ़्लैटन, चंक और अपना खुद का रिड्यूस (व्यायाम) लागू करें।"
+  },
+  "js-map-set-weak": {
+    "points": [
+      "Map को O(1) औसत मिलता है/set और कोई भी key type।",
+      "Set SameValueZero द्वारा कटौती।",
+      "WeakMap keys objects होना चाहिए और पुनरावर्तनीय नहीं हैं।"
+    ],
+    "realWorld": "WeakMap प्रति-DOM-नोड मेटाडेटा के बिना leaks के लिए; Map के लिए LRU caches।",
+    "assignment": "Build एक LRU cache class का उपयोग Map के साथ O(1) में प्राप्त/पुट के साथ।"
+  },
+  "js-copy": {
+    "points": [
+      "फैलाव और Object.assign उथले हैं।",
+      "JSON क्लोन हार जाता है Dates, undefined, functions, Map.",
+      "संरचितक्लोन Dates, Maps, चक्रों का समर्थन करता है (functions नहीं)।"
+    ],
+    "realWorld": "Redux reducers और React state को उत्परिवर्तित नहीं करना चाहिए।",
+    "assignment": "डीपक्लोन हैंडलिंग arrays, objects, Date और सर्कुलर references (व्यायाम) लिखें।"
+  },
+  "js-event-loop": {
+    "points": [
+      "Stack खाली → माइक्रोटास्क हटाएं → render (browser) → अगला मैक्रोटास्क।",
+      "लंबा synchronous कार्य loop को रोकता है (UI रुक जाता है)।",
+      "Node के loop में चरण (टाइमर, पोल, चेक) हैं।"
+    ],
+    "realWorld": "समझाता है UI जंक और भारी काम क्यों किया जाता है Web Workers.",
+    "assignment": "8 इवेंट-लूप पहेलियों के लिए outputs भविष्यवाणी करें (Practice खेल के मैदान में) और प्रत्येक को English. में समझाएं"
+  },
+  "js-task-queues": {
+    "points": [
+      "सभी सूक्ष्म कार्य अगले कार्य से पहले चलते हैं।",
+      "माइक्रोटास्क शेड्यूल करने से माइक्रोटास्क भूखे रह सकते हैं rendering।",
+      "Node में, process.nextTick promise माइक्रोटास्क से पहले चलता है।"
+    ],
+    "realWorld": "नकली टाइमर के साथ bugs को tests में ऑर्डर करना।",
+    "assignment": "एक स्निपेट लिखें जो माइक्रोटास्क के साथ event loop को भूखा रखता है, निरीक्षण करें, फिर सेटटाइमआउट चंकिंग के साथ ठीक करें।"
+  },
+  "js-promises": {
+    "points": [
+      "फिर returns एक नया promise।",
+      "हैंडल न किए गए अस्वीकृति क्रैश Node processes (डिफ़ॉल्ट रूप से)।",
+      "Promise.सभी तेजी से विफल हो जाते हैं।"
+    ],
+    "realWorld": "डैशबोर्ड में समानांतर API कॉल; परतदार सेवाओं के लिए बैकऑफ़ के साथ पुनः प्रयास करें।",
+    "assignment": "Promise.all पॉलीफ़िल, एक समवर्ती-सीमित promise पूल लागू करें, और घातीय बैकऑफ़ के साथ पुनः प्रयास करें।"
+  },
+  "js-async-await": {
+    "points": [
+      "async functions हमेशा return और promise।",
+      "await में loop क्रमिक रूप से चलता है।",
+      "त्रुटियों के लिए प्रयास/पकड़ें के साथ लपेटें।"
+    ],
+    "realWorld": "Express route handlers और Next.js server components को async/await के साथ लाएं।",
+    "assignment": "Refactor उचित error handling और समानता के साथ async/await में एक कॉलबैक-हेल उदाहरण।"
+  },
+  "js-error-handling": {
+    "points": [
+      "Error objects फेंकें, strings नहीं।",
+      "निचले स्तर की त्रुटियों को लपेटने के लिए error.cause का उपयोग करें।",
+      "सही सीमा पर त्रुटियों को संभालें, उन्हें निगलें नहीं।"
+    ],
+    "realWorld": "केंद्रीकृत त्रुटि middleware में Express; React. में त्रुटि सीमाएँ",
+    "assignment": "एक `safe(fn)` रैपर returning [त्रुटि, डेटा] tuples लिखें और इसे 3 स्थानों पर उपयोग करें।"
+  },
+  "js-modules": {
+    "points": [
+      "ESM imports लाइव बाइंडिंग हैं।",
+      "डायनामिक import() कोड विभाजन को सक्षम बनाता है।",
+      "CJS और ESM को Node में मिलाने पर देखभाल की आवश्यकता होती है ('type': 'module')।"
+    ],
+    "realWorld": "tree झटकों और आलसी लोडिंग के साथ बंडल आकार अनुकूलन।",
+    "assignment": "एक गोलाकार import के साथ एक छोटा module set बनाएं, व्यवहार का निरीक्षण करें, और refactor।"
+  },
+  "js-iterators-generators": {
+    "points": [
+      "पुनरावर्तनीयों पर कार्यों के लिए।",
+      "जेनरेटर रुकते हैं और फिर से शुरू होते हैं।",
+      "Async जेनरेटर await...के लिए काम करते हैं (उदाहरण के लिए पृष्ठांकित APIs)।"
+    ],
+    "realWorld": "async जनरेटर के साथ पृष्ठांकित API परिणामों को स्ट्रीम करना।",
+    "assignment": "range() जनरेटर लागू करें और एक कस्टम class को चलने योग्य बनाएं।"
+  },
+  "js-memory-gc": {
+    "points": [
+      "जड़ों से पहुंच अस्तित्व का फैसला करती है।",
+      "सामान्य leaks: listeners, अंतराल, closures, असीमित caches।",
+      "leaks ढूंढने के लिए DevTools heap स्नैपशॉट का उपयोग करें।"
+    ],
+    "realWorld": "लंबे समय तक चलने वाले SPAs और Node servers leaks के साथ ख़राब होते हैं।",
+    "assignment": "एक पृष्ठ में एक जानबूझकर leak बनाएं (listener + array), दो heap स्नैपशॉट लें, निष्कर्ष का दस्तावेजीकरण करें।"
+  },
+  "js-debounce-throttle": {
+    "points": [
+      "शांत होने तक वाद-विवाद में देरी।",
+      "थ्रॉटल अधिकतम आवृत्ति की गारंटी देता है।",
+      "अनमाउंट पर लंबित टाइमर रद्द करें।"
+    ],
+    "realWorld": "जैसे-जैसे आप खोजते हैं, वैसे-वैसे खोजें API कॉलों को 80-90% तक कम कर देता है।",
+    "assignment": "डिबाउंस और थ्रॉटल (व्यायाम) लागू करें। मिनी-प्रोजेक्ट: search को request रद्दीकरण (AbortController) के साथ खारिज कर दिया गया।"
+  },
+  "js-dom-browser": {
+    "points": [
+      "लेआउट थ्रैशिंग: इंटरलीव्ड रीड/राइट फोर्स रिफ्लो।",
+      "प्रतिनिधिमंडल: एक listener माता-पिता कई बच्चों को संभालते हैं।",
+      "defer/async स्क्रिप्ट लोडिंग बदलें।"
+    ],
+    "realWorld": "Performance अनुकूलन (आपका 30-40% frontend सुधार) इस ज्ञान पर निर्भर करता है।",
+    "assignment": "Build वैनिला में एक कार्य सूची JS event प्रतिनिधिमंडल का उपयोग करते हुए; DevTools Performance पैनल से मापें।"
+  },
+  "js-browser-network-storage": {
+    "points": [
+      "लोकलस्टोरेज synchronous, ~5एमबी, केवल स्ट्रिंग है।",
+      "HttpOnly cookies को JS द्वारा नहीं पढ़ा जा सकता।",
+      "CORS को browsers द्वारा लागू किया जाता है, न कि servers द्वारा।"
+    ],
+    "realWorld": "PWA ऑफ़लाइन समर्थन (Right Cause) Service Worker + Cache API का उपयोग करता है।",
+    "assignment": "5 भंडारण विकल्पों (scope, आकार, सिंक/async, सुरक्षा) की तुलना table लिखें।"
+  },
+  "js-security": {
+    "points": [
+      "कभी भी अविश्वसनीय इंजेक्शन न लगाएं HTML।",
+      "SameSite=लैक्स/Strict CSRF को कम करता है।",
+      "input को server पर मान्य करें भले ही client पर मान्य हो।"
+    ],
+    "realWorld": "Brio Health जैसे हेल्थकेयर ऐप्स को सख्त input हैंडलिंग की आवश्यकता है।",
+    "assignment": "React ऐप में 5 XSS वैक्टर की सूची बनाएं (जैसे कि डेंजरसलीसेटइनरएचटीएमएल, href='javascript:') और उनके शमन।"
+  },
+  "js-debugging-performance": {
+    "points": [
+      "अनुकूलन से पहले मापें.",
+      "कोर Web Vitals: LCP, INP, CLS।",
+      "कस्टम समय के लिए performance.mark/measure का उपयोग करें।"
+    ],
+    "realWorld": "माप से पहले/बाद की कहानी के साथ 30-40% performance लाभ के अपने बायोडाटा दावे का समर्थन करें।",
+    "assignment": "आपके द्वारा किए गए performance सुधार के बारे में एक STAR कहानी (English में) लिखें, मेट्रिक्स के साथ जिसे आप सत्यापित कर सकते हैं।"
+  },
+  "dsa-big-o": {
+    "points": [
+      "स्थिरांक और निचले क्रम के पदों को हटाएँ।",
+      "Nested loops उसी पर input → O(n²)।",
+      "Hash map लुकअप O(1) औसत हैं।"
+    ],
+    "realWorld": "APIs के लिए data structures चुनना जो हजारों रिकॉर्ड संभालता है।",
+    "assignment": "दिए गए 6 की जटिलता का विश्लेषण करें functions; औचित्य के साथ उत्तर लिखें."
+  },
+  "dsa-arrays-strings": {
+    "points": [
+      "पहले input बाधाओं को स्पष्ट करें।",
+      "उपसर्ग योग O(1) श्रेणी प्रश्न देते हैं।",
+      "String loops में संयोजन महंगा हो सकता है; arrays + शामिल होने का उपयोग करें।"
+    ],
+    "realWorld": "डेटा परिवर्तन और validation रूपों में और imports।",
+    "assignment": "संलग्न 6 अभ्यासों को हल करें। English. में एक समाधान को ज़ोर से समझाएं"
+  },
+  "dsa-hash-maps": {
+    "points": [
+      "गति के लिए व्यापार memory करें।",
+      "गैर-स्ट्रिंग keys के लिए Map का उपयोग करें।",
+      "सामान्य पैटर्न: 'क्या I ने पहले पूरक देखा है?'"
+    ],
+    "realWorld": "backend सेवाओं में डिडुप्लीकेशन और डेटासेट को जोड़ना।",
+    "assignment": "दो-योग, प्रथम अद्वितीय वर्ण, समूह विपर्यय, सबसे लंबे क्रमागत अनुक्रम को हल करें।"
+  },
+  "dsa-two-pointers": {
+    "points": [
+      "sorted डेटा पर सबसे अच्छा काम करता है।",
+      "pointer को हटाएँ जिससे उत्तर में सुधार हो सके।",
+      "तेज़/धीमी गति से चक्र का पता लगाता है।"
+    ],
+    "realWorld": "sorted सूचियों को मर्ज करना (जैसे टाइमलाइन मर्जिंग)।",
+    "assignment": "दो-योग sorted को हल करें, डुप्लिकेट को उसी स्थान पर हटा दें, container को अधिकांश पानी से।"
+  },
+  "dsa-sliding-window": {
+    "points": [
+      "निश्चित विंडो: नया जोड़ें, पुराना हटाएं।",
+      "Variable विंडो: अंत का विस्तार करें, अमान्य होने पर प्रारंभ को सिकोड़ें।",
+      "अक्सर आवृत्ति map के साथ जोड़ा जाता है।"
+    ],
+    "realWorld": "Rate limiting algorithms (sliding window log/काउंटर)।",
+    "assignment": "दोहराव के बिना सबसे लंबे उपस्ट्रिंग को हल करें, आकार k का अधिकतम योग, न्यूनतम उपसरणी लंबाई।"
+  },
+  "dsa-stack-queue": {
+    "points": [
+      "Array पुश/पॉप है O(1); शिफ्ट O(एन) है।",
+      "queues को दो stacks या एक index pointer के साथ लागू करें।",
+      "मोनोटोनिक stacks O(एन) में अगली बड़ी समस्याओं को हल करें।"
+    ],
+    "realWorld": "कार्य queues (BullMQ) और संपादकों में पूर्ववत करें/फिर से करें।",
+    "assignment": "मान्य कोष्ठक, न्यूनतम stack, दैनिक तापमान को हल करें।"
+  },
+  "dsa-recursion": {
+    "points": [
+      "हमेशा पहले base case को परिभाषित करें।",
+      "Recursion गहराई call stack द्वारा सीमित है।",
+      "बैकट्रैकिंग = चुनें, अन्वेषण करें, अनचयन करें।"
+    ],
+    "realWorld": "nested टिप्पणियाँ, फ़ोल्डर trees, JSON संरचनाओं को पार करना।",
+    "assignment": "मेमो, उपसमुच्चय, क्रमपरिवर्तन के साथ फाइबोनैचि को हल करें।"
+  },
+  "dsa-sorting-searching": {
+    "points": [
+      "तुलना sorts O(एन log एन) को हरा नहीं सकती।",
+      "स्थिर sorts समान तत्वों का क्रम रखें।",
+      "Sort सबसे पहले समस्याओं (अंतराल) को सरल बना सकते हैं।"
+    ],
+    "realWorld": "Sorting tables, बुकिंग अंतराल को मर्ज करना (Nitecapp, Serma)।",
+    "assignment": "merge sort, merge अंतराल लागू करें, kth सबसे बड़ा।"
+  },
+  "dsa-binary-search": {
+    "points": [
+      "मध्य = लो + ((हाय - लो) >> 1) का प्रयोग करें।",
+      "समावेशी बनाम विशिष्ट सीमा तय करें और उस पर कायम रहें।",
+      "किसी भी मोनोटोनिक विधेय पर काम करता है।"
+    ],
+    "realWorld": "git समद्विभाजित है binary search पर commits।",
+    "assignment": "binary search, search को घुमाए गए array, पहले खराब संस्करण में हल करें।"
+  },
+  "dsa-trees": {
+    "points": [
+      "BST का इनऑर्डर ट्रैवर्सल sorted है।",
+      "अधिकांश tree समस्याएं recursion बाएँ/दाएँ हैं।",
+      "BFS के साथ queue स्तर देता है।"
+    ],
+    "realWorld": "DOM, React component trees, nested श्रेणियां।",
+    "assignment": "अधिकतम गहराई, लेवल ऑर्डर ट्रैवर्सल को हल करें, BST को मान्य करें (trees को arrays के रूप में दिया गया है)।"
+  },
+  "dsa-graphs": {
+    "points": [
+      "हमेशा विज़िट किया गया ट्रैक करें nodes।",
+      "BFS अभारित graphs में सबसे छोटा रास्ता देता है।",
+      "टोपोलॉजिकल sort निर्भरता के साथ कार्यों का आदेश देता है।"
+    ],
+    "realWorld": "इस ऐप की पाठ निर्भरताएं टोपोलॉजिकल sort के साथ निर्धारित की गई हैं।",
+    "assignment": "द्वीपों के number को हल करें, पथ मौजूद है, पाठ्यक्रम अनुसूची (चक्र का पता लगाना)।"
+  },
+  "proj-js-mini": {
+    "points": [
+      "प्रत्येक प्रोजेक्ट: README, tests, साफ़ commits।",
+      "README में डिज़ाइन निर्णयों की व्याख्या करें।",
+      "GitHub पर प्रकाशित करें - पोर्टफोलियो साक्ष्य।"
+    ],
+    "realWorld": "छोटी, अच्छी तरह से जांची गई उपयोगिताएँ German नियोक्ताओं को कोड गुणवत्ता दिखाती हैं।",
+    "assignment": "Build तीनों; समीक्षा के लिए Capstone कार्यक्षेत्र और EventEmitter कोड में रेपो लिंक सबमिट करें।"
+  },
+  "ts-annotations": {
+    "points": [
+      "function सीमाओं को एनोटेट करें, स्थानीय लोगों का अनुमान लगाएं।",
+      "`unknown`, `any` से अधिक सुरक्षित है।",
+      "Types को runtime पर मिटा दिया जाता है।"
+    ],
+    "realWorld": "deployment से पहले API अनुबंध बेमेल को पकड़ता है।",
+    "assignment": "100-लाइन JS उपयोगिता फ़ाइल को बिना `any` के TypeScript में बदलें।"
+  },
+  "ts-interfaces-aliases": {
+    "points": [
+      "Interfaces घोषणा विलय का समर्थन करें।",
+      "Type उपनाम express संघ हो सकते हैं।",
+      "एक कोडबेस के भीतर सुसंगत रहें।"
+    ],
+    "realWorld": "DTO types को frontend और backend के बीच साझा किया गया।",
+    "assignment": "User/Role/Permission types को RBAC प्रणाली के लिए मॉडल करें।"
+  },
+  "ts-union-intersection": {
+    "points": [
+      "भेदभावपूर्ण यूनियनें संपूर्ण स्विच सक्षम करती हैं।",
+      "अंतर्विरोध आकृतियों को जोड़ते हैं।",
+      "शाब्दिक संघ अक्सर enums का स्थान लेते हैं।"
+    ],
+    "realWorld": "API response मॉडलिंग (सफलता/त्रुटि)।",
+    "assignment": "भेदभावपूर्ण यूनियन के साथ एक भुगतान state मशीन का मॉडल तैयार करें।"
+  },
+  "ts-narrowing": {
+    "points": [
+      "कस्टम गार्ड: `function isX(v): v is X`।",
+      "संपूर्णता के लिए डिफ़ॉल्ट मामले में `never` को असाइन करें।",
+      "दावा functions: `asserts v is T`।"
+    ],
+    "realWorld": "वेबहुक को सुरक्षित रूप से संभालना payloads।",
+    "assignment": "3 API payload वेरिएंट और एक संपूर्ण स्विच के लिए type गार्ड लिखें।"
+  },
+  "ts-generics": {
+    "points": [
+      "Generics रिश्तों को बचाए रखें type।",
+      "`<T extends { id: string }>` बाधाएं।",
+      "अतिउत्साह न करें."
+    ],
+    "realWorld": "टाइप किया गया API clients और पुन: प्रयोज्य table components।",
+    "assignment": "एक generic `useFetch<T>` hook हस्ताक्षर लिखें और एक टाइप किया हुआ `paginate<T>` function।"
+  },
+  "ts-utility-types": {
+    "points": [
+      "PATCH payloads के लिए Partial का प्रयोग करें।",
+      "DTOs से संवेदनशील फ़ील्ड (पासवर्डहैश) हटा दें।",
+      "ReturnType की उत्पत्ति types से functions हुई है।"
+    ],
+    "realWorld": "request/response types को बिना दोहराव के व्युत्पन्न करना।",
+    "assignment": "उपयोगिता types का उपयोग करके एकल इकाई type से 5 DTO types प्राप्त करें।"
+  },
+  "ts-conditional-mapped": {
+    "points": [
+      "उपयोगिता types इन्हीं से निर्मित होती है।",
+      "`infer` आंतरिक types निकालता है।",
+      "`as const` + टाइपोफ़ शाब्दिक संघों को प्राप्त करता है।"
+    ],
+    "realWorld": "टाइप-सुरक्षित कॉन्फ़िगरेशन, event maps, फॉर्म लाइब्रेरीज़।",
+    "assignment": "MyPartial, MyPick, और Unwrap types को स्वयं लागू करें।"
+  },
+  "ts-strict-apis": {
+    "points": [
+      "Types डेटा को सत्यापित न करें runtime।",
+      "ज़ोड schema → TS type z.infer के माध्यम से।",
+      "schemas को client और server के बीच साझा करें।"
+    ],
+    "realWorld": "यह एप्लिकेशन प्रत्येक API request को Zod. के साथ मान्य करता है",
+    "assignment": "Build एक टाइप किया हुआ फ़ेच रैपर जो responses को Zod schema से मान्य करता है।"
+  },
+  "react-components-props-state": {
+    "points": [
+      "Props हैं immutable inputs।",
+      "व्युत्पन्न की नकल न करें state।",
+      "state को निकटतम सामान्य अभिभावक के पास ले जाएं।"
+    ],
+    "realWorld": "साफ़ component APIs बड़े डैशबोर्ड को रखरखाव योग्य बनाएं।",
+    "assignment": "Refactor एक component जो stores व्युत्पन्न state है जो इसकी गणना करता है।"
+  },
+  "react-hooks-effects": {
+    "points": [
+      "प्रभाव सिंक्रनाइज़ेशन के लिए हैं, डेटा परिवर्तन के लिए नहीं।",
+      "सब्सक्रिप्शन/टाइमर को हमेशा साफ करें।",
+      "सख्त Mode लापता सफाई को उजागर करने के लिए डेव में दो बार माउंट करता है।"
+    ],
+    "realWorld": "Race conditions फ़िल्टर को त्वरित रूप से स्विच करते समय।",
+    "assignment": "AbortController क्लीनअप का उपयोग करके search component में race condition को ठीक करें।"
+  },
+  "react-memo-hooks": {
+    "points": [
+      "केवल मापे जाने पर या संदर्भात्मक स्थिरता के लिए याद रखें।",
+      "यूज़कॉलबैक React.memo बच्चों या प्रभाव विभागों के लिए मायने रखता है।",
+      "Ref.current बदलने से re-render नहीं होता।"
+    ],
+    "realWorld": "संस्मरणित table rows के लिए props को स्थिर करना।",
+    "assignment": "प्रोफ़ाइल 5,000 की सूची rows; लागू करें React.memo + कॉलबैक का उपयोग करें; नोट्स में पहले/बाद की रिपोर्ट करें।"
+  },
+  "react-custom-hooks": {
+    "points": [
+      "Hooks तर्क साझा करें, न कि state।",
+      "नाम 'उपयोग' से प्रारंभ होना चाहिए.",
+      "Return एक स्थिर, टाइप किया गया API।"
+    ],
+    "realWorld": "production ऐप्स में यूज़ऑथ, यूज़पेगिनेशन, यूज़डेबाउंस्ड।",
+    "assignment": "tests के साथ यूज़लोकलस्टोरेज<टी> और यूज़पेजिनेशन hooks लिखें।"
+  },
+  "react-context-redux": {
+    "points": [
+      "अद्यतन आवृत्ति द्वारा contexts विभाजित करें।",
+      "Server state ≠ client state (server state के लिए RTK Query/React Query का उपयोग करें)।",
+      "चयनकर्ताओं की सीमा re-renders।"
+    ],
+    "realWorld": "state उपकरण जानबूझकर चुनना एक सामान्य वरिष्ठ साक्षात्कार प्रश्न है।",
+    "assignment": "Build RTK स्लाइस + चयनकर्ताओं के साथ एक कार्ट; इसके बजाय आप कब Context चुनेंगे, इस पर 5-पंक्ति का नोट लिखें।"
+  },
+  "react-rendering": {
+    "points": [
+      "Index के रूप में key पुन: व्यवस्थित करने पर टूट जाता है।",
+      "state को उस स्थान पर नीचे ले जाएँ जहाँ इसका उपयोग किया जाता है।",
+      "Render ≠ DOM commit."
+    ],
+    "realWorld": "आपकी 30-40% performance सुधार कहानी में यह उल्लेख होना चाहिए कि आपने क्या मापा।",
+    "assignment": "डेमो पर React DevTools प्रोफाइलर का उपयोग करें; दस्तावेज़ 3 अनावश्यक re-renders और सुधार।"
+  },
+  "react-forms": {
+    "points": [
+      "aria-describeby वाले फ़ील्ड के आगे त्रुटियाँ दिखाएँ।",
+      "server पर भी मान्य करें।",
+      "लंबित रहते हुए सबमिट अक्षम करें."
+    ],
+    "realWorld": "पंजीकरण और बुकिंग प्रपत्र.",
+    "assignment": "Build Zod validation, फ़ील्ड त्रुटियों और सुलभ लेबल के साथ एक साइनअप फॉर्म।"
+  },
+  "react-router": {
+    "points": [
+      "गार्ड UI routes लेकिन API पर अधिकृत करें।",
+      "आलसी-भार route components।",
+      "लॉगिन रीडायरेक्ट पर 'returnTo' URL को सुरक्षित रखें।"
+    ],
+    "realWorld": "भूमिका-आधारित routes के साथ व्यवस्थापक डैशबोर्ड (Centrally)।",
+    "assignment": "Build एक RequireRole component जो अनधिकृत उपयोगकर्ताओं को पुनर्निर्देशित करता है।"
+  },
+  "react-api-integration": {
+    "points": [
+      "server cache को UI state से अलग करें।",
+      "हैंडल लोडिंग, त्रुटि, खाली states।",
+      "आशावादी अपडेट को रोलबैक की आवश्यकता है।"
+    ],
+    "realWorld": "यह ऐप client डेटा लाने के लिए SWR का उपयोग करता है।",
+    "assignment": "SWR या TanStack Query का उपयोग करके रोलबैक के साथ आशावादी 'जैसे' को लागू करें।"
+  },
+  "react-error-suspense": {
+    "points": [
+      "त्रुटि सीमाएँ event handler त्रुटियाँ नहीं पकड़तीं।",
+      "प्रति सुविधा क्षेत्र में सीमाएँ रखें।",
+      "पहले route से विभाजित करें।"
+    ],
+    "realWorld": "तेज़ गति के लिए प्रारंभिक JS को कम करना LCP।",
+    "assignment": "डेमो ऐप में पुनः प्रयास के साथ रूट-स्तरीय आलसी लोडिंग और एक त्रुटि सीमा जोड़ें।"
+  },
+  "react-accessibility": {
+    "points": [
+      "<बटन> का प्रयोग करें, क्लिक करने योग्य <div> का नहीं।",
+      "प्रत्येक input को एक लेबल की आवश्यकता होती है।",
+      "Test केवल कीबोर्ड के साथ।"
+    ],
+    "realWorld": "EU पहुंच संबंधी आवश्यकताएं कई डिजिटल उत्पादों पर लागू होती हैं।",
+    "assignment": "Lighthouse/axe के साथ अपने किसी प्रोजेक्ट का ऑडिट करें; 5 मुद्दों को ठीक करें और उनका दस्तावेजीकरण करें।"
+  },
+  "react-testing": {
+    "points": [
+      "Query पहले भूमिका/लेबल द्वारा।",
+      "Mock नेटवर्क MSW के साथ।",
+      "Test व्यवहार, आंतरिक नहीं state।"
+    ],
+    "realWorld": "आपके बायोडाटा में कम प्रतिगमन का उल्लेख है bugs - tests इसका प्रमाण है।",
+    "assignment": "त्रुटि मामले सहित, साइनअप फॉर्म के लिए 5 RTL tests लिखें।"
+  },
+  "next-app-router": {
+    "points": [
+      "नेविगेशन में लेआउट बने रहते हैं.",
+      "लोडिंग.tsx उपयोग करता है Suspense.",
+      "error.tsx एक Client Component. होना चाहिए"
+    ],
+    "realWorld": "यह ऐप स्वयं route समूहों और nested लेआउट का उपयोग करता है।",
+    "assignment": "nested लेआउट, लोडिंग और त्रुटि states के साथ एक डैशबोर्ड अनुभाग बनाएं।"
+  },
+  "next-server-client": {
+    "points": [
+      "Server Components यूज़स्टेट/यूज़इफ़ेक्ट का उपयोग नहीं कर सकता।",
+      "Props को पार करके client को क्रमबद्ध किया जाना चाहिए।",
+      "रहस्य केवल server पर ही रखें।"
+    ],
+    "realWorld": "मोबाइल उपयोगकर्ताओं को भेजे गए JS को कम करता है।",
+    "assignment": "Refactor एक पेज इसलिए केवल एक इंटरैक्टिव फ़िल्टर है Client Component."
+  },
+  "next-rendering": {
+    "points": [
+      "डेटा ताज़ाता आवश्यकताओं के अनुसार चुनें।",
+      "लक्षित अमान्यकरण के लिए टैग-आधारित पुनर्वैधीकरण।",
+      "Caching डिफॉल्ट्स Next 14 और 15 के बीच बदल गए - संस्करण दस्तावेज़ जांचें।"
+    ],
+    "realWorld": "ISR के माध्यम से उत्पाद पृष्ठ; गतिशील rendering के माध्यम से डैशबोर्ड।",
+    "assignment": "एक निर्णय लिखें table: 6 पृष्ठ types के लिए कौन सी rendering रणनीति और क्यों।"
+  },
+  "next-data-actions": {
+    "points": [
+      "Server Actions हैं POST endpoints - सत्यापित करें input।",
+      "सार्वजनिक APIs के लिए route handlers (route.ts) का उपयोग करें।",
+      "उत्परिवर्तन के बाद पुनः मान्य करें."
+    ],
+    "realWorld": "API परत लिखे बिना फ़ॉर्म सबमिशन।",
+    "assignment": "Server Action को Zod validation के साथ बनाएं और प्रमाणीकरण करें जो सूची को पुनः मान्य करता है।"
+  },
+  "next-seo-middleware-auth": {
+    "points": [
+      "Middleware तेज़ और हल्का होना चाहिए।",
+      "sessions को API routes में पुनः सत्यापित करें, न कि केवल middleware में।",
+      "प्रति पृष्ठ मेटाडेटा का उपयोग करें."
+    ],
+    "realWorld": "German/English साइटों के लिए middleware के माध्यम से i18n।",
+    "assignment": "middleware जोड़ें जो अप्रमाणित उपयोगकर्ताओं को पुनर्निर्देशित करता है और returnTo को सुरक्षित रखता है।"
+  },
+  "next-deployment": {
+    "points": [
+      "NEXT_PUBLIC_ संस्करण browser के संपर्क में हैं।",
+      "Docker. के लिए स्टैंडअलोन output",
+      "load balancer के पीछे स्वास्थ्य जांच।"
+    ],
+    "realWorld": "जर्मन नियोक्ता अक्सर AWS/Kubernetes. पर स्वयं-होस्ट करते हैं",
+    "assignment": "Next.js स्टैंडअलोन build के लिए Dockerfile लिखें।"
+  },
+  "proj-next-dashboard": {
+    "points": [
+      "Capstone कार्यक्षेत्र में मील के पत्थर ट्रैक करें।",
+      "सुविधाओं के साथ tests लिखें।",
+      "इसे GitHub से तैनात और लिंक करें।"
+    ],
+    "realWorld": "एक विशिष्ट German उत्पाद कंपनी द्वारा घर ले जाने के कार्य को प्रतिबिंबित करता है।",
+    "assignment": "Projects → Next.js Dashboard. में सूचीबद्ध मील के पत्थर को पूरा करें"
+  },
+  "node-runtime": {
+    "points": [
+      "चरण: टाइमर → लंबित → मतदान → जांच → बंद करें।",
+      "process.nextTick promise माइक्रोटास्क से पहले चलता है।",
+      "loop को सिंक क्रिप्टो/JSON के साथ विशाल payloads पर कभी भी ब्लॉक न करें।"
+    ],
+    "realWorld": "लोड के तहत Express API में उच्च latency का निदान करना।",
+    "assignment": "बेंचमार्क a CPU-भारी route, फिर कार्य को वर्कर_थ्रेड्स पर ले जाएं; रिकॉर्ड p95 latency पहले/बाद में।"
+  },
+  "node-modules": {
+    "points": [
+      "आवश्यकता है synchronous; ESM लोड हो रहा है async।",
+      "ESM कर सकते हैं import CJS; CJS को ESM के लिए गतिशील import() की आवश्यकता है (या नए Node में आवश्यकता (ईएसएम) की आवश्यकता है)।",
+      ".mjs/.cjs एक्सटेंशन type को ओवरराइड करते हैं।"
+    ],
+    "realWorld": "विरासती सेवाओं को ESM में स्थानांतरित करना।",
+    "assignment": "एक छोटे CJS प्रोजेक्ट को ESM में बदलें और आपके सामने आने वाली समस्याओं का दस्तावेजीकरण करें।"
+  },
+  "express-architecture": {
+    "points": [
+      "नियंत्रक पतले रहते हैं.",
+      "सेवाएँ HTTP के बिना परीक्षण योग्य हैं।",
+      "middleware का क्रम मायने रखता है।"
+    ],
+    "realWorld": "German उद्यम backends में उद्योग-मानक स्तरीकरण।",
+    "assignment": "बुकिंग API फ़ोल्डर संरचना को routes/नियंत्रक/सेवाओं/भंडार के साथ व्यवस्थित करें।"
+  },
+  "rest-design": {
+    "points": [
+      "401 = प्रमाणित नहीं, 403 = अनुमति नहीं।",
+      "PUT और DELETE निष्क्रिय हैं; POST नहीं है.",
+      "लगातार त्रुटि प्रारूप (उदाहरण के लिए RFC 9457 समस्या+json)।"
+    ],
+    "realWorld": "आपने 15+ REST endpoints डिज़ाइन किया है - नामकरण और स्थिति विकल्पों का बचाव करने के लिए तैयार रहें।",
+    "assignment": "status codes के साथ 8 बुकिंग API endpoints के लिए एक OpenAPI रूपरेखा लिखें।"
+  },
+  "validation": {
+    "points": [
+      "सीमा पर मान्य करें.",
+      "सुरक्षा के लिए अज्ञात फ़ील्ड (सख्त) को अस्वीकार करें।",
+      "स्वामित्व के लिए कभी भी client IDs पर भरोसा न करें।"
+    ],
+    "realWorld": "बड़े पैमाने पर असाइनमेंट को रोकता है bugs (उदाहरण के लिए भूमिका = व्यवस्थापक सेट करना)।",
+    "assignment": "body/query/पैरामीटर के लिए एक पुन: प्रयोज्य मान्य(schema) middleware लिखें।"
+  },
+  "auth-jwt": {
+    "points": [
+      "JWT हस्ताक्षरित है, एन्क्रिप्टेड नहीं।",
+      "लघु access tokens सीमा क्षति।",
+      "चोरी रोकने के लिए refresh token पुन: उपयोग का पता लगाएं।"
+    ],
+    "realWorld": "यह ऐप hashes बीक्रिप्ट के साथ पासवर्ड और जोस के साथ session JWTs साइन करता है।",
+    "assignment": "बुकिंग में पुन: उपयोग का पता लगाने के साथ लॉगिन + रीफ्रेश रोटेशन लागू करें API।"
+  },
+  "authorization-rbac": {
+    "points": [
+      "अनुमति की जाँच करें AND स्वामित्व।",
+      "नीति जांच को केंद्रीकृत करें।",
+      "डिफ़ॉल्ट रूप से अस्वीकार करें."
+    ],
+    "realWorld": "अस्पताल/स्कूल प्रणालियों (Brio Health, SchoolOS) को सख्त RBAC की आवश्यकता है।",
+    "assignment": "Build 3 भूमिकाओं के लिए एक अनुमति मैट्रिक्स और इसे middleware + स्वामित्व जांच के साथ लागू करें।"
+  },
+  "api-security": {
+    "points": [
+      "CORS authentication नहीं है।",
+      "Rate limit लॉगिन और महंगा endpoints।",
+      "Return केवल आवश्यक फ़ील्ड।"
+    ],
+    "realWorld": "German साक्षात्कारों (DSGVO/GDPR context) में सुरक्षा प्रश्न मानक होते हैं।",
+    "assignment": "OWASP API अपनी बुकिंग के विरुद्ध शीर्ष 10 में से गुजरें API और निष्कर्ष लिखें।"
+  },
+  "file-uploads": {
+    "points": [
+      "फ़ाइल एक्सटेंशन पर भरोसा न करें.",
+      "बड़ी फ़ाइलें स्ट्रीम करें.",
+      "पूर्व-हस्ताक्षरित URLs ऑफलोड बैंडविड्थ।"
+    ],
+    "realWorld": "रोगी दस्तावेज़, स्कूल असाइनमेंट अपलोड।",
+    "assignment": "आकार/type सीमाओं के साथ एक पूर्व-हस्ताक्षरित URL endpoint डिज़ाइन (छद्म कोड OK) लागू करें।"
+  },
+  "websockets": {
+    "points": [
+      "कनेक्शन पर प्रमाणित करें.",
+      "क्षैतिज पैमाने को एक साझा पब/उप की आवश्यकता होती है।",
+      "SSE केवल server→client के लिए सरल है।"
+    ],
+    "realWorld": "आपका Pickleball स्कोर ऐप - समझाएं कि इसका पैमाना कैसा होगा।",
+    "assignment": "Build ws/Socket.IO और कनेक्ट पर ऑथ के साथ एक न्यूनतम लाइव-स्कोर रूम।"
+  },
+  "graphql": {
+    "points": [
+      "अधिक/कम प्राप्त करने से बचें।",
+      "DataLoader के साथ बैच।",
+      "REST से अधिक कठोर HTTP caching।"
+    ],
+    "realWorld": "कई clients के साथ फ्रंटएंड-भारी उत्पाद।",
+    "assignment": "बुकिंग के लिए schema + रिज़ॉल्वर लिखें और DataLoader के साथ N+1 को हल करें।"
+  },
+  "errors-logging-docs": {
+    "points": [
+      "कभी भी leak stack traces से clients तक नहीं।",
+      "Log JSON के साथ request IDs।",
+      "schemas से उत्पन्न दस्तावेज़ सटीक रहते हैं।"
+    ],
+    "realWorld": "ऑन-कॉल debugging सहसंबंध IDs पर निर्भर करता है।",
+    "assignment": "Add error middleware, pino logging with request IDs, and Swagger docs to the booking API."
+  },
+  "background-jobs": {
+    "points": [
+      "Return 202 Accepted async कार्य के लिए।",
+      "नौकरियाँ निष्क्रिय होनी चाहिए।",
+      "मॉनिटर queue गहराई।"
+    ],
+    "realWorld": "बुकिंग पुष्टिकरण ईमेल और अनुस्मारक।",
+    "assignment": "पुनः प्रयास के साथ बुकिंग पुष्टिकरण ईमेल के लिए एक BullMQ queue जोड़ें।"
+  },
+  "backend-testing-perf": {
+    "points": [
+      "Test खुश + त्रुटि + प्रामाणिक पथ।",
+      "माप p95/p99, औसत नहीं।",
+      "अनुकूलन से पहले प्रोफ़ाइल."
+    ],
+    "realWorld": "आपका 50% QA समय कटौती का दावा - test रणनीति को समझाने के लिए तैयार रहें।",
+    "assignment": "ऑथ + RBAC पथों के लिए integration tests लिखें; 60s लोड चलाएँ test और p95 रिकॉर्ड करें।"
+  },
+  "proj-booking-api": {
+    "points": [
+      "Projects. में मील के पत्थर ट्रैक करें",
+      "प्रत्येक endpoint प्रलेखित और tested।",
+      "सुरक्षा जांच सूची पूरी हो गई."
+    ],
+    "realWorld": "सीधे तौर पर backend टेक-होम असाइनमेंट से तुलनीय।",
+    "assignment": "Projects → सुरक्षित Booking API में मील के पत्थर पूरे करें।"
+  },
+  "sql-joins-aggregation": {
+    "points": [
+      "WHERE समूहीकरण से पहले फ़िल्टर करता है, HAVING बाद में।",
+      "LEFT JOIN + IS NULL लापता संबंध ढूंढता है।",
+      "NULLs पर काउंट(*) बनाम काउंट(कॉल) भिन्न है।"
+    ],
+    "realWorld": "होटल/event प्रबंधन में रिपोर्ट (Nitecapp, Serma)।",
+    "assignment": "किसी होटल पर 8 प्रश्न लिखें schema: प्रति दिन अधिभोग, शीर्ष ग्राहक, कभी बुक न किए गए कमरे।"
+  },
+  "sql-cte-subquery-window": {
+    "points": [
+      "शीर्ष-एन प्रति समूह = ROW_NUMBER() OVER (PARTITION BY …)।",
+      "SUM() OVER (ORDER BY …) के साथ रनिंग टोटल।",
+      "पदानुक्रम के लिए पुनरावर्ती CTEs।"
+    ],
+    "realWorld": "JS में डेटा खींचे बिना एनालिटिक्स डैशबोर्ड।",
+    "assignment": "समाधान: प्रति होटल शीर्ष 3 बुकिंग, कुल चालू राजस्व, LAG के साथ महीने-दर-महीने परिवर्तन।"
+  },
+  "sql-indexes-explain": {
+    "points": [
+      "Index columns में WHERE/JOIN/ORDER BY।",
+      "समग्र के लिए सबसे बायां-उपसर्ग नियम indexes।",
+      "Functions on columns can prevent index use."
+    ],
+    "realWorld": "Database अनुकूलन आपके बायोडाटा में सूचीबद्ध है - एक ठोस उदाहरण तैयार करें।",
+    "assignment": "बीज 1एम rows (जनरेट_सीरीज़), धीमी गति से मापें query, एक index जोड़ें, तुलना करें EXPLAIN ANALYZE output।"
+  },
+  "sql-transactions": {
+    "points": [
+      "गतिरोध से बचने के लिए rows को एक ही क्रम में लगातार लॉक करें।",
+      "आशावादी लॉकिंग एक संस्करण column का उपयोग करता है।",
+      "transactions को छोटा रखें।"
+    ],
+    "realWorld": "दोहरी बुकिंग और दोहरे भुगतान को रोकना।",
+    "assignment": "खोए हुए अद्यतन को दो psql sessions में पुन: प्रस्तुत करें, फिर इसे FOR UPDATE और एक संस्करण column के साथ ठीक करें।"
+  },
+  "sql-modelling": {
+    "points": [
+      "3एनएफ: गैर-कुंजी columns केवल key पर निर्भर करता है।",
+      "एम:एन को एक जंक्शन की आवश्यकता है table।",
+      "डेटा की सुरक्षा के लिए बाधाओं (FK, UNIQUE, CHECK) का उपयोग करें।"
+    ],
+    "realWorld": "SchoolOS: छात्र, classes, नामांकन (M:एन)।",
+    "assignment": "SchoolOS के लिए एक ER आरेख (Mermaid erDiagram) डिज़ाइन करें और सामान्य रूपों का औचित्य सिद्ध करें।"
+  },
+  "mongo-modelling": {
+    "points": [
+      "query पैटर्न के लिए डिज़ाइन।",
+      "असीमित arrays से बचें।",
+      "indexes का उपयोग करने के लिए $pipelines में जल्दी मिलान करें।"
+    ],
+    "realWorld": "आपका MongoDB एटलस अनुभव - आपके द्वारा लिए गए एक schema निर्णय की व्याख्या करें।",
+    "assignment": "एक ब्लॉग/टिप्पणी प्रणाली को एम्बेडेड और संदर्भित दोनों तरह से मॉडल करें; शीर्ष लेखकों के लिए एकत्रीकरण लिखें."
+  },
+  "redis": {
+    "points": [
+      "Set TTLs हर चीज़ पर।",
+      "लिखने पर cache हटाएँ।",
+      "लॉकिंग या जिटर से भगदड़ से बचाव करें।"
+    ],
+    "realWorld": "Caching महंगी डैशबोर्ड क्वेरीज़।",
+    "assignment": "लॉगिन करने के लिए 2 endpoints और एक Redis दर सीमक में कैश-असाइड + अमान्यकरण जोड़ें।"
+  },
+  "prisma-orm": {
+    "points": [
+      "कभी भी संपादन लागू न करें migrations।",
+      "केवल आवश्यक फ़ील्ड का चयन करें.",
+      "पढ़ने-फिर-लिखने के तर्क के लिए इंटरैक्टिव transactions का उपयोग करें।"
+    ],
+    "realWorld": "यह एप्लिकेशन PostgreSQL के साथ Prisma का उपयोग करता है।",
+    "assignment": "बुकिंग को API से Prisma पर माइग्रेट करें; एक इंटरैक्टिव transaction के अंदर बुकिंग निर्माण लागू करें।"
+  },
+  "solid-dry": {
+    "points": [
+      "रचना को प्राथमिकता दें.",
+      "पैटर्न आवर्ती समस्याओं का समाधान करते हैं - उन्हें साक्षात्कार में नाम दें।",
+      "दोहराव ग़लत से सस्ता है abstraction।"
+    ],
+    "realWorld": "जर्मन कंपनियाँ value स्वच्छ कोड और उच्च रख-रखाव।",
+    "assignment": "Refactor एक भुगतान module Strategy पैटर्न के साथ (कार्ड, UPI, PayPal)।"
+  },
+  "clean-architecture": {
+    "points": [
+      "निर्भरताएँ अंदर की ओर इशारा करती हैं।",
+      "रिपॉजिटरी सेवाओं को नकली के साथ परीक्षण योग्य बनाती हैं।",
+      "छोटे ऐप्स को ओवर-लेयर न करें."
+    ],
+    "realWorld": "इन-मेमोरी रिपॉजिटरी के साथ परीक्षण योग्य सेवाएँ।",
+    "assignment": "Refactor बुकिंग API को डोमेन/एप्लिकेशन/बुनियादी ढांचे की परतों में DI के साथ।"
+  },
+  "monolith-microservices": {
+    "points": [
+      "मॉड्यूलर प्रारंभ करें, आवश्यकता पड़ने पर विभाजित करें।",
+      "परिचालन जटिलता के लिए माइक्रोसर्विसेज व्यापार कोड जटिलता।",
+      "परिबद्ध contexts मार्गदर्शक सीमाएँ।"
+    ],
+    "realWorld": "आपका बायोडाटा माइक्रोसर्विसेज को सूचीबद्ध करता है - आपके द्वारा चुनी गई सीमाओं को समझाने के लिए तैयार रहें।",
+    "assignment": "1-पेज लिखें ADR: Nitecapp. के लिए मोनोलिथ बनाम माइक्रोसर्विसेज"
+  },
+  "event-driven-saga": {
+    "points": [
+      "संदेश कम से कम एक बार वितरित किए जाते हैं → उपभोक्ता निष्क्रिय होते हैं।",
+      "आउटबॉक्स दोहरे लेखन की समस्या से बचाता है।",
+      "आर्केस्ट्रा के बारे में तर्क करना आसान है; कोरियोग्राफी अधिक वियुग्मित है।"
+    ],
+    "realWorld": "बुकिंग + भुगतान + अधिसूचना वर्कफ़्लो।",
+    "assignment": "एक बुकिंग गाथा (रिजर्व रूम → चार्ज → पुष्टि, मुआवजे के साथ) को Mermaid अनुक्रम आरेख के रूप में डिज़ाइन करें।"
+  },
+  "sd-requirements": {
+    "points": [
+      "उपयोगकर्ताओं, पैमाने, पढ़ने/लिखने के अनुपात, latency, स्थिरता के बारे में पूछें।",
+      "धारणाओं को स्पष्ट रूप से लिखें.",
+      "MVP scope पर सहमत हूं।"
+    ],
+    "realWorld": "German कंपनियों में साक्षात्कारकर्ता संरचना का भारी मूल्यांकन करते हैं।",
+    "assignment": "प्रत्येक 10 मिनट में 3 प्रणालियों के लिए आवश्यकता सूचियाँ (FR + NFR) लिखें।"
+  },
+  "sd-qualities": {
+    "points": [
+      "99.9% ≈ 43.8 मिनट प्रति माह डाउनटाइम; 99.99% ≈ 4.4 मिनट।",
+      "विफलता के एकल बिंदु हटाएँ.",
+      "राज्यविहीन सेवाएँ क्षैतिज रूप से मापी जाती हैं।"
+    ],
+    "realWorld": "SLO ऑन-कॉल और वास्तुकला समीक्षाओं में चर्चा।",
+    "assignment": "99%, 99.9%, 99.99% प्रति माह और वर्ष के लिए डाउनटाइम बजट की गणना करें।"
+  },
+  "sd-latency-throughput": {
+    "points": [
+      "हर चीज़ का आकलन करने से पहले अड़चन का पता लगाएं।",
+      "लिटिल का नियम: समवर्ती = throughput × latency।",
+      "Cache काटने के लिए latency, queue स्पाइक्स को सोखने के लिए।"
+    ],
+    "realWorld": "यह समझाते हुए कि ट्रैफ़िक बढ़ने के बाद API धीमा क्यों हो गया।",
+    "assignment": "वर्णित 3 परिदृश्यों में अड़चन की पहचान करें और समाधान प्रस्तावित करें।"
+  },
+  "sd-estimation": {
+    "points": [
+      "1 दिन ≈ 86,400 सेकंड (≈ 10^5)।",
+      "1एम requests/दिन ≈ 12 QPS औसत।",
+      "State इकाइयाँ स्पष्ट रूप से (बाइट्स बनाम बिट्स)।"
+    ],
+    "realWorld": "अनुमान database और cache विकल्पों को प्रेरित करता है।",
+    "assignment": "URL शॉर्टनर और चैट ऐप का पूरा आकलन करें; System Design Academy. में सहेजें"
+  },
+  "sd-dns-tcp-http": {
+    "points": [
+      "DNS TTLs फेलओवर गति को प्रभावित करते हैं।",
+      "TLS 1.3 हाथ मिलाने की दौर की यात्राओं को कम करता है।",
+      "HTTP/2 मल्टीप्लेक्स एक कनेक्शन पर स्ट्रीम होते हैं।"
+    ],
+    "realWorld": "क्लासिक प्रश्न: क्या होता है जब आप type एक URL?",
+    "assignment": "समझाएं 'क्या होता है जब आप type एक URL' में English 3 मिनट में; इसे English ट्रेनर में रिकॉर्ड करें।"
+  },
+  "sd-proxy-lb-cdn": {
+    "points": [
+      "L7 पथ/header द्वारा route कर सकता है।",
+      "स्वास्थ्य जांच से ख़राबी दूर होती है instances।",
+      "CDN latency और मूल भार को कम करता है।"
+    ],
+    "realWorld": "आपका Nginx + CloudFront अनुभव यहां फिट बैठता है।",
+    "assignment": "एक request पथ आरेख बनाएं: client → CDN → LB → ऐप → cache → DB।"
+  },
+  "sd-rest-websocket": {
+    "points": [
+      "अपडेट की दिशा और आवृत्ति के अनुसार चुनें।",
+      "प्रत्येक WS server में कई कनेक्शन होते हैं - एक रजिस्ट्री के माध्यम से ट्रैक करें।",
+      "पब/उप के माध्यम से फैन-आउट।"
+    ],
+    "realWorld": "चैट, लाइव स्कोर, सूचनाएं।",
+    "assignment": "table (latency, जटिलता, पैमाने) में 4 वास्तविक समय विकल्पों की तुलना करें।"
+  },
+  "sd-cap-consistency": {
+    "points": [
+      "Partitions वैकल्पिक नहीं हैं - इसलिए यह partitions के दौरान C बनाम A है।",
+      "भुगतान के लिए मजबूत निरंतरता की आवश्यकता है; पसंद अंततः हो सकती है।",
+      "कोरम: R + डब्ल्यू > एन मजबूत रीडिंग देता है।"
+    ],
+    "realWorld": "Postgres और Cassandra/DynamoDB-शैली stores के बीच चयन करना।",
+    "assignment": "कारणों के साथ आवश्यक संगति के आधार पर 8 विशेषताओं (शेष राशि, पसंद, फ़ीड, सूची...) को वर्गीकृत करें।"
+  },
+  "sd-replication-sharding": {
+    "points": [
+      "प्रतिकृति अंतराल आपके लेखन को तोड़ता है - route जो नेता को पढ़ता है।",
+      "उच्च कार्डिनैलिटी और समान वितरण के साथ shard keys चुनें।",
+      "क्रॉस-शार्ड जोड़ महंगे हैं।"
+    ],
+    "realWorld": "बहु-किरायेदार SaaS sharding किरायेदार_आईडी द्वारा।",
+    "assignment": "चैट संदेशों, आदेशों और URL mappings के लिए shard keys चुनें और उचित ठहराएँ।"
+  },
+  "sd-caching-distributed": {
+    "points": [
+      "Cache जो अक्सर पढ़ा जाता है और शायद ही कभी बदलता है।",
+      "Request एकजुट होने से भगदड़ से बचाव होता है।",
+      "हिट अनुपात की निगरानी करें."
+    ],
+    "realWorld": "फ़ीड और उत्पाद पृष्ठ caching।",
+    "assignment": "अमान्यकरण नियमों के साथ ई-कॉमर्स उत्पाद पृष्ठ के लिए caching परतें डिज़ाइन करें।"
+  },
+  "sd-queues-kafka": {
+    "points": [
+      "काफ्का बरकरार रखता है events; RabbitMQ एके पर हटा दिया जाता है।",
+      "प्रति partition key ऑर्डर करना।",
+      "उपभोक्ताओं को निष्क्रिय होना चाहिए।"
+    ],
+    "realWorld": "अधिसूचना pipelines और विश्लेषण events।",
+    "assignment": "औचित्य के साथ 4 परिदृश्यों के लिए Kafka बनाम RabbitMQ चुनें।"
+  },
+  "sd-resilience": {
+    "points": [
+      "पुन: प्रयास करने वाले तूफान पुनर्प्राप्ति सेवाओं को प्रभावित कर सकते हैं।",
+      "सर्किट states: बंद → खुला → आधा खुला।",
+      "शान से डीग्रेड करें (कैश्ड डेटा परोसें)।"
+    ],
+    "realWorld": "भुगतान गेटवे की हैंडलिंग बाधित हो गई है।",
+    "assignment": "JS (खेल का मैदान) में एक token बकेट रेट लिमिटर और एक साधारण सर्किट ब्रेकर लागू करें।"
+  },
+  "sd-locks-idempotency-tx": {
+    "points": [
+      "ताले समाप्त हो जाते हैं - ताले के नुकसान के लिए डिज़ाइन।",
+      "Store निष्क्रियता key + response।",
+      "सभी सेवाओं में 2पीसी से अधिक सागा को प्राथमिकता दें।"
+    ],
+    "realWorld": "नेटवर्क पुनः प्रयास पर दोहरे शुल्क को रोकना।",
+    "assignment": "एक निष्क्रिय POST /बेकार भुगतान के साथ डिज़ाइन करें keys (schema + प्रवाह)।"
+  },
+  "sd-observability": {
+    "points": [
+      "RED: Rate, Errors, Duration.",
+      "ट्रेस IDs सभी सेवाओं में प्रसारित होता है।",
+      "लक्षणों पर सतर्क रहें, कारणों पर नहीं।"
+    ],
+    "realWorld": "CloudWatch/Grafana डैशबोर्ड production में।",
+    "assignment": "बुकिंग के लिए RED मेट्रिक्स और 3 अलर्ट परिभाषित करें API।"
+  },
+  "sd-cqrs-es": {
+    "points": [
+      "CQRS को event सोर्सिंग की आवश्यकता नहीं है।",
+      "Event सोर्सिंग ऑडिट और रीप्ले देती है।",
+      "दोनों अंततः एकरूपता जोड़ते हैं।"
+    ],
+    "realWorld": "Germany में बैंकिंग/ऑडिट-भारी डोमेन event सोर्सिंग का उपयोग करते हैं।",
+    "assignment": "ऑर्डर सिस्टम के लिए स्केच CQRS: मॉडल लिखें, events, अनुमान पढ़ें।"
+  },
+  "sd-data-choices": {
+    "points": [
+      "PostgreSQL पर डिफ़ॉल्ट, जब तक कि आवश्यकताएं भिन्न न हों।",
+      "Search इंजन व्युत्पन्न हैं stores - CDC/events के माध्यम से सिंक करें।",
+      "Store फ़ाइलें object स्टोरेज में, मेटाडेटा DB में।"
+    ],
+    "realWorld": "प्रत्येक डिज़ाइन समस्या के लिए उचित DB विकल्प की आवश्यकता होती है।",
+    "assignment": "एक-पंक्ति औचित्य के साथ 10 डिज़ाइन समस्याओं में से प्रत्येक के लिए डेटास्टोर चुनें।"
+  },
+  "sd-ex-url-shortener": {
+    "points": [
+      "बिना किसी टकराव के अनोखी छोटी key पीढ़ी",
+      "cache के माध्यम से कम-विलंबता पुनर्निर्देशन",
+      "रीडायरेक्ट को धीमा किए बिना एनालिटिक्स"
+    ],
+    "realWorld": "bit.ly-शैली सेवाएँ और विपणन लिंक।",
+    "assignment": "System Design Academy में \"URL shortener\" के लिए सभी 11 खंडों को पूरा करें, आर्किटेक्चर आरेख बनाएं, फिर इसे 10 मिनट में English में जोर से प्रस्तुत करें।"
+  },
+  "sd-ex-chat": {
+    "points": [
+      "प्राप्तकर्ता के कनेक्शन को धारण करने वाले server पर संदेशों को रूट करना",
+      "प्रति-बातचीत आदेश और वितरण states",
+      "ऑफ़लाइन भंडारण और पुश सूचनाएँ"
+    ],
+    "realWorld": "सपोर्ट टूल में मैसेजिंग और इन-ऐप चैट।",
+    "assignment": "System Design Academy में \"WhatsApp-like messaging\" के लिए सभी 11 खंडों को पूरा करें, आर्किटेक्चर आरेख बनाएं, फिर इसे 10 मिनट में English में जोर से प्रस्तुत करें।"
+  },
+  "sd-ex-ride-booking": {
+    "points": [
+      "बार-बार स्थान अपडेट प्राप्त करना",
+      "निकटवर्ती ड्राइवर search",
+      "लगातार यात्रा असाइनमेंट (प्रति यात्रा एक ड्राइवर)"
+    ],
+    "realWorld": "Uber/Bolt/FreeNow-स्टाइल डिस्पैच सिस्टम।",
+    "assignment": "System Design Academy में \"Ride booking\" के लिए सभी 11 खंडों को पूरा करें, आर्किटेक्चर आरेख बनाएं, फिर इसे 10 मिनट में English में जोर से प्रस्तुत करें।"
+  },
+  "sd-ex-news-feed": {
+    "points": [
+      "सेलिब्रिटी समस्या",
+      "फास्ट फ़ीड पढ़ता है",
+      "रैंकिंग बनाम कालानुक्रमिक"
+    ],
+    "realWorld": "LinkedIn/Instagram फ़ीड।",
+    "assignment": "System Design Academy में \"Social media feed\" के लिए सभी 11 खंडों को पूरा करें, आर्किटेक्चर आरेख बनाएं, फिर इसे 10 मिनट में English में जोर से प्रस्तुत करें।"
+  },
+  "sd-ex-ecommerce": {
+    "points": [
+      "अधिक बिक्री को रोकना",
+      "सभी सेवाओं में एकरूपता की जाँच करें",
+      "पढ़ें-भारी सूची performance"
+    ],
+    "realWorld": "ज़ालैंडो, Otto - प्रमुख German ई-कॉमर्स नियोक्ता।",
+    "assignment": "System Design Academy में \"E-commerce\" के लिए सभी 11 खंडों को पूरा करें, आर्किटेक्चर आरेख बनाएं, फिर इसे 10 मिनट में English में जोर से प्रस्तुत करें।"
+  },
+  "sd-ex-video-streaming": {
+    "points": [
+      "Asynchronous पैमाने पर ट्रांसकोडिंग",
+      "CDN के माध्यम से वैश्विक वितरण",
+      "भण्डारण लागत"
+    ],
+    "realWorld": "YouTube/Netflix-style प्लेटफार्म; ई-लर्निंग वीडियो भी (Brio Training)।",
+    "assignment": "System Design Academy में \"Video streaming\" के लिए सभी 11 खंडों को पूरा करें, आर्किटेक्चर आरेख बनाएं, फिर इसे 10 मिनट में English में जोर से प्रस्तुत करें।"
+  },
+  "sd-ex-notification": {
+    "points": [
+      "पुनः प्रयास के साथ विश्वसनीय डिलीवरी",
+      "प्राथमिकताओं और शांत घंटों का सम्मान करना",
+      "डुप्लिकेट प्रेषण से बचना"
+    ],
+    "realWorld": "स्वास्थ्य/बुकिंग ऐप्स में अपॉइंटमेंट अनुस्मारक।",
+    "assignment": "System Design Academy में \"Notification system\" के लिए सभी 11 खंडों को पूरा करें, आर्किटेक्चर आरेख बनाएं, फिर इसे 10 मिनट में English में जोर से प्रस्तुत करें।"
+  },
+  "sd-ex-payments": {
+    "points": [
+      "कम से कम एक बार नेटवर्क के साथ बिल्कुल एक बार प्रभाव",
+      "बहीखाता की शुद्धता",
+      "asynchronous PSP वेबहुक को संभालना"
+    ],
+    "realWorld": "एडेन (Amsterdam) और कई German फिनटेक यह पूछते हैं।",
+    "assignment": "System Design Academy में \"Payment processing\" के लिए सभी 11 खंडों को पूरा करें, आर्किटेक्चर आरेख बनाएं, फिर इसे 10 मिनट में English में जोर से प्रस्तुत करें।"
+  },
+  "sd-ex-realtime-booking": {
+    "points": [
+      "उच्च संगामिति के तहत कोई दोहरी बुकिंग नहीं",
+      "प्रवाह को रोकें/समाप्त करें",
+      "उपलब्धता परिवर्तन को आगे बढ़ा रहा है"
+    ],
+    "realWorld": "सीधे तौर पर आपके Nitecapp और Serma प्रोजेक्ट से संबंधित है।",
+    "assignment": "System Design Academy में \"Real-time booking platform\" के लिए सभी 11 खंडों को पूरा करें, आर्किटेक्चर आरेख बनाएं, फिर इसे 10 मिनट में English में जोर से प्रस्तुत करें।"
+  },
+  "sd-ex-multi-tenant-saas": {
+    "points": [
+      "एक आइसोलेशन मॉडल चुनना",
+      "क्रॉस-टेनेंट डेटा को रोकना leaks",
+      "प्रति-किरायेदार सीमा और बिलिंग"
+    ],
+    "realWorld": "अधिकांश German B2B SaaS कंपनियाँ; GDPR डेटा रेजीडेंसी प्रश्न आम हैं।",
+    "assignment": "System Design Academy में \"Multi-tenant SaaS platform\" के लिए सभी 11 खंडों को पूरा करें, आर्किटेक्चर आरेख बनाएं, फिर इसे 10 मिनट में English में जोर से प्रस्तुत करें।"
+  },
+  "test-unit-integration": {
+    "points": [
+      "Test सीमाओं पर व्यवहार।",
+      "Mock बाहरी सेवाएँ, आपका अपना तर्क नहीं।",
+      "80% सार्थक कवरेज 100% उथले कवरेज को मात देता है।"
+    ],
+    "realWorld": "इस एप्लिकेशन का शेड्यूलर Vitest unit tests द्वारा कवर किया गया है।",
+    "assignment": "बुकिंग API सेवाओं का सार्थक कवरेज 80% तक बढ़ाएं और अप्रयुक्त जोखिमों का दस्तावेजीकरण करें।"
+  },
+  "test-e2e-playwright": {
+    "points": [
+      "भूमिका-आधारित लोकेटर का उपयोग करें.",
+      "बीज पृथक test डेटा।",
+      "विफलता पर निशान के साथ CI में चलाएँ।"
+    ],
+    "realWorld": "आपका बायोडाटा: 50% कम मैनुअल QA समय - नाटककार सुइट्स ठोस सबूत हैं।",
+    "assignment": "डैशबोर्ड प्रोजेक्ट के लिए 3 Playwright tests लिखें (लॉगिन, फ़िल्टर, त्रुटि state)।"
+  },
+  "git-workflow": {
+    "points": [
+      "छोटे PRs को बेहतर समीक्षाएँ मिलती हैं।",
+      "साझा किए गए को कभी भी रीबेस न करें branches।",
+      "शुद्धता, पठनीयता के लिए समीक्षा, tests।"
+    ],
+    "realWorld": "जर्मन टीमों में अक्सर सख्त समीक्षा संस्कृति होती है।",
+    "assignment": "एक रेपो बनाएं, दो branches के बीच टकराव पैदा करें, merge और रिबेस के साथ समाधान करें; दोनों दस्तावेज़."
+  },
+  "agile-docs": {
+    "points": [
+      "अच्छे टिकटों में स्पष्ट स्वीकृति मानदंड होते हैं।",
+      "ADRs क्यों रिकॉर्ड करें, न कि केवल क्या।",
+      "रनबुक घटना को गति देते हैं response।"
+    ],
+    "realWorld": "HR साक्षात्कार में आपके Scrum अनुभव के बारे में पूछा जाता है - उदाहरण तैयार करें।",
+    "assignment": "अपने Capstone 2 निर्णयों के लिए 2 ADRs लिखें।"
+  },
+  "linux-ops": {
+    "points": [
+      "SIGTERM सुंदर शटडाउन की अनुमति देता है; SIGKILL नहीं।",
+      "न्यूनतम विशेषाधिकार: ऐप्स को रूट के रूप में न चलाएं।",
+      "ss -tulpn के साथ पोर्ट की जाँच करें।"
+    ],
+    "realWorld": "आपका Linux deployment अनुभव - लाइव समस्या निवारण का अभ्यास करें।",
+    "assignment": "कमांड के साथ 'server समस्या निवारण चेकलिस्ट' (CPU, memory, डिस्क, पोर्ट, logs) लिखें।"
+  },
+  "nginx-troubleshooting": {
+    "points": [
+      "502 = धारा के प्रतिकूल/नीचे/दुर्घटनाग्रस्त; 504 = अपस्ट्रीम बहुत धीमी है।",
+      "स्वचालित प्रमाणपत्र नवीनीकरण.",
+      "वास्तविक अग्रेषित करें client IP headers।"
+    ],
+    "realWorld": "सामान्य ऑन-कॉल परिदृश्य.",
+    "assignment": "Docker में HTTPS (स्थानीय रूप से स्व-हस्ताक्षरित) के साथ Node ऐप के लिए Nginx को रिवर्स प्रॉक्सी के रूप में कॉन्फ़िगर करें।"
+  },
+  "docker": {
+    "points": [
+      "cache हिट के लिए Dockerfile चरण ऑर्डर करें।",
+      ".dockerignore का प्रयोग करें।",
+      "गैर-रूट के रूप में चलाएँ।"
+    ],
+    "realWorld": "यह एप्लिकेशन PostgreSQL के लिए डॉकर-कंपोज़ शिप करता है।",
+    "assignment": "बुकिंग को डॉकराइज़ करें API मल्टी-स्टेज के साथ build + कंपोज़ (API, Postgres, Redis); छवि का आकार मापें."
+  },
+  "kubernetes-basics": {
+    "points": [
+      "तत्परता यातायात द्वार खोलती है; सजीवता पुनः आरंभ होती है.",
+      "Deployments रोलिंग अपडेट करें।",
+      "कई German कंपनियाँ k8 पर चलती हैं।"
+    ],
+    "realWorld": "German नौकरी विवरण में अक्सर सूचीबद्ध।",
+    "assignment": "बुकिंग के लिए Deployment + सेवा + प्रवेश YAML लिखें API (मिनीक्यूब/प्रकार वैकल्पिक)।"
+  },
+  "aws-core": {
+    "points": [
+      "भूमिकाओं का प्रयोग करें, दीर्घजीवी नहीं keys।",
+      "Databases निजी सबनेट में।",
+      "Set बिलिंग अलार्म।"
+    ],
+    "realWorld": "आपका EC2/S3/Lambda/CloudFront अनुभव - RDS, VPC, CloudWatch के साथ विस्तारित होता है।",
+    "assignment": "Capstone 2 के लिए (Mermaid) एक VPC आर्किटेक्चर बनाएं और S3 अपलोड के लिए IAM नीति लिखें।"
+  },
+  "cicd-ops": {
+    "points": [
+      "तेजी से विफल: lint → test → build → परिनियोजन।",
+      "कभी नहीं commit रहस्य।",
+      "SLOs और त्रुटि दर पर चेतावनी।"
+    ],
+    "realWorld": "आपका GitHub कार्य/GitLab CI अनुभव - Capstone 2 में pipeline दिखाएं।",
+    "assignment": "tests, Docker build और एक तैनाती कार्य के साथ Capstone 2 के लिए एक CI pipeline बनाएं।"
+  },
+  "proj-capstone-1": {
+    "points": [
+      "कुछ भी प्रकाशित करने से पहले लिखित अनुमति लें।",
+      "State बिल्कुल वही जो आपने टीम के विरुद्ध बनाया था।",
+      "परिणामों से पहले/बाद में मापने योग्य का उपयोग करें।"
+    ],
+    "realWorld": "एक सच्चा केस अध्ययन German साक्षात्कारों में मजबूत सबूत है।",
+    "assignment": "पूरा करें Capstone 1 मील का पत्थर (अनुमति रिकॉर्ड, scope statement, सुधार, दस्तावेज़ीकरण)।"
+  },
+  "proj-capstone-2": {
+    "points": [
+      "Projects. में ट्रैक किए गए मील के पत्थर",
+      "प्रत्येक सुविधा tested।",
+      "वास्तुकला दस्तावेज़ + ADRs + आरेख।"
+    ],
+    "realWorld": "German अनुप्रयोगों के लिए आपका प्रमुख पोर्टफोलियो प्रोजेक्ट।",
+    "assignment": "Capstone 2 मील के पत्थर Projects → एंटरप्राइज़ SaaS में पूरा करें।"
+  }
+}

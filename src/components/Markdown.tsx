@@ -1,0 +1,263 @@
+"use client";
+import { Fragment, type ReactNode } from "react";
+import { CodeBlock } from "./CodeBlock";
+import { MermaidView } from "./MermaidView";
+import { ImportantNote, ListenButton } from "./Speak";
+import { usePrefs } from "./Prefs";
+
+/**
+ * Safe Markdown renderer (no raw HTML is ever injected).
+ * Supports: fenced code (``` / ~~~, indented, with language, unclosed), headings, lists
+ * (ordered/unordered, nested, multi-line items, code inside items), blockquotes, tables,
+ * horizontal rules, bold, italic, strikethrough, inline code, links and bare URLs.
+ */
+
+// ---------------------------------------------------------------- inline
+
+const INLINE_RE = /(`+)([\s\S]*?[^`])\1(?!`)|\*\*([^*]+)\*\*|__([^_]+)__|~~([^~]+)~~|\*([^*\s][^*]*?)\*|(?<![\w])_([^_\s][^_]*?)_(?![\w])|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
+
+export function renderInline(text: string, keyPrefix = "i"): ReactNode[] {
+  const out: ReactNode[] = [];
+  let last = 0;
+  let k = 0;
+  for (const m of text.matchAll(INLINE_RE)) {
+    const idx = m.index ?? 0;
+    if (idx > last) out.push(text.slice(last, idx));
+    const key = `${keyPrefix}-${k++}`;
+    if (m[1]) out.push(<code key={key} className="inline-code">{m[2]!.trim() || m[2]}</code>);
+    else if (m[3] || m[4]) out.push(<strong key={key}>{renderInline(m[3] ?? m[4]!, key)}</strong>);
+    else if (m[5]) out.push(<del key={key}>{renderInline(m[5], key)}</del>);
+    else if (m[6] || m[7]) out.push(<em key={key}>{renderInline(m[6] ?? m[7]!, key)}</em>);
+    else if (m[8]) out.push(<a key={key} href={m[9]} target="_blank" rel="noopener noreferrer" className="text-accent underline">{renderInline(m[8], key)}</a>);
+    else if (m[10]) out.push(<a key={key} href={m[10]} target="_blank" rel="noopener noreferrer" className="break-all text-accent underline">{m[10]}</a>);
+    last = idx + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+/** Inline-only Markdown for short texts (lesson explanations, bullet points, titles). */
+export function InlineMd({ text, className }: { text: string; className?: string }) {
+  return <span className={className}>{renderInline(text)}</span>;
+}
+
+// ---------------------------------------------------------------- blocks
+
+const FENCE = /^(\s*)(`{3,}|~{3,})\s*([\w#+.-]*)\s*$/;
+const LIST_ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+const HEADING = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
+const HR = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
+const TABLE_SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+
+type Ctx = { k: number };
+
+function isBlockStart(line: string): boolean {
+  return FENCE.test(line) || HEADING.test(line) || HR.test(line) || /^\s*>/.test(line) || LIST_ITEM.test(line);
+}
+
+function splitRow(row: string): string[] {
+  return row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+}
+
+function parseBlocks(lines: string[], ctx: Ctx): ReactNode[] {
+  const out: ReactNode[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i]!;
+    if (!line.trim()) { i++; continue; }
+    if (/^\s*<!--.*-->\s*$/.test(line)) { i++; continue; }   // HTML comments (e.g. notebook markers) are never shown
+
+    // fenced code (allows indentation, closes on same fence char; unclosed → rest of text)
+    const fence = FENCE.exec(line);
+    if (fence) {
+      const indent = fence[1]!.length;
+      const marker = fence[2]![0]!;
+      const len = fence[2]!.length;
+      const code: string[] = [];
+      i++;
+      while (i < lines.length) {
+        const l = lines[i]!;
+        const close = new RegExp(`^\\s*\\${marker}{${len},}\\s*$`).test(l);
+        if (close) { i++; break; }
+        code.push(indent ? l.replace(new RegExp(`^ {0,${indent}}`), "") : l);
+        i++;
+      }
+      const body = code.join("\n").replace(/\s+$/, "");
+      if ((fence[3] ?? "").toLowerCase() === "mermaid") {
+        out.push(
+          <div key={ctx.k++} className="my-2">
+            <MermaidView source={body} />
+            <details className="mt-1 text-xs text-muted"><summary className="cursor-pointer">Diagram source</summary><CodeBlock code={body} lang="mermaid" /></details>
+          </div>,
+        );
+      } else {
+        out.push(<CodeBlock key={ctx.k++} code={body} lang={fence[3]} />);
+      }
+      continue;
+    }
+
+    const h = HEADING.exec(line);
+    if (h) {
+      const level = h[1]!.length;
+      const content = renderInline(h[2]!, `h${ctx.k}`);
+      const cls = level <= 2 ? "md-h2" : level === 3 ? "md-h3" : "md-h4";
+      out.push(level <= 2 ? <h2 key={ctx.k++} className={cls}>{content}</h2> : level === 3 ? <h3 key={ctx.k++} className={cls}>{content}</h3> : <h4 key={ctx.k++} className={cls}>{content}</h4>);
+      i++;
+      continue;
+    }
+
+    if (HR.test(line)) { out.push(<hr key={ctx.k++} className="my-3 border-border" />); i++; continue; }
+
+    if (/^\s*>/.test(line)) {
+      const quote: string[] = [];
+      while (i < lines.length && /^\s*>/.test(lines[i]!)) quote.push(lines[i++]!.replace(/^\s*>\s?/, ""));
+      out.push(<blockquote key={ctx.k++} className="important-note my-2 rounded-md border-l-4 px-3 py-1">{parseBlocks(quote, ctx)}</blockquote>);
+      continue;
+    }
+
+    // table: header row + separator row
+    if (line.includes("|") && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1]!)) {
+      const head = splitRow(line);
+      i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i]!.includes("|") && lines[i]!.trim()) rows.push(splitRow(lines[i++]!));
+      out.push(
+        <div key={ctx.k++} className="my-2 overflow-x-auto">
+          <table className="md-table">
+            <thead><tr>{head.map((c, j) => <th key={j}>{renderInline(c, `th${j}`)}</th>)}</tr></thead>
+            <tbody>{rows.map((r, ri) => <tr key={ri}>{head.map((_, j) => <td key={j}>{renderInline(r[j] ?? "", `td${ri}-${j}`)}</td>)}</tr>)}</tbody>
+          </table>
+        </div>,
+      );
+      continue;
+    }
+
+    // lists (nested by indentation; item bodies may contain code fences / paragraphs)
+    const li = LIST_ITEM.exec(line);
+    if (li) {
+      const baseIndent = li[1]!.length;
+      const ordered = /\d/.test(li[2]!);
+      const start = ordered ? parseInt(li[2]!, 10) : undefined;
+      const items: string[][] = [];
+      while (i < lines.length) {
+        const l = lines[i]!;
+        const m = LIST_ITEM.exec(l);
+        if (m && m[1]!.length === baseIndent && /\d/.test(m[2]!) === ordered) {
+          items.push([m[3]!]);
+          i++;
+          continue;
+        }
+        if (!items.length) break;
+        if (!l.trim()) {
+          // blank line: continue the list only if the next non-blank line is indented or another item
+          const next = lines.slice(i + 1).find((x) => x.trim());
+          const nm = next ? LIST_ITEM.exec(next) : null;
+          const nextIndent = next ? next.length - next.trimStart().length : 0;
+          if (next && (nextIndent > baseIndent || (nm && nm[1]!.length === baseIndent && /\d/.test(nm[2]!) === ordered))) {
+            items[items.length - 1]!.push("");
+            i++;
+            continue;
+          }
+          break;
+        }
+        const indent = l.length - l.trimStart().length;
+        if (indent > baseIndent || (!isBlockStart(l) && items[items.length - 1]!.at(-1) !== "")) {
+          items[items.length - 1]!.push(l.slice(Math.min(indent, baseIndent + 2)));
+          i++;
+          continue;
+        }
+        break;
+      }
+      const children = items.map((body, j) => {
+        const simple = body.length === 1;
+        return <li key={j}>{simple ? renderInline(body[0]!, `li${ctx.k}-${j}`) : parseBlocks(body, ctx)}</li>;
+      });
+      out.push(ordered ? <ol key={ctx.k++} start={start}>{children}</ol> : <ul key={ctx.k++}>{children}</ul>);
+      continue;
+    }
+
+    // paragraph
+    const para: string[] = [];
+    while (i < lines.length && lines[i]!.trim() && !isBlockStart(lines[i]!) && !(lines[i]!.includes("|") && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1]!))) para.push(lines[i++]!.trim());
+    if (para.length) {
+      out.push(<p key={ctx.k++}>{para.map((p, j) => <Fragment key={j}>{j > 0 && <br />}{renderInline(p, `p${ctx.k}-${j}`)}</Fragment>)}</p>);
+    } else {
+      i++;
+    }
+  }
+  return out;
+}
+
+/** Sections whose heading matches this are shown in a yellow “Important” box. */
+const IMPORTANT_HEADING = /common mistakes|mistakes|pitfalls?|important|remember|warning|caution|gotchas?|\bnotes?\b|\btips?\b|ध्यान|ज़रूरी/i;
+
+/** Hindi labels for the standard lesson headings (shown next to the English heading). */
+export const HEADING_HI: Record<string, string> = {
+  "how it works": "यह कैसे काम करता है",
+  syntax: "सिंटैक्स (लिखने का तरीका)",
+  examples: "उदाहरण",
+  "when to use": "कब इस्तेमाल करें",
+  "when to use this knowledge": "कब इस्तेमाल करें",
+  benefits: "फ़ायदे",
+  "common mistakes": "आम गलतियाँ — ध्यान दें",
+  "interview answer": "इंटरव्यू में ऐसे जवाब दें",
+};
+
+type Section = { heading: string | null; level: number; body: string[] };
+
+/** Splits Markdown into heading sections (headings inside code fences are ignored). */
+export function splitSections(text: string): Section[] {
+  const lines = (text ?? "").replace(/\r\n?/g, "\n").split("\n");
+  const out: Section[] = [{ heading: null, level: 0, body: [] }];
+  let fence: string | null = null;
+  for (const line of lines) {
+    const f = FENCE.exec(line);
+    if (f) fence = fence ? (line.trim().startsWith(fence) ? null : fence) : f[2]!.slice(0, 3);
+    const h = !fence && !f ? /^\s{0,3}(#{2,3})\s+(.*?)\s*#*\s*$/.exec(line) : null;
+    if (h) out.push({ heading: h[2]!, level: h[1]!.length, body: [] });
+    else out[out.length - 1]!.body.push(line);
+  }
+  return out.filter((s) => s.heading || s.body.some((l) => l.trim()));
+}
+
+export function Markdown({ text, speak = true }: { text: string; speak?: boolean }) {
+  const { prefs } = usePrefs();
+  const sections = splitSections(text);
+  const hasHeadings = sections.some((s) => s.heading);
+  const ctx: Ctx = { k: 0 };
+  return (
+    <div className="prose-lite text-sm">
+      {sections.map((s, i) => {
+        const body = parseBlocks(s.body, ctx);
+        if (!s.heading) {
+          return (
+            <Fragment key={i}>
+              {speak && !hasHeadings && text.length > 160 && <div className="float-right ml-2" data-no-read><ListenButton text={text} size="xs" /></div>}
+              {body}
+            </Fragment>
+          );
+        }
+        const hi = HEADING_HI[s.heading.toLowerCase().replace(/[:.]$/, "")];
+        const showHi = !!hi && prefs.lang === "hi";
+        // Hindi mode: Hindi heading first, the English term small next to it
+        const title = showHi
+          ? <>{hi}<span className="ml-2 text-xs font-normal opacity-70">· {renderInline(s.heading, `sh${i}`)}</span></>
+          : <>{renderInline(s.heading, `sh${i}`)}</>;
+        const say = `${showHi ? hi : s.heading}. ${s.body.join("\n")}`;
+        if (IMPORTANT_HEADING.test(s.heading)) {
+          return <ImportantNote key={i} className="my-3" title={title} speakText={speak ? say : undefined}>{body}</ImportantNote>;
+        }
+        const H = s.level <= 2 ? "h2" : "h3";
+        return (
+          <section key={i}>
+            <div className="flex items-center justify-between gap-2">
+              <H className={s.level <= 2 ? "md-h2" : "md-h3"}>{title}</H>
+              {speak && <ListenButton text={say} size="xs" variant="icon" />}
+            </div>
+            {body}
+          </section>
+        );
+      })}
+    </div>
+  );
+}

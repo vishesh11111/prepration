@@ -1,0 +1,4 @@
+3D anatomy models in this folder are derived from:
+  BodyParts3D – The Database Center for Life Science – CC BY-SA 2.1 Japan (https://lifesciencedb.jp/bp3d/)
+  Z-Anatomy – The open source atlas of anatomy – CC BY-SA 4.0 (https://www.z-anatomy.com)
+Modified (simplified and compressed for the web) by scripts/build-anatomy.mjs. Licensed CC BY-SA 4.0.

@@ -1,0 +1,25 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: academy, POSTGRES_PASSWORD: academy_dev_password, POSTGRES_DB: academy }
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U academy" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://academy:academy_dev_password@localhost:5433/academy?schema=public
+      SESSION_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
+      OPENAI_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx prisma migrate deploy
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

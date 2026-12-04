@@ -1,0 +1,91 @@
+import "server-only";
+import { logger } from "@/lib/logger";
+
+/**
+ * AI provider: OpenAI Chat Completions API, called server-side only with fetch.
+ * Configure in .env:  OPENAI_API_KEY="sk-..."  and optionally  OPENAI_MODEL="gpt-4o-mini".
+ * The key is never sent to the browser. Without a key the app runs in static (no-AI) mode.
+ */
+export type ChatTurn = { role: "user" | "assistant"; content: string };
+
+export interface AIProvider {
+  readonly name: string;
+  readonly model: string;
+  chat(system: string, messages: ChatTurn[], opts?: { maxTokens?: number }): Promise<string>;
+}
+
+export class AIUnavailableError extends Error {
+  constructor() {
+    super("No AI provider is configured. Set OPENAI_API_KEY in .env (server-side only) and restart.");
+  }
+}
+
+export class AIRequestError extends Error {
+  constructor(message: string, public status?: number) { super(message); }
+}
+
+const DEFAULT_MODEL = "gpt-4o-mini";
+const ENDPOINT = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "") + "/chat/completions";
+
+type CompletionResponse = {
+  choices?: { message?: { content?: string | null; refusal?: string | null }; finish_reason?: string }[];
+  error?: { message?: string; type?: string; code?: string };
+};
+
+class OpenAIProvider implements AIProvider {
+  readonly name = "openai";
+  constructor(readonly model: string, private apiKey: string) {}
+
+  async chat(system: string, messages: ChatTurn[], opts: { maxTokens?: number } = {}): Promise<string> {
+    let res: Response;
+    try {
+      res = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${this.apiKey}` },
+        body: JSON.stringify({
+          model: this.model,
+          messages: [{ role: "system", content: system }, ...messages],
+          max_completion_tokens: opts.maxTokens ?? 4000,
+        }),
+        signal: AbortSignal.timeout(120_000),
+      });
+    } catch (err) {
+      logger.warn("ai network error", { error: err instanceof Error ? err.message : String(err) });
+      throw new AIRequestError("Could not reach the AI provider (network or timeout). Try again.");
+    }
+    const data = (await res.json().catch(() => ({}))) as CompletionResponse;
+    if (!res.ok) {
+      logger.warn("ai http error", { status: res.status, type: data.error?.type, code: data.error?.code });
+      if (res.status === 401) throw new AIRequestError("The AI provider rejected the API key. Check OPENAI_API_KEY in .env.", 401);
+      if (res.status === 429) throw new AIRequestError(data.error?.code === "insufficient_quota" ? "Your OpenAI account has no credit/quota left. Check billing on platform.openai.com." : "AI rate limit reached — try again in a minute.", 429);
+      if (res.status === 404) throw new AIRequestError(`The model "${this.model}" is not available for this API key. Set OPENAI_MODEL in .env.`, 404);
+      throw new AIRequestError(`AI provider error (${res.status}).`, res.status);
+    }
+    const choice = data.choices?.[0];
+    if (choice?.message?.refusal) {
+      logger.warn("ai refusal");
+      return "I can't help with that request. Let's continue with your lesson — ask me about the current topic.";
+    }
+    const text = (choice?.message?.content ?? "").trim();
+    if (choice?.finish_reason === "length") return `${text}\n\n_(Response was cut off — ask me to continue.)_`;
+    return text || "_(The AI returned an empty answer — please ask again.)_";
+  }
+}
+
+/** Returns the configured provider, or null when AI is not configured (static mode). */
+export function getProvider(): AIProvider | null {
+  const key = (process.env.OPENAI_API_KEY ?? "").trim();
+  if (!key) return null;
+  return new OpenAIProvider(process.env.OPENAI_MODEL?.trim() || DEFAULT_MODEL, key);
+}
+
+export function aiStatus(): { enabled: boolean; provider: string; model: string | null } {
+  const p = getProvider();
+  return { enabled: !!p, provider: p?.name ?? "none", model: p?.model ?? null };
+}
+
+export async function aiChat(system: string, messages: ChatTurn[], opts?: { maxTokens?: number }): Promise<string> {
+  const p = getProvider();
+  if (!p) throw new AIUnavailableError();
+  return p.chat(system, messages, opts);
+}

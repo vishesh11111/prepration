@@ -1,0 +1,142 @@
+"use client";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import clsx from "clsx";
+import { api } from "@/lib/client";
+import { PrefsProvider, usePrefs, useT } from "./Prefs";
+import { MiniPlayer, ReadPageButton } from "./Speak";
+import { SelectionTools, useAskAI } from "./SelectionTools";
+
+const NAV: { group: string; items: [string, string][] }[] = [
+  { group: "Today", items: [["/dashboard", "Dashboard"], ["/calendar", "Study calendar"], ["/flashcards", "Flashcards"], ["/today", "Today's plan"], ["/schedule", "Day-by-day schedule"], ["/timetable", "Weekly timetable"]] },
+  { group: "Learn", items: [["/curriculum", "10-month curriculum"], ["/instructor", "AI instructor"], ["/playground", "Code playground"], ["/assignments", "Coding assignments"], ["/code-review", "Code review"], ["/quiz", "Quiz centre"], ["/revision", "Revision centre"], ["/interview-bank", "Interview bank"]] },
+  { group: "Govt exams", items: [["/govt", "Govt exam prep (IBPS SO IT, NET…)"], ["/govt/timetable", "Daily timetable (4–6 h)"], ["/govt/series", "Test series (mocks)"], ["/govt/roadmap", "My roadmap"], ["/govt/eligibility", "Eligibility & age limit"], ["/govt/syllabus", "Syllabus & weightage"]] },
+  { group: "Build", items: [["/system-design", "System design academy"], ["/diagrams", "Architecture diagrams"], ["/projects", "Capstone projects"]] },
+  { group: "Languages", items: [["/english/course", "English course (Hindi → fluent)"], ["/english/course/plan", "English study plan"], ["/english", "English trainer"], ["/mock-interview", "Mock interviews"]] },
+  { group: "Explore", items: [["/earth", "Earth info"], ["/galaxy", "Galaxy & planets"]] },
+  { group: "Science", items: [["/science/human-body", "Human body (3D)"]] },
+  { group: "Progress", items: [["/progress", "Progress tracking"], ["/skill-gap", "Skill gap analysis"], ["/assessments", "Monthly assessments"]] },
+  { group: "Career", items: [["/career", "Germany job prep"], ["/profile", "Profile & resume"], ["/resume-analyzer", "Resume skill analyser"], ["/cv", "CV generator"], ["/cover-letter", "Cover letters"], ["/jobs", "Job tracker"], ["/visa", "Visa & documents"]] },
+  { group: "Workspace", items: [["/notes", "Notes & bookmarks"], ["/settings", "Settings"]] },
+];
+
+/** Hindi labels for the navigation (technical product names stay in English). */
+const ALL_HREFS = NAV.flatMap((g) => g.items.map(([h]) => h));
+const NAV_HI: Record<string, string> = {
+  Today: "आज", Learn: "सीखें", Build: "बनाएँ", Languages: "भाषाएँ", "English course (Hindi → fluent)": "अंग्रेज़ी कोर्स (हिंदी → धाराप्रवाह)", "English study plan": "अंग्रेज़ी स्टडी प्लान", Progress: "प्रगति", Career: "करियर", Workspace: "वर्कस्पेस", Explore: "खोजें", "Earth info": "पृथ्वी जानकारी", "Galaxy & planets": "आकाशगंगा और ग्रह", Science: "विज्ञान", "Govt exams": "सरकारी परीक्षा", "Govt exam prep (IBPS SO IT, NET…)": "सरकारी परीक्षा तैयारी (IBPS SO IT, GATE…)", "Syllabus & weightage": "सिलेबस और वेटेज", "My roadmap": "मेरा रोडमैप", "Daily timetable (4–6 h)": "रोज़ की समय-सारणी (4–6 घंटे)", "Test series (mocks)": "टेस्ट सीरीज़ (मॉक)", "Eligibility & age limit": "पात्रता और आयु सीमा", "Human body (3D)": "मानव शरीर (3D)",
+  Dashboard: "डैशबोर्ड", "Study calendar": "पढ़ाई कैलेंडर", Flashcards: "फ़्लैशकार्ड", "Today's plan": "आज का प्लान", "Day-by-day schedule": "दिन-ब-दिन शेड्यूल",
+  "Weekly timetable": "साप्ताहिक टाइमटेबल", "10-month curriculum": "10 महीने का सिलेबस", "AI instructor": "AI टीचर", "Code playground": "कोड प्लेग्राउंड",
+  "Coding assignments": "कोडिंग असाइनमेंट", "Code review": "कोड रिव्यू", "Quiz centre": "क्विज़", "Revision centre": "रिवीज़न", "Interview bank": "इंटरव्यू सवाल",
+  "System design academy": "सिस्टम डिज़ाइन", "Architecture diagrams": "आर्किटेक्चर डायग्राम", "Capstone projects": "कैपस्टोन प्रोजेक्ट",
+  "English trainer": "इंग्लिश ट्रेनर", "Mock interviews": "मॉक इंटरव्यू", "Progress tracking": "प्रगति ट्रैकिंग", "Skill gap analysis": "स्किल गैप",
+  "Monthly assessments": "मासिक टेस्ट", "Germany job prep": "जर्मनी जॉब तैयारी", "Profile & resume": "प्रोफ़ाइल और रिज़्यूमे", "Resume skill analyser": "रिज़्यूमे विश्लेषण",
+  "CV generator": "CV बनाएँ", "Cover letters": "कवर लेटर", "Job tracker": "जॉब ट्रैकर", "Visa & documents": "वीज़ा और दस्तावेज़", "Notes & bookmarks": "नोट्स और बुकमार्क", Settings: "सेटिंग्स",
+};
+
+/** Header switches: interface language, voice gender and speaking speed. */
+function LangVoiceControls() {
+  const { prefs, setPrefs } = usePrefs();
+  const seg = (on: boolean) => clsx("px-2 py-1 text-xs", on ? "bg-accent text-accent-fg" : "hover:bg-panel-2");
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" data-no-read>
+      <div className="flex overflow-hidden rounded-md border border-border" role="group" aria-label="Language / भाषा">
+        <button className={seg(prefs.lang === "en")} onClick={() => setPrefs({ lang: "en" })} aria-pressed={prefs.lang === "en"}>EN</button>
+        <button className={seg(prefs.lang === "hi")} onClick={() => setPrefs({ lang: "hi" })} aria-pressed={prefs.lang === "hi"}>हिंदी</button>
+      </div>
+      <div className="flex overflow-hidden rounded-md border border-border" role="group" aria-label="Voice / आवाज़">
+        <button className={seg(prefs.gender === "female")} onClick={() => setPrefs({ gender: "female" })} aria-pressed={prefs.gender === "female"} title="Female voice / महिला आवाज़" aria-label={prefs.lang === "hi" ? "महिला आवाज़" : "Female voice"}>👩<span className="hidden @xl:inline"> {prefs.lang === "hi" ? "महिला" : "Female"}</span></button>
+        <button className={seg(prefs.gender === "male")} onClick={() => setPrefs({ gender: "male" })} aria-pressed={prefs.gender === "male"} title="Male voice / पुरुष आवाज़" aria-label={prefs.lang === "hi" ? "पुरुष आवाज़" : "Male voice"}>👨<span className="hidden @xl:inline"> {prefs.lang === "hi" ? "पुरुष" : "Male"}</span></button>
+      </div>
+      <select aria-label="Speaking speed / बोलने की गति" className="hidden rounded-md border border-border bg-panel px-1 py-1 text-xs @xl:block" value={prefs.rate} onChange={(e) => setPrefs({ rate: Number(e.target.value) })}>
+        {[0.75, 0.85, 0.95, 1.05, 1.2].map((r) => <option key={r} value={r}>{r === 0.95 ? "1×" : `${r}×`}</option>)}
+      </select>
+    </div>
+  );
+}
+
+export function ThemeToggle() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    setDark(document.documentElement.classList.contains("dark"));
+  }, []);
+  return (
+    <button
+      className="rounded-md border border-border px-2 py-1 text-xs hover:bg-panel-2"
+      onClick={() => {
+        const next = !dark;
+        setDark(next);
+        document.documentElement.classList.toggle("dark", next);
+        try { localStorage.setItem("theme", next ? "dark" : "light"); } catch {}
+      }}
+      aria-label="Toggle dark mode"
+    >
+      {dark ? "☀" : "☾"}<span className="hidden @xl:inline">{dark ? " Light" : " Dark"}</span>
+    </button>
+  );
+}
+
+export function Shell({ children }: { children: React.ReactNode }) {
+  return <PrefsProvider><SelectionTools><ShellInner>{children}</ShellInner></SelectionTools></PrefsProvider>;
+}
+
+function ShellInner({ children }: { children: React.ReactNode }) {
+  const t = useT();
+  const { prefs } = usePrefs();
+  const hi = (en: string) => (prefs.lang === "hi" ? NAV_HI[en] ?? en : en);
+  const path = usePathname();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    setOpen(false);
+  }, [path]);
+  const under = (href: string) => path === href || path.startsWith(href + "/");
+  // the most specific sidebar link wins (e.g. /english/course/plan highlights only "English study plan")
+  const active = (href: string) => path === href || (under(href) && !ALL_HREFS.some((h) => h !== href && h.startsWith(href + "/") && under(h)));
+  const { askPanel } = useAskAI();
+  // AI panel open: page | AI (tablet, sidebar is the ☰ menu) or sidebar | page | AI (desktop). Never covers the page.
+  const cols = askPanel ? "md:grid md:grid-cols-[minmax(0,1fr)_400px] lg:grid-cols-[240px_minmax(0,1fr)_400px]" : "lg:grid-cols-[240px_minmax(0,1fr)]";
+
+  return (
+    <div className={clsx("min-h-screen lg:grid md:items-start", cols)}>
+      <aside className={clsx("no-print fixed inset-y-0 left-0 z-30 w-60 overflow-y-auto border-r border-border bg-panel p-3 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
+        <Link href="/dashboard" className="mb-4 block px-2">
+          <div className="text-sm font-semibold">Germany IT Career Academy</div>
+          <div className="text-xs text-muted">{t("10-month job readiness", "10 महीने में जॉब की तैयारी")}</div>
+        </Link>
+        <nav aria-label="Main">
+          {NAV.map((g) => (
+            <div key={g.group} className="mb-3">
+              <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{hi(g.group)}</div>
+              {g.items.map(([href, label]) => (
+                <Link key={href} href={href} className={clsx("block rounded-md px-2 py-1.5 text-sm", active(href) ? "bg-accent/10 font-medium text-accent" : "hover:bg-panel-2")}>
+                  {hi(label)}
+                </Link>
+              ))}
+            </div>
+          ))}
+        </nav>
+      </aside>
+      {open && <div className="fixed inset-0 z-20 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />}
+      <div className="@container min-w-0">
+        <header className="no-print sticky top-0 z-10 flex min-h-[45px] flex-wrap items-center justify-between gap-2 border-b border-border bg-bg/90 px-4 py-2 backdrop-blur">
+          <button className="rounded-md border border-border px-2 py-1 text-sm lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">☰<span className="hidden @md:inline"> {t("Menu", "मेन्यू")}</span></button>
+          <div className="flex-1" />
+          <LangVoiceControls />
+          <ReadPageButton />
+          <ThemeToggle />
+          <button
+            className="rounded-md border border-border px-2 py-1 text-xs hover:bg-panel-2"
+            aria-label={t("Sign out", "साइन आउट")}
+            onClick={async () => { await api("/api/auth/logout", { method: "POST" }); router.push("/login"); }}
+          >
+            <span aria-hidden className="@md:hidden">⎋</span><span className="hidden @md:inline">{t("Sign out", "साइन आउट")}</span>
+          </button>
+        </header>
+        <main className={clsx("mx-auto px-4 py-6", path?.startsWith("/calendar") || path?.startsWith("/earth") || path?.startsWith("/galaxy") || path?.startsWith("/science") ? "max-w-none" : "max-w-6xl")}>{children}</main>
+      </div>
+      {askPanel}
+      <MiniPlayer />
+    </div>
+  );
+}

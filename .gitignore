@@ -1,0 +1,25 @@
+# dependencies
+node_modules
+
+# Next.js build output
+.next
+.next-verify
+.next-build
+out
+
+# environment files — secrets stay local; set them in Vercel instead
+.env
+.env*.local
+.env.production
+
+# Vercel
+.vercel
+
+# tooling / tests
+*.tsbuildinfo
+next-env.d.ts
+coverage
+test-results
+playwright-report
+*.log
+.DS_Store

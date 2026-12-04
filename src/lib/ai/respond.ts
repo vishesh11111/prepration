@@ -1,0 +1,48 @@
+import "server-only";
+import { logger } from "@/lib/logger";
+import { aiChat, type ChatTurn } from "./provider";
+import type { UiLang } from "./lang";
+
+/**
+ * Guarantees the answer language. Models sometimes copy the student's script (e.g. a Roman
+ * Hinglish question → a Roman Hinglish answer) even when told to answer in Devanagari Hindi.
+ * After each reply we check the script; only if it is wrong, one short extra call rewrites the
+ * same answer into the selected language (code blocks and Markdown kept as they are).
+ */
+const strip = (t: string) => t.replace(/(```|~~~)[\s\S]*?(\1|$)/g, " ").replace(/`[^`]*`/g, " ").replace(/https?:\/\/\S+/g, " ");
+
+/**
+ * Share of Devanagari WORDS among words (code removed); null when there is too little text.
+ * Words, not letters: Hindi answers keep English technical terms, which are long in Latin letters.
+ */
+export function devanagariShare(text: string): number | null {
+  const words = strip(text).split(/\s+/).filter((w) => /[\p{L}]/u.test(w));
+  const dev = words.filter((w) => /[ऀ-ॿ]/.test(w)).length;
+  const lat = words.filter((w) => !/[ऀ-ॿ]/.test(w) && /[A-Za-z]/.test(w)).length;
+  return dev + lat < 8 ? null : dev / (dev + lat);
+}
+
+/** Hindi selected but < 30 % Hindi words → rewrite; English selected but > 30 % Hindi words → rewrite. */
+export function needsRewrite(text: string, lang: UiLang): boolean {
+  const share = devanagariShare(text);
+  if (share === null) return false;
+  return lang === "hi" ? share < 0.3 : share > 0.3;
+}
+
+const REWRITE: Record<UiLang, string> = {
+  hi: "Rewrite the student's text in natural, simple Hindi written in Devanagari script (हिंदी). Keep the meaning, Markdown structure, headings, bullet points and code blocks exactly. Keep code, technical terms (call stack, function, API …) and product names in English letters. Output only the rewritten text.",
+  en: "Rewrite the student's text in clear, simple English. Keep the meaning, Markdown structure, headings, bullet points and code blocks exactly. Output only the rewritten text.",
+};
+
+/** aiChat + language guarantee. `mode` english is a practice conversation (mixed on purpose) and are left as they are. */
+export async function aiReply(system: string, messages: ChatTurn[], lang: UiLang, opts: { maxTokens?: number; mode?: string } = {}): Promise<string> {
+  const reply = await aiChat(system, messages, { maxTokens: opts.maxTokens });
+  if (opts.mode === "english" || !needsRewrite(reply, lang)) return reply;
+  try {
+    const fixed = await aiChat(REWRITE[lang], [{ role: "user", content: reply }], { maxTokens: Math.min(6000, (opts.maxTokens ?? 4000) + 1000) });
+    return fixed.trim() ? fixed : reply;
+  } catch (err) {
+    logger.warn("language rewrite failed", { error: err instanceof Error ? err.message : String(err) });
+    return reply;
+  }
+}

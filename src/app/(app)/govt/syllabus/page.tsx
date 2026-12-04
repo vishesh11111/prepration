@@ -1,0 +1,110 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import clsx from "clsx";
+import { Card, PageHeader, Tabs } from "@/components/ui";
+import { useT } from "@/components/Prefs";
+import { PRIORITY_STYLE, SubjectDot, useGovt } from "@/components/govt/common";
+import { EXAM, examTopics, type ExamId } from "@/content/govt/exams";
+import { useMyExams } from "@/components/govt/Profile";
+import { SUBJECT, TOPIC, type SubjectId } from "@/content/govt/topics";
+
+export default function SyllabusPage() {
+  const t = useT();
+  const g = useGovt();
+  const mine = useMyExams();
+  const [examId, setExamId] = useState<ExamId>("ibps-so-it");
+  useEffect(() => { if (g.data?.settings?.exam) setExamId(g.data.settings.exam); }, [g.data?.settings?.exam]);
+  const exam = EXAM[examId];
+  const rows = examTopics(examId);
+  const unit = exam.unit === "marks" ? t("marks", "अंक") : t("Q", "प्रश्न");
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title={t("Syllabus, pattern & weightage", "सिलेबस, पैटर्न और वेटेज")}
+        subtitle={t("Full syllabus with how many questions usually come from each topic (estimated from recent previous-year papers) and which topics have the highest chance. Always confirm the pattern, fees and age limits in the official notification — they change.", "पूरा सिलेबस — हर टॉपिक से आमतौर पर कितने प्रश्न आते हैं (पिछले वर्षों के पेपर से अनुमान) और किन टॉपिक की संभावना सबसे ज़्यादा है। पैटर्न, फ़ीस और आयु सीमा हमेशा आधिकारिक अधिसूचना में जाँचें — ये बदलते रहते हैं।")} />
+      <Tabs value={examId} onChange={setExamId} options={mine.exams.map((e) => ({ value: e.id, label: e.short }))} />
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title={exam.name}>
+          <p className="text-sm text-muted">{exam.body} — {exam.post}</p>
+          <p className="mt-1 text-xs text-muted">{t("Official site", "आधिकारिक साइट")}: <a className="text-accent underline" href={exam.site.split(" ")[0]} target="_blank" rel="noopener noreferrer">{exam.site}</a></p>
+          {exam.stages.map((st) => (
+            <div key={st.name} className="mt-3">
+              <div className="text-sm font-semibold">{st.name}{st.minutes ? ` · ${st.minutes} min` : ""}</div>
+              {st.sections.length > 0 && (
+                <table className="mt-1 w-full text-sm">
+                  <thead className="text-left text-xs text-muted"><tr><th className="py-1 font-medium">{t("Section", "खंड")}</th><th className="py-1 text-right font-medium">{t("Questions", "प्रश्न")}</th><th className="py-1 text-right font-medium">{t("Marks", "अंक")}</th></tr></thead>
+                  <tbody>{st.sections.map((x) => <tr key={x.name} className="border-t border-border"><td className="py-1">{x.name}{x.minutes ? <span className="text-xs text-muted"> ({x.minutes} min)</span> : null}</td><td className="py-1 text-right tabular-nums">{x.questions}</td><td className="py-1 text-right tabular-nums">{x.marks}</td></tr>)}</tbody>
+                </table>
+              )}
+              {st.note && <p className="mt-1 text-xs text-muted">{st.note}</p>}
+            </div>
+          ))}
+          <p className="mt-3 text-xs"><b>{t("Negative marking", "नेगेटिव मार्किंग")}:</b> {exam.negative ? t(`−${exam.negative === 0.25 ? "¼" : "⅓"} of the question's marks for each wrong answer`, `हर गलत उत्तर पर प्रश्न के अंकों का −${exam.negative === 0.25 ? "¼" : "⅓"}`) : t("None", "नहीं")}</p>
+          <p className="mt-1 text-xs"><b>{t("When", "कब")}:</b> {exam.timeline}</p>
+        </Card>
+
+        <Card title={t("For you as an OBC candidate", "OBC उम्मीदवार के रूप में आपके लिए")} className="border-accent/40">
+          <ul className="space-y-1.5 text-[13px]">{exam.obc.map((x, i) => <li key={i} className="flex gap-2"><span className="text-accent">▸</span>{x}</li>)}</ul>
+          <div className="mt-3 rounded-lg bg-panel-2 p-2.5 text-xs leading-relaxed">
+            <b>{t("Keep ready", "तैयार रखें")}:</b> {t("OBC-NCL certificate in the central government format with a recent issue date, Aadhaar, degree certificates and mark sheets, photo and signature in the size the notification asks for. Apply as OBC only if you are Non-Creamy Layer.", "केंद्र सरकार प्रारूप में हाल का OBC-NCL प्रमाणपत्र, आधार, डिग्री व अंकपत्र, अधिसूचना के अनुसार फ़ोटो और हस्ताक्षर। OBC में आवेदन तभी करें जब आप नॉन-क्रीमी लेयर में हों।")}
+          </div>
+          <div className="mt-3 text-sm font-semibold">{t("Eligibility", "पात्रता")}</div>
+          <ul className="mt-1 space-y-1 text-[13px]">{exam.eligibility.map((x, i) => <li key={i} className="flex gap-2"><span className="text-muted">•</span>{x}</li>)}</ul>
+        </Card>
+      </div>
+
+      {exam.weights.map((w) => {
+        const list = rows.filter((r) => r.stage === w.stage);
+        const max = Math.max(...list.map((r) => r.weight));
+        const bySubject = new Map<SubjectId, typeof list>();
+        for (const r of list) (bySubject.get(r.subject) ?? bySubject.set(r.subject, []).get(r.subject)!).push(r);
+        const subjects = [...bySubject.entries()].sort((a, b) => b[1].reduce((s, r) => s + r.weight, 0) - a[1].reduce((s, r) => s + r.weight, 0));
+        return (
+          <Card key={w.stage} title={`${w.stage} — ${t("topic weightage", "टॉपिक वेटेज")}`}>
+            <div className="mb-3 flex flex-wrap gap-2 text-xs">
+              {(["high", "medium", "low"] as const).map((p) => <span key={p} className={clsx("rounded-md px-2 py-0.5 ring-1", PRIORITY_STYLE[p])}>{p === "high" ? t("High chance — study first", "ज़्यादा संभावना — पहले पढ़ें") : p === "medium" ? t("Medium", "मध्यम") : t("Low", "कम")}</span>)}
+              <span className="text-muted">{t(`Numbers = typical ${exam.unit} per paper`, `संख्या = प्रति पेपर सामान्य ${exam.unit === "marks" ? "अंक" : "प्रश्न"}`)}</span>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              {subjects.map(([subj, items]) => (
+                <div key={subj}>
+                  <div className="mb-1 flex items-center justify-between text-sm font-semibold"><span className="flex items-center gap-1.5"><SubjectDot id={subj} />{SUBJECT[subj].name}</span><span className="tabular-nums text-muted">≈ {items.reduce((s, r) => s + r.weight, 0)} {unit}</span></div>
+                  <ul className="space-y-1">
+                    {items.sort((a, b) => b.weight - a.weight).map((r) => (
+                      <li key={r.topicId}>
+                        <Link href={`/govt/learn/${r.topicId}`} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md px-1.5 py-1 hover:bg-panel-2">
+                          <span className="min-w-0">
+                            <span className="block truncate text-[13px] group-hover:text-accent">{TOPIC[r.topicId]!.name}</span>
+                            <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-panel-2"><span className="block h-full rounded-full" style={{ width: `${(r.weight / max) * 100}%`, background: SUBJECT[subj].color }} /></span>
+                          </span>
+                          <span className="flex items-center gap-1.5">
+                            <span className="w-10 text-right text-xs tabular-nums">{r.weight} {unit}</span>
+                            <span className={clsx("rounded px-1.5 py-0.5 text-[10px] font-medium ring-1", PRIORITY_STYLE[r.priority])}>{r.priority === "high" ? t("HIGH", "ज़्यादा") : r.priority === "medium" ? t("MED", "मध्यम") : t("LOW", "कम")}</span>
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </Card>
+        );
+      })}
+
+      {exam.extra?.map((x) => (
+        <Card key={x.name} title={`${x.name} — ${x.questions} Q`}>
+          <p className="mb-2 text-xs text-muted">{t("Not in the built-in question bank — prepare from NTA's official syllabus and previous papers (use Ask AI for practice).", "यह अंतर्निहित प्रश्न बैंक में नहीं है — NTA के आधिकारिक सिलेबस और पिछले पेपर से तैयारी करें।")}</p>
+          <div className="flex flex-wrap gap-1.5">{x.topics.map((y) => <span key={y} className="rounded-full border border-border px-2.5 py-1 text-xs">{y}</span>)}</div>
+        </Card>
+      ))}
+
+      <Card title={t("Strategy tips", "रणनीति सुझाव")}>
+        <ul className="space-y-1.5 text-[13px]">{exam.tips.map((x, i) => <li key={i} className="flex gap-2"><span className="text-accent">▸</span>{x}</li>)}</ul>
+        <p className="mt-3 text-xs text-muted">{t("Weightage figures are estimates from recent papers to help you prioritise; actual papers vary every year.", "वेटेज के आँकड़े प्राथमिकता तय करने के लिए हाल के पेपर से अनुमान हैं; असली पेपर हर साल बदलते हैं।")}</p>
+      </Card>
+    </div>
+  );
+}

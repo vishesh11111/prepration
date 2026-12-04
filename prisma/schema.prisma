@@ -1,0 +1,354 @@
+// Germany IT Career Academy — data model
+// Curriculum content (months, topics, lessons, quizzes, vocabulary) is versioned
+// in code under src/content. The database stores everything the student does.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  profile         Profile?
+  settings        Settings?
+  availability    Availability[]
+  taskLogs        TaskLog[]
+  sessions        StudySession[]
+  lessonProgress  LessonProgress[]
+  assessments     SkillAssessment[]
+  submissions     Submission[]
+  quizAttempts    QuizAttempt[]
+  flashcards      FlashcardState[]
+  speaking        SpeakingExercise[]
+  projects        Project[]
+  diagrams        Diagram[]
+  designAttempts  DesignAttempt[]
+  interviews      InterviewResult[]
+  applications    JobApplication[]
+  documents       CareerDocument[]
+  notes           Note[]
+  chatMessages    ChatMessage[]
+  visaItems       VisaItem[]
+}
+
+model Profile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName       String
+  location       String
+  goal           String
+  headline       String   @default("")
+  email          String   @default("")
+  phone          String   @default("")
+  linkedin       String   @default("")
+  github         String   @default("")
+  education      Json     // {degree, institution, from, to, grade}[]
+  experience     Json     // {title, company, from, to, bullets[]}[]
+  skills         Json     // {category, items[]}[]
+  projects       Json     // {name, description, tech[], evidence}[]
+  achievements   Json     // {text, evidence}[]
+  certifications Json     // {name, issuer, evidence}[]
+  languages      Json     // {name, level, evidence}[]
+  introEn        String
+  introDe        String
+  rawResume      String   @default("")
+  updatedAt      DateTime @updatedAt
+}
+
+model Settings {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  programStart    String   // YYYY-MM-DD (local date in timezone)
+  startTime       String   @default("14:00")
+  timezone        String   @default("Asia/Kolkata")
+  dailyMinutes    Int      @default(240) // 240..360 total availability (mandatory 240 + optional)
+  restDay         Int      @default(0)   // 0 = Sunday … 6 = Saturday, -1 = no rest day
+  breakMinutes    Int      @default(15)
+  germanPreview   Boolean  @default(true) // optional German familiarisation in months 1-6
+  updatedAt       DateTime @updatedAt
+}
+
+/// Per-date availability override (240..360 minutes, or 0 = unavailable/missed by plan)
+model Availability {
+  id      String @id @default(cuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date    String // YYYY-MM-DD
+  minutes Int
+  note    String @default("")
+
+  @@unique([userId, date])
+}
+
+/// A scheduled task the student completed (snapshot, so history never changes when the plan re-flows)
+model TaskLog {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date             String   // plan date YYYY-MM-DD the task belonged to
+  taskKey          String
+  unitId           String?
+  topicId          String?
+  title            String
+  category         String
+  mandatory        Boolean
+  scheduledMinutes Int
+  actualMinutes    Int
+  notes            String   @default("")
+  completedAt      DateTime @default(now())
+
+  @@unique([userId, date, taskKey])
+  @@index([userId, unitId])
+}
+
+/// Timer-based actual study/break time
+model StudySession {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String
+  kind      String    // study | break | optional
+  taskKey   String?
+  startedAt DateTime
+  endedAt   DateTime?
+  minutes   Int       @default(0)
+
+  @@index([userId, date])
+}
+
+model LessonProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicId     String
+  status      String    // in_progress | completed
+  stepsDone   Json      @default("[]")
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@unique([userId, topicId])
+}
+
+/// Evidence-bearing skill assessment (diagnostic, manual evidence, mock interview…)
+model SkillAssessment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skillId   String   // topic id or skill area id
+  score     Int      // 0..100
+  source    String   // diagnostic | quiz | assignment | interview | manual
+  evidence  String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([userId, skillId])
+}
+
+model Submission {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exerciseId  String
+  topicId     String?
+  language    String       @default("javascript")
+  code        String
+  testsPassed Int          @default(0)
+  testsTotal  Int          @default(0)
+  explanation String       @default("")
+  createdAt   DateTime     @default(now())
+  reviews     CodeReview[]
+
+  @@index([userId, exerciseId])
+}
+
+model CodeReview {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  reviewer     String     // static | ai | self
+  score        Int
+  summary      String
+  findings     Json       // {severity, message, line?}[]
+  createdAt    DateTime   @default(now())
+}
+
+model QuizAttempt {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quizId    String
+  kind      String   // topic | weekly | monthly | diagnostic | revision | german
+  score     Int
+  total     Int
+  percent   Int
+  topicIds  String[]
+  answers   Json
+  createdAt DateTime @default(now())
+
+  @@index([userId, quizId])
+}
+
+/// SM-2 spaced repetition state for vocabulary / interview cards
+model FlashcardState {
+  id       String   @id @default(cuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cardId   String
+  deck     String
+  ease     Float    @default(2.5)
+  interval Int      @default(0)
+  reps     Int      @default(0)
+  lapses   Int      @default(0)
+  due      String   // YYYY-MM-DD
+  lastSeen DateTime @default(now())
+
+  @@unique([userId, cardId])
+}
+
+model SpeakingExercise {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  language    String   // en | de
+  kind        String   // introduction | explanation | star | conversation | listening | writing
+  prompt      String
+  response    String
+  durationSec Int      @default(0)
+  selfScore   Int      @default(0)
+  feedback    String   @default("")
+  createdAt   DateTime @default(now())
+}
+
+model Project {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key        String
+  title      String
+  status     String   @default("not_started")
+  milestones Json     @default("{}") // { milestoneId: {done, evidence} }
+  repoUrl    String   @default("")
+  demoUrl    String   @default("")
+  notes      String   @default("")
+  permission String   @default("") // for capstone 1: confirmation of permission/contribution scope
+  updatedAt  DateTime @updatedAt
+
+  @@unique([userId, key])
+}
+
+model Diagram {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  source    String   // mermaid
+  problemId String?
+  notes     String   @default("")
+  updatedAt DateTime @updatedAt
+}
+
+model DesignAttempt {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problemId String
+  sections  Json     // { sectionId: text }
+  selfScore Json     @default("{}")
+  aiReview  String   @default("")
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, problemId])
+}
+
+model InterviewResult {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String   // technical | hr | system_design | german | english
+  title     String
+  transcript Json    // {question, answer, score, feedback}[]
+  score     Int
+  summary   String   @default("")
+  createdAt DateTime @default(now())
+}
+
+model JobApplication {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company    String
+  role       String
+  city       String   @default("")
+  language   String   @default("English")
+  url        String   @default("")
+  source     String   @default("")
+  status     String   @default("researching")
+  appliedAt  String   @default("")
+  nextAction String   @default("")
+  nextDate   String   @default("")
+  contact    String   @default("")
+  salary     String   @default("")
+  notes      String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model CareerDocument {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String   // cv_en | cv_de | cover_letter | linkedin | recruiter_message
+  title     String
+  content   String
+  updatedAt DateTime @updatedAt
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String   @default("")
+  tags      String[]
+  url       String   @default("")
+  topicId   String?
+  pinned    Boolean  @default(false)
+  bookmark  Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  threadId  String
+  mode      String
+  role      String   // user | assistant
+  content   String
+  topicId   String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, threadId])
+}
+
+model VisaItem {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemId     String
+  done       Boolean  @default(false)
+  notes      String   @default("")
+  verifiedAt String   @default("")
+  updatedAt  DateTime @updatedAt
+
+  @@unique([userId, itemId])
+}
