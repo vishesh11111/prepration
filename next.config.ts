@@ -8,10 +8,13 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // Docker / PM2 use the standalone server; on Netlify its Next.js runtime packages the app itself.
+  output: process.env.NETLIFY ? undefined : "standalone",
   // Lesson Markdown (English + Hindi) and Hindi topic/interview texts are read at runtime by pages
   // and API routes (lessons, deep, cards, flashcards); include them in the standalone output.
-  outputFileTracingIncludes: { "/**/*": ["./src/content/deep/**/*", "./src/content/deep-hi/**/*", "./src/content/hi/**/*"] },
+  outputFileTracingIncludes: {
+    "/**/*": ["./src/content/deep/**/*", "./src/content/deep-hi/**/*", "./src/content/hi/**/*", "./node_modules/.prisma/client/**/*"],
+  },
   // Separate build folder for verification runs so a running `next dev` is never disturbed.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   reactStrictMode: true,

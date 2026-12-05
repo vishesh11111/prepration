@@ -49,24 +49,27 @@ cp -r .next/static .next/standalone/.next/static
 PORT=3000 pm2 start .next/standalone/server.js --name academy
 ```
 
-## Option C — Vercel + managed PostgreSQL
+## Option C — Netlify + Neon PostgreSQL
 
-Repository: `https://github.com/vishesh11111/prepration` (the app is at the repository root).
+Repository: `https://github.com/vishesh11111/prepration` (the app is at the repository root). `netlify.toml` holds the build settings.
 
-1. **Database** — create a free PostgreSQL database on [Neon](https://neon.tech) (or Supabase). Copy BOTH connection strings: the **pooled** one (host contains `-pooler`) and the **direct** one (no `-pooler`). Prisma migrations need the direct connection.
-2. **Import** — on vercel.com → *Add New… → Project* → import `vishesh11111/prepration`. Framework preset: **Next.js**; root directory: `./`.
-3. **Environment variables** (Project → Settings → Environment Variables, for Production and Preview):
-   - `DATABASE_URL` — the pooled Neon string with `&pgbouncer=true` added at the end
-   - `DIRECT_URL` — the direct Neon string (used only for migrations)
+1. **Database** — a free PostgreSQL database on [Neon](https://neon.tech). Copy the **pooled** connection string (host contains `-pooler`).
+   Tip: Netlify runs functions in **US East (Ohio)** by default — create the Neon project in **AWS US East 2 (Ohio)** too, or change the
+   Netlify functions region (Site configuration → Functions → Region) to match your database, otherwise every query crosses continents.
+2. **Import** — app.netlify.com → *Add new site → Import an existing project* → GitHub → `vishesh11111/prepration`.
+   Netlify reads `netlify.toml`: build command `npm run build:deploy`, publish directory `.next`, Node 22. Leave base directory empty.
+3. **Environment variables** — *Site configuration → Environment variables* (scope: Builds + Functions + Runtime):
+   - `DATABASE_URL` — the pooled Neon string (`…-pooler…/neondb?sslmode=require&channel_binding=require`)
    - `SESSION_SECRET` — a new random value: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
-   - `OPENAI_API_KEY` — optional (AI features); leave unset for no-AI mode
+   - `OPENAI_API_KEY` — optional (AI features)
    - `OPENAI_MODEL` — optional, default `gpt-4o-mini`
-4. **Build** — nothing to change: Vercel runs the `vercel-build` script automatically
-   (`prisma generate && prisma migrate deploy && next build`), so every deploy creates/updates the database tables first.
-5. **Deploy** — click *Deploy*. Open the URL, go to `/setup` to create your account, then log in.
+   - `DIRECT_URL` — optional; if not set, the build uses DATABASE_URL without `-pooler` for migrations
+4. **Deploy** — *Deploy site*. The build runs `scripts/deploy-build.mjs`: prisma generate → prisma migrate deploy (creates/updates tables) → next build.
+5. **First login** — open the site URL, go to `/setup` to create your account, then log in.
 6. **Updates** — every `git push` to `main` redeploys automatically.
 
-Notes: session cookies are `Secure` in production (Vercel serves HTTPS). Your local `.env` is never committed — set secrets only in the Vercel dashboard.
+Notes: session cookies are `Secure` in production (Netlify serves HTTPS). Your local `.env` is never committed — set secrets only in the Netlify UI.
+After changing an environment variable, trigger a new deploy (*Deploys → Trigger deploy*).
 
 ## Backups
 

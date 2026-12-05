@@ -1,11 +1,11 @@
-// Vercel build: prisma generate → prisma migrate deploy → next build.
+// Production build used by Netlify (netlify.toml → command): prisma generate → prisma migrate deploy → next build.
 // If DIRECT_URL is not set, derive it from DATABASE_URL (Neon: drop "-pooler" from the host and the pgbouncer flag),
 // so a missing variable never breaks the deploy. Secrets are never printed.
 import { execSync } from "node:child_process";
 
 const env = { ...process.env };
 if (!env.DATABASE_URL) {
-  console.error("✗ DATABASE_URL is not set. Add it in Vercel → Project → Settings → Environment Variables (Production and Preview), then redeploy.");
+  console.error("✗ DATABASE_URL is not set. Add it in Netlify → Site configuration → Environment variables, then trigger a new deploy.");
   process.exit(1);
 }
 if (!env.DIRECT_URL) {
@@ -14,7 +14,7 @@ if (!env.DIRECT_URL) {
     u.hostname = u.hostname.replace("-pooler.", ".");
     u.searchParams.delete("pgbouncer");
     env.DIRECT_URL = u.toString();
-    console.warn(`⚠ DIRECT_URL not set — using a direct connection derived from DATABASE_URL (host ${u.hostname}). Set DIRECT_URL in Vercel to silence this.`);
+    console.warn(`⚠ DIRECT_URL not set — using a direct connection derived from DATABASE_URL (host ${u.hostname}).`);
   } catch {
     env.DIRECT_URL = env.DATABASE_URL;
     console.warn("⚠ DIRECT_URL not set and DATABASE_URL could not be parsed — using DATABASE_URL for migrations.");

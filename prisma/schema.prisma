@@ -4,6 +4,8 @@
 
 generator client {
   provider = "prisma-client-js"
+  // "native" for local/Docker builds; rhel-openssl-3.0.x for serverless functions (Netlify / AWS Lambda, Node 20+)
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {

@@ -1,0 +1,13 @@
+# Netlify deployment (Next.js 15 is detected automatically and deployed with Netlify's Next.js runtime).
+# Secrets (DATABASE_URL, SESSION_SECRET, OPENAI_API_KEY, optional DIRECT_URL) are set in the Netlify UI,
+# never in this file.
+
+[build]
+  # prisma generate → prisma migrate deploy (creates/updates tables) → next build
+  command = "npm run build:deploy"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # skip downloading Prisma's dev-only engines/telemetry prompts in CI
+  CHECKPOINT_DISABLE = "1"
