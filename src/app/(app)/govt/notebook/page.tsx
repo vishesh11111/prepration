@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { api } from "@/lib/client";
 import { Card, ErrorText, Loading, PageHeader, ProgressBar } from "@/components/ui";
 import { useT } from "@/components/Prefs";
+import { useL } from "@/components/govt/GovtLang";
 import { PRIORITY_STYLE, SubjectDot, useGovt } from "@/components/govt/common";
 import { useMyExams } from "@/components/govt/Profile";
 import { EXAM, type ExamId } from "@/content/govt/exams";
@@ -42,7 +43,11 @@ function SelfTest({ topicId }: { topicId: string }) {
 
 function NotebookPage({ topic, written, onToggle }: { topic: SyllabusTopic; written: boolean; onToggle: () => void }) {
   const t = useT();
-  const nb = useMemo(() => topicNotebook(topic.topicId)!, [topic.topicId]);
+  const L = useL();
+  const nb = useMemo(() => {
+    const raw = topicNotebook(topic.topicId)!;
+    return { ...raw, important: raw.important.map(L), lessons: raw.lessons.map((l) => ({ ...l, remember: l.remember && L(l.remember) })) };
+  }, [topic.topicId, L]);
   const [saving, setSaving] = useState<"idle" | "saving" | "saved">("idle");
   const [err, setErr] = useState<unknown>();
   useEffect(() => { setSaving("idle"); setErr(undefined); }, [topic.topicId]);

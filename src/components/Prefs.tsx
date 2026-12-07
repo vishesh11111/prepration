@@ -18,8 +18,11 @@ export type Prefs = {
   engine: "ai" | "device";
   /** AI instructor: read every new reply aloud. */
   autoSpeak: boolean;
+  /** Govt exam section language: Hinglish (default), English or हिंदी. */
+  govtLang: GovtLang;
 };
-const DEFAULTS: Prefs = { lang: "en", gender: "female", rate: 1, autoRead: false, engine: "ai", autoSpeak: false };
+export type GovtLang = "hinglish" | "en" | "hi";
+const DEFAULTS: Prefs = { lang: "en", gender: "female", rate: 1, autoRead: false, engine: "ai", autoSpeak: false, govtLang: "hinglish" };
 const KEY = "gita-prefs";
 
 type Ctx = { prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; speakOpts: SpeakOptions };
@@ -50,8 +53,14 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 
 export const usePrefs = () => useContext(PrefsContext);
 
+/** A section can override how `t()` picks text (the Govt exam section adds Hinglish). */
+export type TFn = (en: string, hi: string) => string;
+const TOverride = createContext<TFn | null>(null);
+export const TOverrideProvider = TOverride.Provider;
+
 /** `t("English text", "हिंदी टेक्स्ट")` – returns the text for the chosen interface language. */
 export function useT() {
   const { prefs } = usePrefs();
-  return useCallback((en: string, hi: string) => (prefs.lang === "hi" ? hi : en), [prefs.lang]);
+  const override = useContext(TOverride);
+  return useCallback((en: string, hi: string) => (override ? override(en, hi) : prefs.lang === "hi" ? hi : en), [prefs.lang, override]);
 }

@@ -1,0 +1,127 @@
+import type { HinglishTopic } from "./types";
+
+export const HL_DSA: Record<string, HinglishTopic> = {
+  "ds-linear": {
+    notes: [
+      "Row-major mein A[i][j] ka address = base + ((i − lr) × columns + (j − lc)) × element size; column-major mein rows aur columns ka role badal jaata hai.",
+      "Stack = LIFO: push, pop, peek — recursion, undo, expression evaluation aur conversion, balanced parentheses, DFS mein use hota hai.",
+      "Queue = FIFO; circular queue full tab hai jab (rear + 1) mod n == front; deque dono ends allow karta hai; priority queue aam taur par heap hoti hai. Queues BFS aur CPU scheduling mein use hoti hain.",
+      "Infix → postfix ke liye operator stack; postfix evaluation ke liye operand stack. Prefix = Polish notation, postfix = reverse Polish notation.",
+      "Linked lists: singly, doubly, circular. Head par insert O(1); search O(n); random access nahi. Cycle Floyd ke slow/fast pointers se pakdo.",
+      "n elements ke alag-alag stack permutations ki ginti = Catalan number C(2n, n)/(n + 1).",
+    ],
+    simple: [
+      "Array memory mein agal-bagal rakhe dibbon ki line hai, har dibba same size ka. Kyunki ye agal-bagal hain, computer seedha dibba i par jump kar sakta hai: address = start + i × size.\n\n2-D array (table) bhi ek lambi line mein hi store hota hai. Row-major (C, Java): pehle poori row 0, phir row 1… Column-major (Fortran, MATLAB): pehle poora column 0, phir column 1…",
+      "Stack plates ka dher hai: sirf UPAR se daalo (push) aur nikalo (pop) — Last In, First Out (LIFO). Undo, browser ka back button, function calls, recursion aur expression conversion mein use hota hai.\n\nInfix → postfix rule: operands seedha output mein; operators stack par wait karte hain; operator push karne se pehle, usse zyada ya barabar precedence wale saare operators pop karo (^ ko chhodkar, wo right-associative hai); '(' push hota hai, ')' '(' tak pop karta hai.",
+      "Queue ticket counter ki line hai: REAR par judo, FRONT se niklo — First In, First Out (FIFO).\n• Circular queue: end ghoomkar start se jud jaata hai, isliye aage khali hui jagah dobara use hoti hai.\n• Deque: DONO ends par insert/delete.\n• Priority queue: sabse important element pehle nikalta hai (aam taur par heap se banti hai).",
+      "Linked list nodes ki chain hai; har node mein data aur agle node ka pointer hota hai — jaise treasure hunt jahan har clue agle clue ka pata batata hai. Insertion aur deletion aasaan hain (bas pointers badlo), par seedha 50th item par jump nahi kar sakte.\n• Singly: sirf next pointer.\n• Doubly: next aur previous pointers (dono taraf ja sakte ho).\n• Circular: aakhri node pehle ko point karta hai.",
+      "Har data structure kuch kaamon mein fast aur kuch mein slow hota hai — jaise dictionary (word dhoondhna fast, beech mein naya page jodna slow) aur notes ka dher (upar daalna aasaan, ek dhoondhna slow).\n\nArray kisi bhi position tak fast pahunchta hai par beech mein insert slow hai (sab kuch khisakta hai). Linked list position tak slow pahunchti hai (start se chalna padta hai) par wahan pahunchkar insert jaldi hota hai. Stack aur queue sirf ends chhoote hain, isliye unke operations hamesha fast hain. Exam ye costs seedha poochte hain — neeche ki table yaad karo.",
+    ],
+    remember: [
+      "Row-major: base + (i × cols + j) × size. Column-major: base + (j × rows + i) × size. Index 0 se shuru na ho to adjust karo.",
+      "Stack = LIFO. Postfix evaluation: number → push; operator → do pop karo (dusra pop hua LEFT operand hai).",
+      "Circular queue ki agli position = (i + 1) mod size. Ek common convention: full jab (rear + 1) mod size == front.",
+      "Loop: next = curr→next; curr→next = prev; prev = curr; curr = next. End mein head = prev.",
+      "Array: fast access, slow insert/delete. Linked list: slow access, fast insert/delete (agar position pata ho).",
+    ],
+  },
+  "ds-trees": {
+    notes: [
+      "Height h (root height 0) ke binary tree mein max 2^(h+1) − 1 nodes; n nodes mein n − 1 edges; leaves = do children wale nodes + 1.",
+      "Traversals: inorder (L-N-R — BST mein sorted order), preorder (N-L-R), postorder (L-R-N), level order (queue use karta hai). Inorder + preorder (ya postorder) se binary tree unique banta hai.",
+      "BST search/insert/delete: O(h) — balanced ho to O(log n), skewed ho to O(n). AVL trees LL, RR, LR, RL rotations se |balance factor| ≤ 1 rakhte hain.",
+      "Binary heap: array mein complete binary tree — i ke children 2i+1 aur 2i+2 (0-indexed). Insert/delete O(log n); build-heap O(n); heap sort O(n log n).",
+      "n nodes ke alag binary trees (unlabelled shapes) ki ginti = Catalan number C(2n, n)/(n + 1).",
+      "Hashing: collision resolution chaining ya open addressing se (linear probing → primary clustering, quadratic probing → secondary clustering, double hashing). Load factor α = n/m.",
+    ],
+    simple: [
+      "Tree ulta family tree jaisa hai: upar ek root, neeche children. Binary tree mein har node ke max 2 children.\n\nZaroori facts:\n• Level i (root = level 0) par max nodes = 2ⁱ.\n• Height h ke tree mein max nodes = 2^(h+1) − 1.\n• Kisi bhi binary tree mein: leaves = (2 children wale nodes) + 1.\n• n nodes ke saath minimum height = ⌈log₂(n + 1)⌉ − 1.",
+      "Traversal = har node ko ek baar visit karna. Naam batata hai root KAB visit hota hai:\n• Pre-order: Root, Left, Right.\n• In-order: Left, Root, Right (BST mein sorted order deta hai).\n• Post-order: Left, Right, Root.\n• Level-order: level by level (queue use karta hai).\n\nUnique tree in-order + pre-order, ya in-order + post-order se banta hai (in-order zaroori hai).",
+      "Binary Search Tree order rakhta hai: LEFT subtree mein sab chhota, RIGHT mein sab bada. Search number-guessing game jaisa hai — har step aadha hata deta hai (balanced ho to).\n\nDelete: leaf → bas hata do. Ek child → child ko upar jod do. Do children → in-order successor (right subtree ka sabse chhota) ya predecessor se replace karo.",
+      "AVL tree khud ko balance karne wala BST hai: har node ke liye |height(left) − height(right)| ≤ 1. Insertion ye tod de to rotations se khud theek hota hai:\n• LL case → ek right rotation.\n• RR case → ek left rotation.\n• LR case → child par left rotation, phir right rotation.\n• RL case → child par right rotation, phir left rotation.",
+      "Heap array mein rakha complete binary tree hai. Max-heap: har parent ≥ uske children, isliye sabse bada hamesha upar (min-heap: ulta).\n• Insert: end mein daalo, phir 'upar bubble' karo — O(log n).\n• Delete max: aakhri element root par lao, phir 'neeche bubble' karo — O(log n).\n• n items se heap banana: O(n).\n• Heap sort: heap banao, phir baar-baar max nikalo — O(n log n), in place, stable nahi.\nArray positions (1 se index): i ke children 2i aur 2i+1; parent ⌊i/2⌋.",
+      "Hashing key ko position h(key) par rakhta hai — jaise har student ki file roll number ke aakhri digit wale drawer mein. Collision tab jab do keys ek hi slot chahein.\n• Chaining: har slot mein ek chhoti list.\n• Open addressing — linear probing (agla slot try karo, h+1, h+2…), quadratic probing (h+1², h+2²…), double hashing (step size dusre hash se).\nLoad factor α = n / table size.",
+    ],
+    remember: [
+      "n₀ = n₂ + 1. Full binary tree height h: 2^(h+1) − 1 nodes.",
+      "PRE = root pehle, POST = root aakhri, IN = root beech mein. Sirf pre/post se unique binary tree nahi banta.",
+      "BST in-order = sorted. Search: balanced O(log n), worst O(n) (skewed, jaise sorted input).",
+      "Balance factor = h(left) − h(right) ∈ {−1, 0, 1}. Saare AVL operations O(log n). Height h ke min nodes: N(h) = N(h−1) + N(h−2) + 1.",
+      "Heap height = ⌊log₂ n⌋. Build-heap O(n), heap sort O(n log n). Max-heap mein sabse chhota kisi leaf mein hota hai.",
+      "Linear probing → primary clustering. Quadratic → secondary clustering. Double hashing → sabse achha spread.",
+    ],
+  },
+  "ds-graphs": {
+    notes: [
+      "Representation: adjacency matrix (O(V²) space, O(1) edge check) ya adjacency list (O(V + E)).",
+      "BFS queue use karta hai (unweighted graph mein shortest path); DFS stack/recursion use karta hai (topological sort, cycle detection, connected components). Dono O(V + E) mein chalte hain.",
+      "Dijkstra: non-negative weights ke saath single-source shortest paths, heap ke saath O((V + E) log V). Bellman-Ford negative weights allow karta hai aur negative cycles pakadta hai, O(VE). Floyd-Warshall: all pairs, O(V³).",
+      "Minimum spanning tree: Kruskal (edges sort + union-find, O(E log E)), Prim (ek vertex se badhao, heap ke saath O(E log V)). Spanning tree mein V − 1 edges.",
+      "Topological sort sirf DAG ke liye hota hai (Kahn's algorithm ya DFS finishing order).",
+      "Complete graph Kₙ mein n(n−1)/2 edges aur n^(n−2) labelled spanning trees (Cayley's formula). Degrees ka sum = 2E.",
+    ],
+    simple: [
+      "Graph points (vertices) ka set hai jo lines (edges) se jude hain — jaise sadkon se jude shehar. Directed graph = one-way sadkein. Weighted graph = doori wali sadkein.\n\nStore karne ke tareeke:\n• Adjacency matrix: n × n table, edge ho to 1. Edge check O(1), par O(n²) space.\n• Adjacency list: har vertex apne neighbours ki list rakhta hai. Space O(V + E) — sparse graphs ke liye behtar.",
+      "BFS (Breadth-First Search) level by level dekhta hai — paani ki lehron jaisa. QUEUE use karta hai aur unweighted graph mein shortest path deta hai.\n\nDFS (Depth-First Search) pehle jitna gehra ja sake jaata hai, phir wapas aata hai — maze explore karne jaisa. STACK (ya recursion) use karta hai; cycle detection, topological sort aur connected components ke liye.\n\nAdjacency list ke saath dono O(V + E) lete hain.",
+      "Shortest path algorithms sabse sasta raasta dhoondhte hain:\n• Dijkstra: ek source se, greedy — hamesha sabse paas wala adhoora vertex fix karo. Fast, par negative edge weights par FAIL.\n• Bellman-Ford: ek source, saare edges ko V − 1 baar relax karta hai; negative weights ke saath chalta hai aur negative cycles pakadta hai. O(VE).\n• Floyd-Warshall: SAARE pairs ke beech shortest paths, dynamic programming, O(V³).",
+      "Minimum spanning tree (MST) saare vertices ko sabse kam total edge weight se, bina cycle ke jodta hai — jaise sabse sasti cable bichhana jo phir bhi har branch office tak pahunche. Isme exactly V − 1 edges hote hain.\n• Kruskal: saare edges weight se sort karo; agla sabse chhota edge lo agar cycle na bane.\n• Prim: kisi bhi vertex se shuru karo; baar-baar wo sabse sasta edge jodo jo naye vertex tak pahunche.",
+      "Topological sort DAG (directed acyclic graph) ke tasks ko aise line mein lagata hai ki har arrow aage point kare — jaise kapde pehenna: jooton se pehle mozey. Tareeka (Kahn): baar-baar wo vertex hatao jisme koi incoming edge na ho.\n\nGinti ke facts: complete graph Kₙ ke n^(n−2) spanning trees (Cayley's formula); n vertices ke tree mein n − 1 edges.",
+    ],
+    remember: [
+      "Σ degrees = 2E. Max edges (simple, undirected) = n(n−1)/2. Odd-degree vertices ki ginti hamesha even.",
+      "BFS → queue → shortest path (unweighted). DFS → stack → cycles, topological sort.",
+      "Dijkstra heap ke saath O((V+E) log V), negative edges nahi. Bellman-Ford O(VE). Floyd-Warshall O(V³).",
+      "MST edges = V − 1. Kruskal O(E log E) (edge-based, union-find). Prim O(E log V) (vertex-based). Distinct weights ⇒ unique MST.",
+      "Topological sort sirf DAG (bina cycle) ke liye. Kₙ spanning trees = n^(n−2).",
+    ],
+  },
+  "algo-sort": {
+    notes: [
+      "Asymptotic notation: O upper bound, Ω lower bound, Θ tight bound. Order: 1 < log n < √n < n < n log n < n² < n³ < 2ⁿ < n! < nⁿ.",
+      "Bubble, selection, insertion: worst case O(n²); insertion sort sorted input par O(n) aur stable; selection sort sabse kam swaps karta hai (O(n)).",
+      "Merge sort: hamesha O(n log n), stable, O(n) extra space chahiye. Quick sort: average O(n log n), worst O(n²) (sorted input + first/last pivot), in-place, stable nahi. Heap sort: O(n log n), in-place, stable nahi.",
+      "Counting/radix/bucket sort O(n log n) se tez ho sakte hain — ye comparison sorts nahi hain. Comparison sorting ka lower bound Ω(n log n) hai.",
+      "Binary search: sorted data par O(log n); linear search O(n).",
+      "T(n) = aT(n/b) + f(n) ke liye Master theorem: f(n) ko n^(log_b a) se compare karo. Examples: merge sort T = 2T(n/2) + n → n log n; binary search T = T(n/2) + 1 → log n.",
+    ],
+    simple: [
+      "Asymptotic notation batata hai input badhne par running time kitni tezi se badhta hai, constants ko ignore karke.\n• Big-O: upper bound (zyada se zyada itna — worst case).\n• Big-Ω: lower bound (kam se kam).\n• Big-Θ: tight bound (constants tak exactly itna).\n\nGrowth order (dheema se tez): 1 < log n < √n < n < n log n < n² < n³ < 2ⁿ < n! < nⁿ.",
+      "Recurrence recursive algorithm ka time batati hai, jaise merge sort: T(n) = 2T(n/2) + n (do halves + merging).\n\nT(n) = aT(n/b) + f(n) ke liye Master theorem: f(n) ko n^(log_b a) se compare karo:\n• Case 1: f(n) chhota → T = Θ(n^(log_b a)).\n• Case 2: barabar → T = Θ(n^(log_b a) · log n).\n• Case 3: f(n) bada → T = Θ(f(n)).",
+      "Teen simple sorts, average case mein sab O(n²):\n• Bubble sort: galat order wale padosiyon ko baar-baar swap karo — har pass mein sabse bada end tak 'bubble' karta hai. Pehle se sorted ho to best O(n) (flag ke saath).\n• Selection sort: sabse chhota dhoondho, pehle rakho; repeat. Comparisons hamesha O(n²) par swaps sirf n − 1.\n• Insertion sort: haath mein taash ke patte sort karne jaisa — agla patta lo, sahi jagah khiska do. Best O(n) — lagbhag sorted data ke liye best.\n\nStable sort = barabar items apna original order rakhte hain. Bubble aur insertion stable; selection nahi.",
+      "Do divide-and-conquer sorts:\n• Merge sort: aadha karo, har half sort karo, phir dono sorted halves merge karo. Hamesha O(n log n), stable, par O(n) extra space chahiye.\n• Quick sort: pivot chuno, chhote items left aur bade right rakho (partition), phir har side sort karo. Average O(n log n) aur practice mein bahut fast; worst O(n²) jab pivot hamesha sabse chhota/bada ho (jaise sorted input aur pehla element pivot).",
+      "Comparison sorts kabhi O(n log n) se tez nahi ho sakte. Kuch sorts compare nahi karte, isliye special data par tez ho sakte hain:\n• Counting sort: har value kitni baar hai gino (values chhote range 0..k mein) — O(n + k).\n• Radix sort: digit by digit sort karo, aakhri digit se pehle tak, har baar stable sort se — O(d × (n + k)).\n• Bucket sort: items buckets mein baanto, har ek sort karo — barabar faile data ke liye achha.",
+      "Linear search items ek-ek karke check karta hai — kisi bhi list par chalta hai, O(n).\n\nBinary search sirf SORTED list par chalta hai: beech mein dekho; target chhota ho to left jao, warna right — har baar aadha, O(log n). Dictionary mein word dhoondhne jaisa.",
+    ],
+    remember: [
+      "Constants aur chhote terms hata do: 3n² + 5n + 7 = O(n²). Kisi bhi base ka log same order ka hai.",
+      "T(n) = 2T(n/2) + n → n log n (merge sort). T(n) = T(n/2) + 1 → log n (binary search). T(n) = T(n−1) + n → n².",
+      "Sabse kam swaps: selection. Lagbhag sorted ke liye best: insertion. Stable: bubble, insertion, merge. Stable nahi: selection, quick, heap.",
+      "Quick: avg n log n, worst n², in-place, stable nahi. Merge: hamesha n log n, stable, O(n) extra space.",
+      "Comparison sorting ka lower bound = Ω(n log n). Counting sort O(n + k), stable.",
+      "Binary search: sorted input, O(log n), max comparisons ⌊log₂ n⌋ + 1. mid = low + (high − low)/2 overflow se bachata hai.",
+    ],
+  },
+  "algo-design": {
+    notes: [
+      "Divide & conquer: todo, recursively solve karo, jodo — merge sort, quick sort, binary search, Strassen's matrix multiplication (O(n^2.81)).",
+      "Greedy: har step par locally best choice — Huffman coding, fractional knapsack, activity selection, Prim, Kruskal, Dijkstra. Greedy 0/1 knapsack ko optimally solve NAHI karta.",
+      "Dynamic programming = optimal substructure + overlapping subproblems — 0/1 knapsack O(nW), LCS O(mn), matrix chain multiplication O(n³), Floyd-Warshall, Bellman-Ford, edit distance.",
+      "Backtracking: N-Queens, sum of subsets, graph colouring. Branch and bound: travelling salesman, 0/1 knapsack.",
+      "P ⊆ NP. NP-complete problems: SAT (sabse pehla prove hua, Cook's theorem), 3-SAT, vertex cover, clique, Hamiltonian cycle, TSP (decision version), subset sum. Koi bhi NP-complete problem P mein ho, to P = NP.",
+    ],
+    simple: [
+      "Divide and conquer = problem ko chhoti copies mein todo, unhe solve karo (aksar recursively), aur answers jodo — jaise bada exam syllabus doston mein baantna aur phir notes share karna.\n\nExamples: merge sort, quick sort, binary search, Strassen's matrix multiplication (8 ki jagah 7 multiplications → O(n^2.81)), max aur min saath dhoondhna (3n/2 − 2 comparisons).",
+      "Greedy algorithm har step par sabse achhi dikhne wali choice leta hai aur peeche kabhi nahi dekhta — jaise cashier pehle sabse bada sikka dekar change deta hai. Fast hai par sirf kuch problems ke liye sahi.\n• Fractional knapsack: best value/weight ratio se items lo; aakhri item ka hissa bhi le sakte ho.\n• Activity selection: hamesha wo activity chuno jo sabse pehle khatam ho.\n• Huffman coding: baar-baar do sabse kam frequency wale symbols jodo — frequent letters ko chhote codes milte hain.\n• Ye bhi greedy: Prim, Kruskal, Dijkstra.",
+      "Dynamic programming (DP) chhote sub-problems ek baar solve karke, answers table mein save karke, unhe dobara use karta hai — baar-baar calculate karne ki jagah. Tab use karo jab sub-problems overlap karein aur best answer best sub-answers se bane (optimal substructure).\n• 0/1 knapsack: item poora lo ya bilkul nahi — O(nW).\n• LCS (longest common subsequence) — O(mn).\n• Matrix-chain multiplication — best bracket order — O(n³).\n• Ye bhi: Floyd-Warshall, Bellman-Ford.",
+      "Backtracking choices ek-ek karke try karta hai aur jaise hi pata chale ki choice solution tak nahi le jaayegi use UNDO karta hai — jaise maze mein dead end se peeche hatna. Examples: N-Queens, Sudoku, subset sum, graph colouring.\n\nBranch and bound milta-julta hai par optimisation ke liye: ab tak ka best answer rakhta hai aur wo branches chhod deta hai (prune) jinka best possible result pehle se worse hai. Example: travelling salesman, 0/1 knapsack.",
+      "Problems unki mushkil ke hisaab se group hoti hain:\n• P: jaldi solve ho sakti hain (polynomial time) — jaise sorting, shortest path.\n• NP: answer jaldi CHECK ho sakta hai — jaise Sudoku ka solution diya ho to check karna aasaan.\n• NP-complete: NP ki sabse mushkil problems; ek bhi jaldi solve ho jaaye to poora NP ho jaaye. Examples: SAT (pehli — Cook's theorem), 3-SAT, vertex cover, Hamiltonian cycle, subset sum, 0/1 knapsack (decision), graph colouring, clique.\n• NP-hard: kam se kam NP-complete jitni mushkil, NP mein bhi na ho sakti hai — jaise TSP optimisation, halting problem.\nP = NP hai ya nahi, abhi bhi pata nahi.",
+    ],
+    remember: [
+      "D&C = Divide, Conquer, Combine. Strassen: 7 multiplications, O(n^log₂7) ≈ O(n^2.81).",
+      "Greedy FRACTIONAL knapsack ke liye chalta hai, 0/1 knapsack ke liye nahi (usme DP chahiye).",
+      "DP = overlapping sub-problems + optimal substructure. Matrix chain: (p×q)(q×r) multiply karne ki cost p·q·r.",
+      "Backtracking → state-space tree ka DFS. Branch & bound → bounds ke saath BFS/best-first.",
+      "P ⊆ NP. NP-complete = NP ∩ NP-hard. 2-SAT P mein hai; 3-SAT NP-complete hai.",
+    ],
+  },
+};

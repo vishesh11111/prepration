@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import clsx from "clsx";
 import { Badge, Button, Card, PageHeader, ProgressBar } from "@/components/ui";
 import { useT } from "@/components/Prefs";
+import { useL } from "@/components/govt/GovtLang";
 import { useAskAI } from "@/components/SelectionTools";
 import { PRIORITY_STYLE, SubjectDot, useGovt } from "@/components/govt/common";
 import { useMyExams } from "@/components/govt/Profile";
@@ -64,6 +65,7 @@ function VideoCard({ v, lang }: { v: VideoLink; lang: "hi" | "en" }) {
 export default function LearnTopicPage({ params }: { params: Promise<{ topic: string }> }) {
   const { topic: topicId } = use(params);
   const t = useT();
+  const L = useL();
   const g = useGovt();
   const { openAsk } = useAskAI();
   const mine = useMyExams();
@@ -176,7 +178,7 @@ export default function LearnTopicPage({ params }: { params: Promise<{ topic: st
           {easy && (
             <div className="rounded-2xl border-2 border-amber-300/70 bg-amber-50 p-5 dark:border-amber-500/40 dark:bg-amber-500/10">
               <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300"><span className="text-lg">💡</span>{t("In simple words", "आसान शब्दों में")}</div>
-              <Prose text={easy.simple} className="text-[15.5px] leading-7" />
+              <Prose text={L(easy.simple)}className="text-[15.5px] leading-7" />
             </div>
           )}
 
@@ -218,7 +220,7 @@ export default function LearnTopicPage({ params }: { params: Promise<{ topic: st
             <div className="grid gap-4 md:grid-cols-2">
               <div className={clsx("rounded-2xl border border-violet-300/60 bg-violet-50 p-4 dark:border-violet-500/30 dark:bg-violet-500/10", !easy.traps?.length && "md:col-span-2")}>
                 <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-violet-800 dark:text-violet-300"><span>🧠</span>{t("Remember", "याद रखें")}</div>
-                <p className="text-[14.5px] leading-7">{easy.remember}</p>
+                <p className="text-[14.5px] leading-7">{L(easy.remember)}</p>
               </div>
               {easy.traps && easy.traps.length > 0 && (
                 <div className="rounded-2xl border border-rose-300/60 bg-rose-50 p-4 dark:border-rose-500/30 dark:bg-rose-500/10">
@@ -263,7 +265,7 @@ export default function LearnTopicPage({ params }: { params: Promise<{ topic: st
       </div>
 
       <Card title={t("Chapter summary — revise this before the exam", "अध्याय सारांश — परीक्षा से पहले दोहराएँ")}>
-        <ul className="space-y-2">{topic.notes.map((n, i) => <li key={i} className="flex gap-2 text-[14.5px] leading-relaxed"><span className="mt-0.5 text-accent">★</span><span>{n}</span></li>)}</ul>
+        <ul className="space-y-2">{topic.notes.map((n, i) => <li key={i} className="flex gap-2 text-[14.5px] leading-relaxed"><span className="mt-0.5 text-accent">★</span><span>{L(n)}</span></li>)}</ul>
       </Card>
 
       <Card title={t("Test yourself", "अपनी जाँच करें")} listen={false}>

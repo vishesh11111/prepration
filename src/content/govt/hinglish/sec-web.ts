@@ -1,0 +1,146 @@
+import type { HinglishTopic } from "./types";
+
+export const HL_SEC_WEB: Record<string, HinglishTopic> = {
+  "sec-crypto": {
+    notes: [
+      "Security goals (CIA): Confidentiality (encryption), Integrity (hashing/MAC), Availability; saath mein authentication aur non-repudiation (digital signatures).",
+      "Symmetric (ek shared key): DES (56-bit key, 64-bit block), 3DES, AES (128-bit block; 128/192/256-bit keys), Blowfish, RC4 (stream). Asymmetric (public/private pair): RSA, Diffie-Hellman (sirf key exchange), ECC, DSA.",
+      "n users ko symmetric cryptography mein n(n−1)/2 keys chahiye, par public-key cryptography mein sirf 2n keys.",
+      "RSA: n = p × q, φ(n) = (p−1)(q−1), aisa e chuno ki gcd(e, φ) = 1, d = e⁻¹ mod φ(n); encrypt C = M^e mod n, decrypt M = C^d mod n.",
+      "Hash functions (one-way, fixed length): MD5 (128-bit, toot chuka), SHA-1 (160-bit, deprecated), SHA-256. Digital signature = message ka hash sender ki private key se encrypt; sender ki public key se verify.",
+      "PKI: Certificate Authority X.509 digital certificates jaari karti hai. SSL/TLS HTTPS ko secure karta hai; IPsec (AH = authentication, ESP = encryption) network layer secure karta hai; Kerberos KDC ke tickets use karta hai.",
+    ],
+    simple: [
+      "Security ke teen goals hain — CIA triad:\n• Confidentiality: sirf sahi log padh sakein (aapka account balance).\n• Integrity: koi chupke se badal na sake (transfer ki amount).\n• Availability: zaroorat par kaam kare (aadhi raat ko net banking).\nSaath mein: authentication (saabit karna aap kaun ho), non-repudiation (aap mana nahi kar sakte ki aapne bheja).\n\nAttacks inme se ek todte hain: eavesdropping confidentiality par, tampering integrity par, DoS availability par.",
+      "Symmetric encryption lock aur unlock ke liye EK shared secret key use karta hai — jaise ghar ki ek chaabi jo dono ke paas hai. Fast, bade data ke liye. Problem: key safely share kaise karein.\n• DES: 56-bit key, 64-bit block, 16 rounds — ab toot chuka.\n• 3DES: DES teen baar (112/168-bit key).\n• AES: 128-bit block, 128/192/256-bit keys (10/12/14 rounds) — aaj ka standard.\nBlock cipher = fixed-size blocks encrypt karta hai (AES). Stream cipher = bit by bit / byte by byte encrypt karta hai (RC4).",
+      "Asymmetric encryption keys ka PAIR use karta hai: public key (sabse share karo — letterbox ka khula slot) aur private key (sirf aapke paas — letterbox ki chaabi). Public key se band kiya gaya kuch bhi sirf private key se khulta hai.\n\nRSA steps: primes p, q chuno → n = p·q → φ = (p−1)(q−1) → φ ka coprime e chuno → d dhoondho jisse e·d ≡ 1 (mod φ). Public key (e, n), private key (d, n). Encrypt C = Mᵉ mod n; decrypt M = Cᵈ mod n.\n\nDiffie-Hellman do logon ko khule channel par shared secret par agree karne deta hai (key exchange, encryption nahi).",
+      "Hash function kisi bhi data ko chhote fixed-size 'fingerprint' mein badalta hai. Ek letter badlo aur fingerprint poora badal jaata hai; hash se wapas data tak nahi ja sakte. Integrity check aur passwords store karne mein use. MD5 (128-bit) aur SHA-1 (160-bit) toot chuke; SHA-256 use karo.\n\nMAC = hash + secret key → integrity AUR ye saabit karta hai ki key wale ne bheja (HMAC).\n\nDigital signature: message ka hash banao, phir hash ko apni PRIVATE key se encrypt karo. Koi bhi aapki public key se verify kar sakta hai → authentication, integrity aur non-repudiation deta hai.",
+      "PKI (Public Key Infrastructure) jawab deta hai: 'Kya ye public key sach mein bank ki hai?' Bharosemand Certificate Authority (CA) ek digital certificate (X.509) sign karti hai jo naam ko public key se jodta hai — jaise sarkar ka jaari kiya passport.\n\nSSL/TLS (HTTPS ka taala): browser server ka certificate check karta hai, asymmetric crypto se session key par agree karte hain, phir data fast symmetric crypto se encrypt karte hain.\n\nIPsec network layer par traffic secure karta hai (VPNs): AH integrity/authentication deta hai, ESP encryption jodta hai. Kerberos ticket-based login system hai jo bharosemand third party (KDC) aur symmetric keys use karta hai.",
+    ],
+    remember: [
+      "Interception → confidentiality, modification/fabrication → integrity/authenticity, interruption → availability.",
+      "DES 56-bit key / 64-bit block / 16 rounds. AES block 128, keys 128/192/256, rounds 10/12/14.",
+      "Receiver ki PUBLIC key se encrypt karo; apni PRIVATE key se sign karo. RSA ki security = n ko factor karne ki mushkil.",
+      "Hash = integrity. MAC = integrity + authentication (shared key). Signature = integrity + authentication + non-repudiation.",
+      "TLS → transport layer (HTTPS 443). IPsec → network layer (AH, ESP; transport aur tunnel modes). Kerberos → tickets, KDC = AS + TGS.",
+    ],
+  },
+  "sec-threats": {
+    notes: [
+      "Malware: virus (files se judta hai, host chahiye), worm (network par khud copy hota hai), Trojan (useful hone ka naatak), ransomware (data encrypt karke phirauti maangta hai), spyware, adware, rootkit, keylogger, logic bomb.",
+      "Attacks: phishing (nakli emails/sites), spear phishing (targeted), vishing (voice), smishing (SMS), DoS/DDoS (botnets), man-in-the-middle, SQL injection, cross-site scripting (XSS), CSRF, brute force, IP spoofing, session hijacking, zero-day.",
+      "Passive attacks (eavesdropping, traffic analysis) confidentiality ko khatra; active attacks (modification, masquerade, replay, DoS) integrity aur availability ko khatra.",
+      "Firewalls: packet filtering (network layer), stateful inspection, application-level gateway/proxy. IDS intrusions pakadta hai; IPS unhe block bhi karta hai. DMZ mein public-facing servers hote hain.",
+      "Bachav: multi-factor authentication, patching, least privilege, encryption, backups, input validation / prepared statements (SQL injection ke khilaaf), CAPTCHA (bots ke khilaaf).",
+      "India: IT Act 2000 (2008 mein amend; jaise Section 66 computer offences, 66C identity theft, 66D personation se cheating), CERT-In national incident response agency hai.",
+    ],
+    simple: [
+      "Malware = malicious software:\n• Virus: file se judta hai aur file chalne par failta hai (host aur insaan ka action chahiye).\n• Worm: network par KHUD failta hai (host file nahi chahiye).\n• Trojan: useful dikhta hai par chupke se nuksaan karta hai — khud copy nahi hota.\n• Ransomware: aapki files encrypt karke paisa maangta hai.\n• Spyware / keylogger: chupke se record karta hai aap kya karte / type karte ho.\n• Rootkit: control rakhne ke liye system mein gehra chhupta hai. Backdoor: andar aane ka gupt raasta.\n• Logic bomb: kisi condition ya date par chalta hai.",
+      "Aam attacks:\n• Phishing: details churaane ke liye nakli emails/sites. Spear phishing ek insaan ko target karta hai; whaling bade bosses ko; vishing = voice calls; smishing = SMS.\n• DoS / DDoS: server ko itna bhar dena ki asli users andar na aa sakein (DDoS bahut machines use karta hai — botnet).\n• MITM: attacker chupke se do logon ke beech baithkar messages padhta/badalta hai.\n• SQL injection: input box mein SQL code type karke database ko bewakoof banana. Fix: parameterised queries.\n• XSS: web page mein malicious script daalna jo dusre users ke browser mein chale. Fix: output encode karo, input validate karo.",
+      "Passive attacks sirf DEKHTE hain — eavesdropping, traffic analysis. Data badalta nahi, isliye pakadna mushkil; bachav prevention hai (encryption).\n\nActive attacks cheezein BADALTE ya bigaadte hain — masquerade (kisi aur hone ka naatak), replay (pakde gaye messages dobara bhejna), modification, denial of service. Pakadna aasaan; bachav detection aur recovery hai.",
+      "Network ke bachav:\n• Firewall: gate par security guard, rules ke hisaab se traffic allow ya block karta hai. Types: packet filter (headers check karta hai), stateful inspection (connections yaad rakhta hai), application-level gateway / proxy (application samajhta hai).\n• IDS: alarm — pakadta aur alert karta hai. IPS: attack BLOCK bhi karta hai.\n• DMZ: public servers (web, mail) ke liye internet aur internal network ke beech alag zone.\n• VPN: public internet par encrypted tunnel taaki remote staff office network tak safely pahunche.",
+      "India ka main cyber law IT Act 2000 hai (2008 mein amend). Ye electronic records aur digital signatures ko legal maanyata deta hai aur cyber crime ki saza deta hai. CERT-In national agency hai jo cyber-security incidents par response karti hai (2022 directions ke tahat organisations ko incidents 6 ghante mein report karne hote hain).\n\nAksar poochhe jaane wale sections: 43 (computer ko nuksaan — compensation), 43A (sensitive data na bachana), 65 (source code se chhedchhaad), 66 (hacking/computer offences), 66C (identity theft), 66D (personation se cheating), 66E (privacy violation), 66F (cyber terrorism — umr qaid tak), 67 (obscene content), 69 (sarkar ki intercept power), 72 (confidentiality ka ullanghan).",
+    ],
+    remember: [
+      "Virus ko host + user action chahiye. Worm khud failta hai. Trojan bhes badalta hai, copy nahi hota.",
+      "SQLi database par attack karta hai; XSS dusre users ke browsers par; CSRF logged-in user ke browser se request bhijwata hai.",
+      "Passive = release of contents + traffic analysis. Active = masquerade, replay, modification, DoS.",
+      "IDS = detect (passive), IPS = prevent (inline). Signature-based jaane-pehchaane attacks pakadta hai; anomaly-based naye dhoondhta hai (zyada false alarms).",
+      "IT Act 2000 → 2008 mein amend. 66 = hacking, 66C = identity theft, 66D = personation, 66F = cyber terrorism. Section 66A Supreme Court ne 2015 mein radd kiya.",
+    ],
+  },
+  "web-basics": {
+    notes: [
+      "WWW Tim Berners-Lee ne banaya (1989, CERN); Internet ARPANET (1969) se nikla. URL = protocol://domain:port/path?query#fragment.",
+      "HTML markup language hai: <a> hyperlink (href), <img> (src, alt), <table>/<tr>/<td>, <form> GET (data URL mein) ya POST (data body mein) ke saath. HTML5 ne <video>, <audio>, <canvas>, semantic tags (<header>, <nav>, <article>), local storage jode.",
+      "CSS pages ko style karta hai: priority mein inline > internal (<style>) > external (.css); selectors: element, .class, #id. JavaScript client side par behaviour jodta hai; DOM page ko tree ki tarah dikhata hai.",
+      "XML user-defined tags se data store aur transport karta hai (well-formed hona zaroori); DTD/XSD validity define karte hain. JSON halka alternative hai jo zyadatar web APIs use karti hain.",
+      "Client-side: HTML, CSS, JavaScript. Server-side: PHP, ASP.NET, JSP/Java Servlets, Python, Node.js. Web services: SOAP (XML, WSDL) aur REST (HTTP verbs, aksar JSON).",
+      "Cookies browser mein chhota data rakhti hain; sessions server par store hote hain. Web browser pages render karta hai; search engine unhe crawl, index aur rank karta hai.",
+    ],
+    simple: [
+      "Internet networks ka global network hai (1969 mein ARPANET ki tarah shuru hua). World Wide Web Internet PAR ek service hai — jude hue web pages — jo Tim Berners-Lee ne 1989 mein CERN par banayi.\n\nURL web address hai jiske parts hain: https://www.sbi.co.in:443/personal/loans?type=home#rates\n• Protocol (scheme): https\n• Domain (host): www.sbi.co.in\n• Port: 443 (aam taur par chhupa)\n• Path: /personal/loans\n• Query string: ?type=home\n• Fragment: #rates",
+      "HTML (HyperText Markup Language) tags se web page ka STRUCTURE batata hai: <h1> se <h6> headings, <p> paragraph, <a href> link, <img src> image, <table>, <form>, <ul>/<ol> lists.\n\nHTML5 ne joda: semantic tags (<header>, <nav>, <section>, <article>, <footer>), bina plugins ke <audio> aur <video>, drawing ke liye <canvas>, naye input types (email, date, range), local storage, geolocation. Doctype bas <!DOCTYPE html> hai.",
+      "CSS page ko style karta hai (colours, fonts, layout). Jodne ke teen tareeke: inline (style attribute), internal (head mein <style>), external (.css file).\n\nRules takraayein to priority (specificity) decide karti hai: !important > inline > ID (#) > class (.) / attribute / pseudo-class > element (p). Barabar ho to BAAD wala rule jeetta hai.\n\nJavaScript pages ko interactive banata hai. DOM (Document Object Model) page ko objects ke tree ki tarah dikhata hai jise JS padh aur badal sakta hai — jaise document.getElementById('total').innerText = '₹500'.",
+      "• HTML: fixed, pehle se tay tags se data DIKHATA hai; errors maaf kar deta hai.\n• XML: khud banaye tags se data STORE aur TRANSPORT karta hai; strict — case-sensitive, har tag band hona chahiye. Iska structure DTD ya XSD se define ho sakta hai.\n• JSON: key–value pairs mein data le jaane ka halka tareeka, { \"name\": \"Ravi\", \"age\": 25 } — XML se chhota aur fast, REST APIs ka aam format.",
+      "Client-side scripts AAPKE browser mein chalti hain (JavaScript) — turant feedback jaise form check karna. Server-side scripts web server par chalti hain (PHP, Java/JSP, Python, ASP.NET, Node.js) — database se baat karke page banati hain.\n\nWeb services programs ko web par aapas mein baat karne deti hain:\n• SOAP: XML messages wala strict protocol, WSDL service describe karta hai; bhaari par formal (banking mein use).\n• REST: architectural style jo resources/URLs par normal HTTP methods (GET, POST, PUT, DELETE) use karta hai, aam taur par JSON ke saath; halka aur stateless.",
+    ],
+    remember: [
+      "Internet ≠ WWW. WWW = Tim Berners-Lee, 1989. Pehla graphical browser = Mosaic (1993).",
+      "HTML = structure, CSS = style, JS = behaviour. <br>, <img>, <hr>, <input> empty (void) tags hain.",
+      "Specificity: inline > ID > class > element. CSS = Cascading Style Sheets.",
+      "XML = user-defined tags, well-formed (sahi nested, band, ek root). XML DTD/XSD se validate hota hai.",
+      "SOAP = protocol + XML + WSDL. REST = style + HTTP verbs + aam taur par JSON + stateless.",
+    ],
+  },
+  "prog-c": {
+    notes: [
+      "Data type sizes compiler par depend karte hain; typical 32/64-bit: char 1, short 2, int 4, float 4, double 8 bytes; 64-bit systems par pointer 8 bytes.",
+      "Storage classes: auto (default local), register, static (calls ke beech value rakhta hai; global ho to file scope), extern (dusri file mein defined).",
+      "Operator notes: ++i use se pehle badhata hai, i++ use ke baad; integer division fraction kaat deta hai (7/2 = 3); % sirf integers par; precedence: unary > multiplicative > additive > relational > equality > && > || > ?: > assignment.",
+      "Pointers: & address deta hai, * dereference karta hai; array ka naam pehle element ke pointer mein badal jaata hai; a[i] ≡ *(a + i). Dynamic memory: malloc (uninitialised), calloc (zero-initialised), realloc, free.",
+      "Strings '\\0' par khatam hoti hain; strlen use nahi ginta, char array ka sizeof ginta hai. Parameters by value pass hote hain; caller ka variable badalna ho to pointer pass karo.",
+      "Structures saare members ke liye memory dete hain (padding ke saath); union ka size = sabse bada member (members memory share karte hain).",
+    ],
+    simple: [
+      "C data types: char (1 byte), int (aam taur par 4 bytes), float (4), double (8). Operators precedence (kaun pehle) aur associativity (barabar ho to left-to-right ya right-to-left) se chalte hain.\n\nYaad rakhne ka order (high → low): () [] → unary (++ -- ! ~ sizeof) → * / % → + - → << >> → < <= > >= → == != → & → ^ → | → && → || → ?: → = += … → comma.\n\nInteger division fraction hata deta hai (7/2 = 3); % remainder deta hai.",
+      "Control statements decide karte hain kya chalega: if / else, switch (break yaad rakho, warna cases 'fall through' karte hain), aur loops: for, while (pehle check karta hai) aur do-while (kam se kam ek baar chalta hai). break loop se bahar nikalta hai; continue agle round par jaata hai.\n\nOutput questions ke liye variables ki chhoti table banao aur har round dhyan se trace karo — guess mat karo.",
+      "Function code ka dobara use hone wala block hai. C arguments BY VALUE pass karta hai — function ko copy milti hai, isliye changes caller par asar nahi karte (original badalne ke liye pointers use karo).\n\nRecursion = function ka khud ko call karna, rukne ke liye base case ke saath.\n\nStorage classes decide karti hain variable kahan rehta hai aur kitni der:\n• auto: local, default, initialise na karo to garbage value.\n• register: CPU register mein rakhne ka hint (& allowed nahi).\n• static: calls ke BEECH value rakhta hai; ek baar 0 se initialise.\n• extern: yahan declare, kahin aur define (global).",
+      "Pointer ek variable hai jo ADDRESS store karta hai — jaise insaan ki jagah uske ghar ka pata likh lena. &x x ka address deta hai; *p us address par jaakar value laata hai jo p mein hai.\n\nArray ka naam pehle element ke pointer jaisa kaam karta hai: a[i] wahi hai jo *(a + i). Pointer mein 1 jodne se wo ek ELEMENT aage jaata hai (jaise int ke liye 4 bytes), ek byte nahi.\n\nC mein string '\\0' par khatam hone wala char array hai; strlen '\\0' nahi ginta, sizeof ginta hai.",
+      "Dynamic memory run time par heap se li jaati hai:\n• malloc(n): n bytes, initialise NAHI (garbage).\n• calloc(k, size): k × size bytes, 0 set.\n• realloc: block ka size badlo.\n• free: wapas do (bhoolna = memory leak; free ke baad use = dangling pointer).\n\nStructure alag-alag types ko group karta hai; har member ki apni jagah (size ≥ members ka sum, plus padding). Union saare members mein EK jagah share karta hai — size = sabse bada member; ek waqt mein ek hi member valid.",
+    ],
+    remember: [
+      "Unary, assignment aur ?: right-to-left; baaki zyadatar left-to-right. 7/2 = 3, 7%2 = 1, −7/2 = −3 (zero ki taraf kaat'ta hai).",
+      "do-while kam se kam ek baar chalta hai. Bina break ka switch agle case mein gir jaata hai. for(...) ke turant baad ; khaali loop banata hai.",
+      "static aur global variables default 0; auto variables mein garbage. Recursion ko base case chahiye, warna stack overflow.",
+      "a[i] = *(a + i) = i[a]. char s[] = \"hello\": sizeof = 6, strlen = 5.",
+      "malloc → garbage; calloc → zeros. Union size = sabse bada member (plus padding).",
+    ],
+  },
+  "prog-oop": {
+    notes: [
+      "Chaar pillars: encapsulation (data + methods saath, data hiding), abstraction (sirf zaroori dikhana — abstract classes, interfaces), inheritance (reuse — single, multiple, multilevel, hierarchical, hybrid), polymorphism.",
+      "Compile-time polymorphism: function/operator overloading. Run-time polymorphism: virtual functions ke saath overriding (C++) — Java ka har non-static, non-final method default se virtual hai.",
+      "Constructors ka naam class jaisa aur koi return type nahi; destructors (~Class) construction ke ulte order mein chalte hain. Copy constructor tab call hota hai jab object dusre object se initialise ho.",
+      "Access specifiers: private (sirf class), protected (class + subclasses), public (sab). C++ class members default private; struct members public.",
+      "Java: classes ki multiple inheritance nahi (interfaces use karo), pointers nahi, automatic garbage collection; JVM platform-independent bytecode chalata hai. 'final' overriding/inheritance rokta hai; 'static' class ka hota hai.",
+      "C++ multiple inheritance se diamond problem ho sakti hai — virtual base classes se hal. Pure virtual function (= 0) class ko abstract banata hai.",
+    ],
+    simple: [
+      "Class blueprint hai (car ka design); object usse bani asli cheez hai (aapki car). Class mein data members aur member functions hote hain.\n\nConstructor object banne par apne aap chalta hai (naam class jaisa, koi return type nahi) — shuruaati values set karne ke liye. Types: default, parameterised, copy. Destructor (C++ mein ~ClassName) object khatam hone par chalta hai, resources free karne ke liye. Constructors overload ho sakte hain; destructors nahi.",
+      "Encapsulation = data aur use karne wale functions ko saath lapetna, aur data chhupana (private banao, public get/set methods do) — capsule jaisa.\n\nAbstraction = sirf KYA karta hai dikhana aur KAISE chhupana — aap steering se car chalate ho engine jaane bina. Abstract classes aur interfaces se milta hai.\n\nAccess specifiers: private (sirf class), protected (class + subclasses), public (sab). C++ class default = private; struct default = public.",
+      "Inheritance nayi class ko purani class reuse karne deta hai — 'SavingsAccount IS-A Account'.\nTypes: single, multiple (do parents), multilevel (dada → parent → child), hierarchical (ek parent, bahut children), hybrid.\n\nDiamond problem: B aur C dono A inherit karte hain, aur D B aur C dono ko inherit karta hai → D ko A ki DO copies milti hain aur calls ambiguous ho jaati hain. C++ virtual inheritance se fix karta hai; Java classes ki multiple inheritance allow hi nahi karta (interfaces use karta hai).",
+      "Polymorphism = 'ek naam, bahut roop'.\n• Compile-time (static): function overloading (same class mein same naam, alag parameters) aur operator overloading.\n• Run-time (dynamic): function overriding — child class parent ka method same signature ke saath dobara define karti hai; kaunsa version chalega ye asli object par depend karta hai. C++ mein parent function virtual hona chahiye; Java methods default se virtual hain.\n\nPure virtual function (= 0) class ko abstract banata hai — uske objects nahi ban sakte.",
+      "Java vs C++:\n• Java bytecode mein compile hota hai jo JVM par chalta hai → 'write once, run anywhere'. C++ ek platform ke machine code mein compile hota hai.\n• Java mein automatic garbage collection; C++ manual delete / destructors use karta hai.\n• Java mein pointers nahi (sirf references), classes ki multiple inheritance nahi (interfaces use karta hai), operator overloading nahi.\n• Java mein sab kuch class ke andar hota hai.",
+    ],
+    remember: [
+      "Order mein construct, ulte order mein destroy. Constructor ka koi return type nahi, void bhi nahi.",
+      "Encapsulation = data hiding (kaise pack hai). Abstraction = complexity chhupana (kya dikhaya jaata hai).",
+      "Java: classes ki multiple inheritance nahi (interfaces use karo). C++: diamond 'virtual' base classes se fix.",
+      "Overloading = same class, alag parameters, compile time. Overriding = parent/child, same signature, run time.",
+      "JDK ⊃ JRE ⊃ JVM. javac .class bytecode banata hai; JIT compiler run time par use tez karta hai.",
+    ],
+  },
+  "prog-python": {
+    notes: [
+      "Python interpreted, dynamically typed hai aur blocks ke liye indentation use karta hai. Sab kuch object hai.",
+      "Mutable: list, dict, set, bytearray. Immutable: int, float, str, tuple, frozenset, bytes.",
+      "Integer division: 7 // 2 = 3, 7 / 2 = 3.5, -7 // 2 = -4 (floor karta hai), 2 ** 3 = 8, 7 % 3 = 1.",
+      "Slicing s[start:stop:step] — stop shaamil nahi; s[::-1] ulta karta hai. range(1, 5) → 1, 2, 3, 4.",
+      "Default mutable argument ka jaal: def f(x, l=[]) saare calls mein wahi list share karta hai.",
+      "Exceptions — Python: try / except / else / finally, raise. Java: try / catch / finally, throw (ek object) vs throws (declare karta hai). Checked exceptions (IOException) handle ya declare karni padti hain; unchecked (RuntimeException, jaise NullPointerException, ArithmeticException) nahi.",
+    ],
+    simple: [
+      "Python lagbhag saadi English mein instructions likhne jaisa hai. Types declare nahi karte — Python khud samajh leta hai. Kuch cheezein banne ke baad edit ho sakti hain (list whiteboard jaisi — mitao aur dobara likho), kuch nahi (string ya tuple chhapa hua page — 'badalne' ke liye naya page chhapo).\n\nSlicing sequence se ek tukda kaatna hai: s[1:4] positions 1, 2, 3 leta hai (4 se PEHLE ruk jaata hai).",
+      "Python { } ki jagah indentation (spaces) se dikhata hai kaunsi lines if ya loop ki hain. Function ki default value sirf ek baar banti hai — isliye default list calls ke saath badhti rehti hai, jaise ek shared shopping bag jisme sab daalte jaate hain.\n\nList comprehension ek line ka loop hai jo list banata hai: [x*x for x in range(4)] → [0, 1, 4, 9].",
+      "Class ek form ka template hai; har object ek bhara hua form. __init__ object banne par form bharta hai, aur self matlab 'yahi wala form'. Child class parent ke methods reuse karke apne jod sakti hai.",
+      "Exception run-time ka haadsa hai (zero se divide, file gayab). try matlab 'ye koshish karo', except matlab 'galat ho to ye karo', else matlab 'theek raha to ye karo', aur finally matlab 'kuch bhi ho ye karo' — jaise har shaam dukaan band karna, din achha gaya ho ya nahi.",
+    ],
+    remember: [
+      "Mutable: list, dict, set. Immutable: int, float, str, tuple. // floor karta hai (−7//2 = −4). Slice ka stop shaamil nahi.",
+      "range(a, b) mein b shaamil nahi. Loop-else sirf tab chalta hai jab break na ho. Default args ek baar evaluate hote hain.",
+      "__init__ = constructor, self = current object, super() = parent, Python multiple inheritance allow karta hai (MRO order decide karta hai).",
+      "finally hamesha chalta hai. Java: checked exceptions (IOException) catch/declare karni padti hain; unchecked = RuntimeException family. throw = object phenko; throws = signature mein declare.",
+    ],
+  },
+};
