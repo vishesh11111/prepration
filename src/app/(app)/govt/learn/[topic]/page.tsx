@@ -269,6 +269,7 @@ export default function LearnTopicPage({ params }: { params: Promise<{ topic: st
       <Card title={t("Test yourself", "अपनी जाँच करें")} listen={false}>
         <div className="flex flex-wrap gap-2">
           <Link href={`/govt/test?topic=${topicId}`} className="inline-flex h-9 items-center rounded-md bg-accent px-3.5 text-sm font-medium text-accent-fg hover:opacity-90">✍️ {t("Practice quiz", "अभ्यास क्विज़")} ({bank})</Link>
+          <Link href={`/govt/notebook?topic=${topicId}`} className="inline-flex h-9 items-center rounded-md px-3.5 text-sm font-medium ring-1 ring-border hover:bg-panel-2">📒 {t("Notebook summary", "नोटबुक सारांश")}</Link>
           {taskId && <Button variant={learnedTask ? "secondary" : "primary"} onClick={() => g.toggle(taskId, !learnedTask)}>{learnedTask ? t("✓ Today's chapter done", "✓ आज का अध्याय पूरा") : t("Mark today's chapter done", "आज का अध्याय पूरा करें")}</Button>}
         </div>
         <p className="mt-2 text-xs text-muted">{t("Score below 60%? Re-read the lessons you found hard, watch the videos, and take the quiz again tomorrow.", "60% से कम? कठिन पाठ फिर पढ़ें, वीडियो देखें और कल दोबारा क्विज़ दें।")}</p>

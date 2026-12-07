@@ -324,3 +324,29 @@ describe("test series", () => {
     for (const x of types) expect(x.questions, x.title).toBeGreaterThanOrEqual(15);
   });
 });
+
+import { syllabusSections, topicNotebook, notebookMarkdown } from "@/lib/govt/notebook";
+
+describe("exam guide & notebook", () => {
+  it("arranges every exam topic into the exam's sections", () => {
+    for (const exam of ["ibps-so-it", "ugc-net-cs", "gate-cse"] as const) {
+      const listed = new Set(syllabusSections(exam).flatMap((s) => s.groups.flatMap((g) => g.topics.map((t) => t.topicId))));
+      for (const t of examTopics(exam)) expect(listed.has(t.topicId), `${exam}:${t.topicId}`).toBe(true);
+    }
+    expect(syllabusSections("ibps-so-it").map((s) => s.key)).toEqual(["pk", "apt", "desc"]);
+    expect(syllabusSections("ugc-net-cs").find((s) => s.key === "p2")!.groups).toHaveLength(10);
+  });
+  it("gives every topic important points, one notebook line per lesson, and a self-test", () => {
+    for (const t of TOPICS) {
+      const nb = topicNotebook(t.id);
+      if (!nb || !LESSON_STEPS[t.id]) continue;
+      expect(nb.important.length, t.id).toBeGreaterThanOrEqual(4);
+      expect(nb.lessons.length, t.id).toBe(LESSON_STEPS[t.id]!.length);
+      for (const l of nb.lessons) expect(l.remember, `${t.id} lesson ${l.n}`).toBeTruthy();
+      if (!isGenerated(t.id)) expect(nb.selfTest.length, t.id).toBe(3);
+      const md = notebookMarkdown(nb);
+      expect(md.length, t.id).toBeLessThan(50_000);
+      expect(md).toContain("Most important");
+    }
+  });
+});
