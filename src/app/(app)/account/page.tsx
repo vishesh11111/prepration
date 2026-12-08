@@ -7,9 +7,12 @@ import { useT } from "@/components/Prefs";
 import { initials, useAccount } from "@/components/AccountMenu";
 import { useGovt } from "@/components/govt/common";
 import { ExamPicker } from "@/components/govt/ExamPicker";
+import { DEFAULT_PROFILE, ProfileForm } from "@/components/govt/Profile";
+import { JobLadder } from "@/components/govt/Recommend";
+import { localToday } from "@/components/govt/common";
+import { recommend, suggestedPlan } from "@/lib/govt/recommend";
+import type { Profile } from "@/lib/govt/eligibility";
 import { EXAM } from "@/content/govt/exams";
-import { STATE } from "@/content/govt/states";
-import { DEGREES } from "@/lib/govt/eligibility";
 import { courseInfo, planExams, type GovtSettings } from "@/lib/govt/plan";
 import { api, useApi } from "@/lib/client";
 import { COURSES, COURSE, type CourseId } from "@/lib/account";
@@ -67,6 +70,43 @@ function DetailsCard() {
         <div className="px-3 pb-3"><ErrorText error={pwErr} /></div>
       </details>
     </Card>
+  );
+}
+
+/** Gender, education, category, state, date of birth — used to rank government jobs; editable here. */
+function JobProfileCard() {
+  const t = useT();
+  const g = useGovt();
+  const s = g.data?.settings ?? null;
+  const [p, setP] = useState<Profile>(DEFAULT_PROFILE);
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState<unknown>();
+  useEffect(() => { if (s?.profile) setP(s.profile); }, [s?.profile]);
+  if (!g.data) return <Card title={t("Profile for job suggestions", "Job suggestions के लिए profile")}><Loading /></Card>;
+  const saved = s?.profile ?? DEFAULT_PROFILE;
+  const changed = JSON.stringify(p) !== JSON.stringify(saved) || !s;
+  /** save the profile; a student without a govt plan gets one from the suggestion */
+  const save = async (plan?: { exam: GovtSettings["exam"]; also: GovtSettings["also"] }) => {
+    const sug = plan ?? (s ? null : suggestedPlan(recommend(p, localToday())));
+    const base: GovtSettings = s ?? { exam: sug?.exam ?? "ibps-so-it", start: localToday(), restDay: null, pace: 1, hours: 5 };
+    await g.saveSettings({ ...base, ...(sug ? { exam: sug.exam, also: sug.also } : {}), profile: p });
+  };
+  return (
+    <>
+      <Card title={t("Profile for job suggestions", "Job suggestions के लिए profile")}>
+        <p className="mb-3 text-sm text-muted">{t("Gender, education, category, state and date of birth decide which government exams you can take and which are easiest for you. Change anything and save — the job list below, your exams and your daily timetable follow.", "Gender, education, category, state और जन्म तिथि से तय होता है कि आप कौन-से सरकारी exams दे सकते हो और कौन-से आपके लिए सबसे आसान हैं। कुछ भी बदलो और save करो — नीचे की job list, आपके exams और रोज़ का timetable उसी हिसाब से बदलते हैं।")}</p>
+        <ProfileForm value={p} onChange={(x) => { setP(x); setMsg(""); }} />
+        <ErrorText error={err} />
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Button disabled={!changed} onClick={async () => { setErr(undefined); try { await save(); setMsg(t("✓ Profile saved — job list updated", "✓ Profile सेव — job list update हो गई")); } catch (e) { setErr(e); } }}>{t("Save profile", "Profile सेव करें")}</Button>
+          {msg && <span className="text-sm font-semibold text-ok">{msg}</span>}
+          {changed && s && <span className="text-[13px] text-muted">{t("Unsaved changes — the list below already shows them.", "बदलाव सेव नहीं हुए — नीचे की list में पहले से दिख रहे हैं।")}</span>}
+        </div>
+      </Card>
+      <Card title={t("Best government jobs for you — easy to hard", "आपके लिए सबसे अच्छी सरकारी jobs — आसान से कठिन")}>
+        <div className="govt-ui"><JobLadder profile={p} settings={s} onApply={async (v) => { setErr(undefined); await save(v); setMsg(""); }} /></div>
+      </Card>
+    </>
   );
 }
 
@@ -130,18 +170,11 @@ function GovtCourseCard() {
   if (!s || !draft) {
     return <p className="text-sm">{t("You have not made your government-exam plan yet.", "आपने अभी सरकारी exam का plan नहीं बनाया है।")} <Link href="/govt" className="font-semibold text-accent underline">{t("Create it now →", "अभी बनाओ →")}</Link></p>;
   }
-  const p = s.profile;
   const changed = JSON.stringify([draft.hours, draft.restDay, draft.startTime, draft.pace]) !== JSON.stringify([s.hours, s.restDay, s.startTime, s.pace]);
   const info = courseInfo(draft);
   return (
     <div className="space-y-3">
       <ExamPicker />
-      {p && (
-        <div className="rounded-lg bg-panel-2 p-3 text-[13.5px]">
-          <b>{t("Profile used for suggestions", "Suggestions के लिए profile")}:</b> {DEGREES.find((d) => d.id === p.degree)?.name} · {p.category.toUpperCase()}{p.state ? ` · ${STATE[p.state]?.name ?? p.state}` : ""}{p.gender ? ` · ${p.gender}` : ""}{p.dob ? ` · ${t("born", "जन्म")} ${prettyDate(p.dob)}` : ""}{p.pwd ? " · PwBD" : ""}
-          {" "}<Link href="/govt/eligibility" className="font-semibold text-accent underline">{t("Edit profile", "Profile बदलें")}</Link>
-        </div>
-      )}
       <div className="grid gap-3 sm:grid-cols-4">
         <Field label={t("Study hours per day", "रोज़ पढ़ाई के घंटे")}>
           <Select value={draft.hours ?? 5} onChange={(e) => { setDraft({ ...draft, hours: Number(e.target.value) as 4 | 5 | 6 }); setMsg(""); }}>
@@ -217,6 +250,7 @@ export default function AccountPage() {
     <div className="space-y-4">
       <PageHeader title={t("My account", "मेरा अकाउंट")} subtitle={t("Your name and email, password, the courses you are doing and their study plans — all in one place.", "आपका नाम और email, पासवर्ड, आपके कोर्स और उनके study plans — सब एक जगह।")} />
       <DetailsCard />
+      <JobProfileCard />
       <CoursesCard />
       {acc.prefs.courses.map((id) => (
         <Card key={id} title={`${COURSE[id].icon} ${t(COURSE[id].name, COURSE[id].hi)} — ${t("study plan", "study plan")}${id === acc.prefs.main ? ` (★ ${t("main", "मुख्य")})` : ""}`}>

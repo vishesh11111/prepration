@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import clsx from "clsx";
 import { useT } from "@/components/Prefs";
 import { useL } from "./GovtLang";
@@ -8,7 +9,8 @@ import { EXAM, type ExamId } from "@/content/govt/exams";
 import { CALENDAR, CAL_KIND, monthName, monthsOf, upcomingEvents } from "@/content/govt/calendar";
 import { CUTOFFS } from "@/content/govt/cutoffs";
 import { STATE } from "@/content/govt/states";
-import { recommend, suggestedPlan, syllabusShare, type Tier } from "@/lib/govt/recommend";
+import { bestCombos, jobLadder, recommend, suggestedPlan, syllabusShare, type Combo, type Tier } from "@/lib/govt/recommend";
+import { courseInfo, planExams, type GovtSettings } from "@/lib/govt/plan";
 import type { Profile } from "@/lib/govt/eligibility";
 import { wrongPenalty } from "@/lib/govt/marks";
 
@@ -157,6 +159,100 @@ export function PlanSummary({ examIds }: { examIds: ExamId[] }) {
         );
       })}
       <p className="text-[13px] md:col-span-2">📚 {t("Full syllabus with questions and marks per subject and topic, previous cut-offs and your category targets:", "हर subject और topic के प्रश्न और अंक, पिछले cut-offs और आपकी category के targets के साथ पूरा syllabus:")} <Link href="/govt/syllabus" className="font-semibold text-accent underline">{t("Syllabus page", "Syllabus page")}</Link></p>
+    </div>
+  );
+}
+
+const LEVEL: Record<"easy" | "medium" | "hard", { en: string; hi: string; tone: string }> = {
+  easy: { en: "Easy", hi: "आसान", tone: "bg-ok/15 text-ok" },
+  medium: { en: "Medium", hi: "मध्यम", tone: "bg-warn/20 text-fg" },
+  hard: { en: "Hard", hi: "कठिन", tone: "bg-bad/15 text-bad" },
+};
+const CHANCE: Record<"high" | "medium" | "low", { en: string; hi: string; tone: string }> = {
+  high: { en: "High", hi: "ज़्यादा", tone: "bg-ok/15 text-ok" },
+  medium: { en: "Medium", hi: "मध्यम", tone: "bg-warn/20 text-fg" },
+  low: { en: "Low", hi: "कम", tone: "bg-bad/15 text-bad" },
+};
+const COMBO: Record<Combo["key"], { en: string; hi: string; desc: string; descHi: string }> = {
+  single: { en: "One exam only", hi: "सिर्फ़ एक exam", desc: "Shortest course, full focus on your easiest permanent job.", descHi: "सबसे छोटा course, आपकी सबसे आसान permanent job पर पूरा focus." },
+  pair: { en: "Best pair", hi: "सबसे अच्छी जोड़ी", desc: "Two exams with the most shared syllabus — a second chance for little extra study.", descHi: "सबसे ज़्यादा common syllabus वाले दो exams — थोड़ी extra पढ़ाई में दूसरा मौक़ा।" },
+  best: { en: "Recommended plan", hi: "सुझाया गया plan", desc: "Best balance of chances, pay and extra study.", descHi: "मौक़े, वेतन और extra पढ़ाई का सबसे अच्छा balance." },
+  max: { en: "Maximum chances", hi: "ज़्यादा से ज़्यादा मौक़े", desc: "Every exam with a fair chance — longer course, more exams to write.", descHi: "हर exam जिसमें अच्छा मौक़ा है — लंबा course, ज़्यादा exams देने होंगे।" },
+};
+const Pill = ({ tone, children }: { tone: string; children: React.ReactNode }) => <span className={clsx("whitespace-nowrap rounded-md px-1.5 py-0.5 text-[12px] font-semibold", tone)}>{children}</span>;
+
+/**
+ * Jobs from easiest to hardest for this profile, and ready combinations (single exam or several) that can be applied
+ * to the study plan in one click — the timetable then follows that choice.
+ */
+export function JobLadder({ profile, settings, onApply }: { profile: Profile; settings: GovtSettings | null; onApply: (v: { exam: ExamId; also: ExamId[] }) => Promise<void> }) {
+  const t = useT();
+  const L = useL();
+  const today = localToday();
+  const rows = jobLadder(profile, today);
+  const combos = bestCombos(profile, today);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const base: GovtSettings = settings ?? { exam: combos[0]?.exam ?? "ibps-so-it", start: today, restDay: null, pace: 1, hours: 5 };
+  const current = settings ? planExams(settings) : [];
+  const same = (c: Combo) => current.length === 1 + c.also.length && current[0] === c.exam && c.also.every((x) => current.includes(x));
+  const len = (c: Combo) => courseInfo({ ...base, exam: c.exam, also: c.also });
+  const single = combos[0] ? len(combos[0]).total : 0;
+  return (
+    <div className="space-y-4">
+      <div>
+        <h3 className="mb-1 text-[15px] font-bold">🪜 {t("Jobs for you — easiest first", "आपके लिए jobs — सबसे आसान पहले")}</h3>
+        <p className="mb-2 text-[13px] text-muted">{t("Competition = how many people fight for a seat. New syllabus = what your degree does not already cover. Chance = how likely selection is once you finish the whole course and follow the daily timetable (estimate, not a promise).", "Competition = एक seat के लिए कितने लोग लड़ते हैं। नया syllabus = जो आपकी degree में पहले से नहीं आता। Chance = पूरा course और रोज़ का timetable पूरा करने के बाद selection कितना संभव है (अनुमान, वादा नहीं)।")}</p>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>{t("Exam", "परीक्षा")}</th><th>{t("Competition", "Competition")}</th><th>{t("New syllabus to learn", "नया syllabus सीखना")}</th><th>{t("Chance after the course", "Course के बाद chance")}</th><th>{t("Pay / month", "वेतन / महीना")}</th><th>{t("Held", "कब होता है")}</th></tr></thead>
+            <tbody>
+              {rows.map((r, i) => {
+                const f = FREQ[CALENDAR[r.examId].frequency];
+                const k = current.indexOf(r.examId);
+                return (
+                  <tr key={r.examId} className={clsx(k >= 0 && "bg-accent/5")}>
+                    <td className="font-bold">{i + 1}</td>
+                    <td><div className="font-semibold">{EXAM[r.examId].short}{k >= 0 && <span className="ml-1.5 text-[11px] font-semibold text-ok">{k === 0 ? `★ ${t("main", "मुख्य")}` : `✓ ${t("in plan", "plan में")}`}</span>}</div><div className="text-[12.5px] text-muted">{L(r.reasons[0] ?? "")}</div></td>
+                    <td><Pill tone={LEVEL[r.compete].tone}>{t(LEVEL[r.compete].en, LEVEL[r.compete].hi)}</Pill></td>
+                    <td><Pill tone={LEVEL[r.learn].tone}>{t(LEVEL[r.learn].en, LEVEL[r.learn].hi)}</Pill></td>
+                    <td><Pill tone={CHANCE[r.chance].tone}>{t(CHANCE[r.chance].en, CHANCE[r.chance].hi)}</Pill></td>
+                    <td className="whitespace-nowrap text-[13.5px]">{r.gross ? `₹${r.gross.toLocaleString("en-IN")}+` : "—"}</td>
+                    <td className="whitespace-nowrap text-[13.5px]">{t(f[0], f[1])}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3 className="mb-1 text-[15px] font-bold">🧩 {t("Best combinations — single or together", "सबसे अच्छे combinations — अकेला या साथ में")}</h3>
+        <p className="mb-2 text-[13px] text-muted">{t("Choose one — the daily timetable, chapters, tests and job plan are rebuilt for it. Exams with a shared syllabus are learnt once.", "कोई एक चुनो — रोज़ का timetable, chapters, tests और job plan उसी के लिए दोबारा बनते हैं। Common syllabus वाले exams एक बार में सीखे जाते हैं।")}</p>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {combos.map((c) => {
+            const info = len(c);
+            const on = same(c);
+            return (
+              <div key={c.key} className={clsx("flex flex-col rounded-xl border-2 p-3", on ? "border-ok bg-ok/5" : c.key === "best" ? "border-accent" : "border-border")}>
+                <div className="font-bold">{t(COMBO[c.key].en, COMBO[c.key].hi)}{c.key === "best" && <span className="ml-1 text-[12px] font-semibold text-accent">★ {t("suggested", "सुझाया")}</span>}</div>
+                <div className="mt-1 flex flex-wrap gap-1">{[c.exam, ...c.also].map((x, i) => <span key={x} className={clsx("rounded-full px-2 py-0.5 text-[12.5px] font-medium", i === 0 ? "bg-accent text-accent-fg" : "bg-panel-2 ring-1 ring-border")}>{i === 0 && "★ "}{EXAM[x].short}</span>)}</div>
+                <p className="mt-1.5 text-[13px] text-muted">{t(COMBO[c.key].desc, COMBO[c.key].descHi)}</p>
+                <ul className="mt-1.5 space-y-0.5 text-[13px]">
+                  <li>📅 {t(`Course: ${info.total} study days`, `Course: ${info.total} दिन`)}{info.total > single && <span className="text-muted"> ({t(`+${info.total - single} days`, `+${info.total - single} दिन`)})</span>}</li>
+                  {c.also.length > 0 && <li>🔗 {t(`${c.shared}% of the other exams' marks share your main exam's syllabus`, `बाक़ी exams के ${c.shared}% marks का syllabus main exam जैसा`)}</li>}
+                  <li>🎯 {t(`${1 + c.also.length} chance(s) a year to get selected`, `selection के ${1 + c.also.length} मौक़े हर साल`)}</li>
+                </ul>
+                <div className="mt-auto pt-2">
+                  {on ? <span className="text-[13.5px] font-semibold text-ok">✓ {t("Your current plan", "आपका अभी का plan")}</span>
+                    : <button disabled={!!busy} onClick={async () => { setBusy(c.key); try { await onApply({ exam: c.exam, also: c.also }); setDone(c.key); } finally { setBusy(null); } }} className="inline-flex h-9 items-center rounded-lg bg-accent px-3 text-[13.5px] font-semibold text-accent-fg disabled:opacity-50">{busy === c.key ? t("Saving…", "सेव हो रहा है…") : t("Use this", "यही लगाओ")}</button>}
+                  {done === c.key && !on && <span className="ml-2 text-[13px] text-ok">✓</span>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

@@ -103,3 +103,58 @@ export function suggestedPlan(recs: Recommendation[]): { exam: ExamId; also: Exa
 
 export const ALL_EXAM_IDS = EXAMS.map((e) => e.id);
 export const examShort = (id: ExamId) => EXAM[id].short;
+
+export type Level = "easy" | "medium" | "hard";
+export type LadderRow = Recommendation & {
+  /** how hard the competition is */
+  compete: Level;
+  /** how much NEW study the syllabus needs for this student's degree */
+  learn: Level;
+  /** chance of selection once the full syllabus and the daily timetable are done */
+  chance: "high" | "medium" | "low";
+  /** 0–100, higher = easier overall (used to sort easy → hard) */
+  easiness: number;
+};
+
+/**
+ * Every eligible exam from easiest to hardest for this student: competition, new syllabus to learn (what the degree
+ * does not already cover) and the resulting chance of selection after finishing the course.
+ */
+export function jobLadder(p: Profile, today: string, minPay = 35000): LadderRow[] {
+  const cs = isCsDegree(p.degree);
+  return recommend(p, today, minPay).map((r): LadderRow => {
+    const e = EASE[r.examId];
+    const share = csShare(r.examId);
+    // share of marks the student must learn from scratch (aptitude/GS is new for everyone, but school-level)
+    // aptitude / GS is school-level, so it counts as 60% "new"; technical subjects outside the degree count fully
+    const newShare = Math.round(cs ? (100 - share) * 0.6 : share + (100 - share) * 0.6);
+    const compete: Level = e >= 7 ? "easy" : e >= 5 ? "medium" : "hard";
+    const learn: Level = newShare <= 40 ? "easy" : newShare <= 65 ? "medium" : "hard";
+    const easiness = Math.round(e * 6 + (100 - newShare) * 0.4 - (r.status === "check" ? 15 : 0) - (r.gross === 0 ? 20 : 0));
+    const chance: LadderRow["chance"] = easiness >= 50 ? "high" : easiness >= 35 ? "medium" : "low";
+    return { ...r, compete, learn, chance, easiness };
+  }).sort((a, b) => b.easiness - a.easiness);
+}
+
+export type Combo = { key: "single" | "pair" | "best" | "max"; exam: ExamId; also: ExamId[]; shared: number };
+
+/**
+ * Ready-made choices: one exam only, the best pair (most shared syllabus), the suggested plan and the
+ * maximum-chances plan. `shared` = share of the extra exams' marks already covered by the main exam's syllabus.
+ */
+export function bestCombos(p: Profile, today: string): Combo[] {
+  const ladder = jobLadder(p, today).filter((r) => r.status === "eligible");
+  const jobs = ladder.filter((r) => PERMANENT.has(r.examId) && r.gross >= 35000);
+  const main = jobs[0]?.examId ?? ladder[0]?.examId;
+  if (!main) return [];
+  const sharedOf = (also: ExamId[]) => (also.length ? Math.round(also.reduce((s, x) => s + syllabusShare(main, x), 0) / also.length) : 100);
+  const others = ladder.filter((r) => r.examId !== main);
+  const partner = [...others].sort((a, b) => syllabusShare(main, b.examId) + b.easiness - (syllabusShare(main, a.examId) + a.easiness))[0];
+  const out: Combo[] = [{ key: "single", exam: main, also: [], shared: 100 }];
+  if (partner) out.push({ key: "pair", exam: main, also: [partner.examId], shared: sharedOf([partner.examId]) });
+  const sug = suggestedPlan(recommend(p, today));
+  if (sug && sug.also.length > 1) out.push({ key: "best", exam: sug.exam, also: sug.also, shared: sharedOf(sug.also) });
+  const max = others.filter((r) => (PERMANENT.has(r.examId) || r.examId === "ugc-net-cs") && (r.chance !== "low" || syllabusShare(main, r.examId) >= 60)).map((r) => r.examId);
+  if (max.length > (sug?.also.length ?? 0)) out.push({ key: "max", exam: main, also: max, shared: sharedOf(max) });
+  return out;
+}

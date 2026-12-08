@@ -102,3 +102,20 @@ describe("new exams and calendar", () => {
     for (const s of STATES) { expect(s.lang.length).toBeGreaterThan(0); expect(s.psc.length).toBeGreaterThan(0); }
   });
 });
+
+import { bestCombos, jobLadder } from "@/lib/govt/recommend";
+describe("easy-to-hard job list and combinations", () => {
+  it("sorts eligible exams from easiest to hardest", () => {
+    const l = jobLadder(me, today);
+    for (let i = 1; i < l.length; i++) expect(l[i - 1]!.easiness).toBeGreaterThanOrEqual(l[i]!.easiness);
+    expect(l.find((r) => r.examId === "ibps-so-it")!.learn).not.toBe("hard");
+    expect(jobLadder(ba, today).find((r) => r.examId === "ibps-clerk")!.learn).not.toBe("hard");
+  });
+  it("offers a single exam, a pair and bigger plans that all start from a permanent job", () => {
+    const c = bestCombos(me, today);
+    expect(c[0]).toMatchObject({ key: "single", exam: "ibps-so-it", also: [] });
+    expect(c.find((x) => x.key === "pair")!.also).toHaveLength(1);
+    for (const x of c) expect(x.also).not.toContain(x.exam);
+    expect(bestCombos(ba, today)[0]!.exam).not.toBe("ugc-net-cs");
+  });
+});
