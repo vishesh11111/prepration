@@ -94,7 +94,7 @@ describe("daily plan", () => {
   });
   it("covers every core topic in the first round", () => {
     const { studyDays, topics } = roundInfo(s);
-    const learned = new Set(planRange(s, s.start, addDays(s.start, studyDays - 1)).map((d) => d.topicId).filter(Boolean));
+    const learned = new Set(planRange(s, s.start, addDays(s.start, studyDays - 1)).flatMap((d) => d.topicIds));
     expect(learned.size).toBe(topics);
   });
   it("builds every test with questions and finds tasks by id", () => {
@@ -153,11 +153,10 @@ describe("teacher layer", () => {
   it("has a step-by-step lesson for every topic of every exam", () => {
     for (const e of EXAMS) for (const t of examTopics(e.id)) expect(LESSON_STEPS[t.topicId]?.length ?? 0, t.topicId).toBeGreaterThanOrEqual(3);
   });
-  it("fast track teaches 2 topics a day and finishes the round in about half the time", () => {
+  it("fast track skips the lesson videos: a shorter course that still teaches every chapter", () => {
     const s1: GovtSettings = { exam: "ibps-so-it", start: "2026-12-01", restDay: null };
     const s2: GovtSettings = { ...s1, pace: 2 };
-    expect(planDay(s2, "2026-12-01")!.topicIds).toHaveLength(2);
-    expect(roundInfo(s2).studyDays).toBeLessThan(roundInfo(s1).studyDays * 0.6);
+    expect(roundInfo(s2).studyDays).toBeLessThan(roundInfo(s1).studyDays);
     const learned = new Set(planRange(s2, s2.start, addDays(s2.start, roundInfo(s2).studyDays - 1)).flatMap((d) => d.topicIds));
     expect(learned.size).toBe(roundInfo(s2).topics);
   });
@@ -249,11 +248,11 @@ describe("fixed-length course + daily timetable", () => {
     expect(planDay(base, dateOfStudyDay(base, c.total + 1))).toBeNull();
     expect(courseDays(base)).toHaveLength(c.total);
     expect(courseDayFor(base, addDays(c.ends, 3))).toBe(c.total + 1);
-    // fast track (2 chapters a day) gives a shorter course
+    // fast track (lesson videos skipped) gives a shorter course
     expect(courseInfo({ ...base, pace: 2 }).total).toBeLessThan(c.total);
-    // every chapter is learned once and revised once
-    const learned = courseDays(base).filter((d) => d.phase === "learn" && !d.weekly).length;
-    expect(learned).toBe(c.topics);
+    // every chapter is learned (in day-sized parts) and revised once
+    const learnedTopics = new Set(courseDays(base).filter((d) => d.phase === "learn" && !d.weekly).flatMap((d) => planDay(base, d.date)!.topicIds));
+    expect(learnedTopics.size).toBe(c.topics);
   });
   it("splits every day exactly in half: Prelims session + Mains session, both starting with revision", () => {
     for (const exam of ["ibps-so-it", "ugc-net-cs", "gate-cse"] as const)
@@ -275,12 +274,14 @@ describe("fixed-length course + daily timetable", () => {
     expect(secs).toHaveLength(4);
     expect(Math.max(...secs) - Math.min(...secs)).toBeLessThanOrEqual(3);
     const pk = tt.mains.blocks.find((b) => b.key.startsWith("pk-"))!;
-    expect(pk.points.filter((p) => p.text.startsWith("Lesson ")).length).toBe(LESSON_STEPS[tt.day.topicIds[0]!]!.length);
+    const learnTask = tt.day.tasks.find((x) => x.kind === "learn")!;
+    expect(pk.points.filter((p) => p.text.startsWith("Lesson ")).length).toBe(learnTask.lessons!.length);
     expect(tt.mains.start > tt.prelims.end).toBe(true);
   });
   it("mock days use a full 100-question Prelims mock and the Mains PK mock", () => {
-    const c = courseInfo(base);
-    const tt = buildTimetable({ ...base, hours: 4 }, dateOfStudyDay(base, c.total))!;
+    const s4 = { ...base, hours: 4 as const };
+    const c = courseInfo(s4);
+    const tt = buildTimetable(s4, dateOfStudyDay(s4, c.total))!;
     const pre = tt.prelims.blocks.find((b) => b.key === "mock")!;
     expect(pre.title).toMatch(/100 Q/);
     const id = decodeURIComponent(pre.points[0]!.href!.split("id=")[1]!);

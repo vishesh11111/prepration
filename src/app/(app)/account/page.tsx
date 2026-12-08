@@ -183,8 +183,8 @@ function GovtCourseCard() {
         </Field>
         <Field label={t("Pace", "गति")}>
           <Select value={draft.pace ?? 1} onChange={(e) => { setDraft({ ...draft, pace: Number(e.target.value) as 1 | 2 }); setMsg(""); }}>
-            <option value={1}>{t("Normal — 1 topic a day", "सामान्य — रोज़ 1 topic")}</option>
-            <option value={2}>{t("Fast track — 2 topics a day", "फ़ास्ट ट्रैक — रोज़ 2 topics")}</option>
+            <option value={1}>{t("Normal — lessons with their videos", "सामान्य — lessons उनके videos के साथ")}</option>
+            <option value={2}>{t("Fast track — skip lesson videos", "फ़ास्ट ट्रैक — lesson videos छोड़कर")}</option>
           </Select>
         </Field>
         <Field label={t("Day starts at", "दिन शुरू")}>

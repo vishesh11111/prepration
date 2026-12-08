@@ -13,7 +13,8 @@ import { LESSON_LINKS } from "@/content/govt/links/lessons";
 import { LESSON_STEPS } from "@/content/govt/lessons";
 import { SUBJECT, TOPIC, type SubjectId } from "@/content/govt/topics";
 import { addDays } from "@/lib/schedule/dates";
-import { SESSION_SUBJECTS, sessionQueue, topicOrder as topicOrderFor, aptStageName, courseInfo, dailyPaper, hasPatternPaper, dateOfStudyDay, mockTask, paper1Paper, planDay, prelimsPaper, revisionChapters, studyDayNumber, type CourseInfo, type CoursePhase, type GovtDay, type GovtSettings, type GovtTask, planExams, planTopics } from "./plan";
+import { fmtMin, lessonEffort, videoMinutes } from "./effort";
+import { REV, QUIZ, TESTS, MIN_PRACTICE, learnDays, sessionChunks, withVideos, SESSION_SUBJECTS, aptStageName, courseInfo, dailyPaper, hasPatternPaper, dateOfStudyDay, mockTask, paper1Paper, planDay, prelimsPaper, revisionChapters, studyDayNumber, type CourseInfo, type CoursePhase, type GovtDay, type GovtSettings, type GovtTask, planExams, planTopics } from "./plan";
 
 export type Track = "prelims" | "mains";
 export type TTPoint = { text: string; sub?: string[]; href?: string };
@@ -51,9 +52,6 @@ export function trackLabels(exam: ExamId): Record<Track, { label: string; covers
   return { prelims: { label: "Aptitude", covers: "Aptitude sections" }, mains: { label: "Core", covers: "Core syllabus" } };
 }
 
-const REV: Record<4 | 5 | 6, number> = { 4: 15, 5: 20, 6: 25 };
-const QUIZ: Record<4 | 5 | 6, number> = { 4: 15, 5: 20, 6: 25 };
-const TESTS: Record<4 | 5 | 6, number> = { 4: 20, 5: 25, 6: 30 };
 
 const clock = (start: string, add: number) => {
   const [h, m] = start.split(":").map(Number) as [number, number];
@@ -72,26 +70,79 @@ type Draft = Omit<TTBlock, "n" | "start" | "end">;
 /** All lessons of a subject group in order — the Prelims session walks through them one per day, then repeats as practice rounds. */
 const lessonQueue = (topicIds: string[]) => topicIds.flatMap((t) => (LESSON_STEPS[t] ?? []).map((_, i) => ({ topicId: t, li: i })));
 
-function sectionBlock(kind: "quant" | "reason" | "eng" | "p1", topicIds: string[], n: number, minutes: number, phase: CoursePhase, extra: GovtTask[] = []): Draft | null {
-  const q = lessonQueue(topicIds);
+/** Optional-video advice for a lesson: short videos are part of the lesson time, full lectures are optional. */
+function videoNote(topicId: string, li: number, wv: boolean): string[] {
+  const v = LESSON_LINKS[topicId]?.[li]?.hi ?? LESSON_LINKS[topicId]?.[li]?.en;
+  if (!v) return [];
+  const e = lessonEffort(topicId, li, wv);
+  if (e.video) return [`Watch the lesson video: ${v.channel} (${v.length}) at 1.25× ≈ ${e.video} min — included in this time`];
+  if (e.longVideo) return [`Optional: ${v.channel} full lecture (${v.length}) — not in today's time; watch only the part on this step at 1.5×, or on your rest day`];
+  return [`Fast track: video skipped — ${v.channel} (${v.length}) only if a step is unclear`];
+}
+
+/**
+ * What to do in part k of a lesson that is split over several days. The lesson runs in this order:
+ * read & understand → its video (at 1.25×) → solve the example on paper → notebook line. Each part takes the next slice.
+ */
+function partPlan(topicId: string, li: number, wv: boolean, part: number, parts: number): string[] {
+  const e = lessonEffort(topicId, li, wv);
+  const v = LESSON_LINKS[topicId]?.[li]?.hi ?? LESSON_LINKS[topicId]?.[li]?.en;
+  const acts: { kind: "read" | "video" | "solve" | "notes"; m: number }[] = [
+    { kind: "read", m: e.understand }, ...(e.video ? [{ kind: "video" as const, m: e.video }] : []), { kind: "solve", m: e.solve }, { kind: "notes", m: e.notes },
+  ];
+  const total = acts.reduce((x, y) => x + y.m, 0);
+  const slice = total / parts;
+  const from = (part - 1) * slice, to = part * slice;
+  const out: string[] = [];
+  let t = 0;
+  for (const a of acts) {
+    const s0 = Math.max(from, t), s1 = Math.min(to, t + a.m);
+    if (s1 - s0 >= 1) {
+      if (a.kind === "read") out.push(s0 <= t ? "Read 'In simple words' and the full explanation (twice)" : "Finish reading the explanation and the example");
+      if (a.kind === "video" && v) {
+        const vm0 = Math.floor((s0 - t) * 1.25), vm1 = Math.min(Math.round(videoMinutes(v.length)), Math.ceil((s1 - t) * 1.25));
+        out.push(`Watch the video ${v.channel} (${v.length}) from ${vm0} to ${vm1} min at 1.25×`);
+      }
+      if (a.kind === "solve") out.push("Solve the solved example on paper before looking at the steps");
+      if (a.kind === "notes") out.push("Write the lesson's notebook line");
+    }
+    t += a.m;
+  }
+  return out;
+}
+
+function sectionBlock(kind: "quant" | "reason" | "eng" | "p1", s: GovtSettings, n: number, minutes: number, phase: CoursePhase, extra: GovtTask[] = []): Draft | null {
+  const subj: SubjectId = kind === "quant" ? "quant" : kind === "reason" ? "reasoning" : kind === "eng" ? "english" : "paper1";
+  const q = sessionChunks(s, subj);
   if (!q.length) return null;
   const it = q[(n - 1) % q.length]!;
   const round = Math.floor((n - 1) / q.length) + 1;
   const step = LESSON_STEPS[it.topicId]![it.li]!;
   const e = EASY[it.topicId]?.[it.li];
   const learning = phase === "learn" && round === 1;
-  const drill = Math.max(8, Math.round((minutes * (learning ? 0.45 : 0.65)) / 0.8)); // Prelims speed: 25 Q in 20 min = 0.8 min/Q
+  const wv = withVideos(s);
+  // learning: the lesson part takes its real time, the rest of the block is timed practice; later rounds are mostly practice
+  const lessonMin = learning ? Math.min(it.minutes, Math.max(0, minutes - MIN_PRACTICE)) : Math.min(10, Math.round(minutes * 0.35));
+  const practiceMin = Math.max(MIN_PRACTICE, minutes - lessonMin);
+  const drill = Math.max(6, Math.round(practiceMin / 0.8)); // exam speed: about 48 seconds a question
   const label = kind === "quant" ? "Quantitative Aptitude" : kind === "reason" ? "Reasoning" : kind === "p1" ? "Paper 1" : "English";
+  const pt = it.parts > 1 ? ` (part ${it.part} of ${it.parts})` : "";
   const pts: TTPoint[] = [];
-  if (kind === "eng") pts.push({ text: "Read one newspaper editorial (The Hindu / Indian Express) — 8 min", sub: ["Write its main idea in one line", "5 new words → meaning + your own sentence"] });
+  if (kind === "eng" && it.part === 1) pts.push({ text: "Read one newspaper editorial (The Hindu / Indian Express) — 8 min", sub: ["Write its main idea in one line", "5 new words → meaning + your own sentence"] });
   pts.push({
-    text: `${learning ? "Learn the method" : "Revise the method"}: ${step}`,
+    text: `${learning ? "Learn the method" : "Revise the method"}: ${step}${pt} — ${fmtMin(lessonMin)}`,
     href: learnHref(it.topicId, it.li),
-    sub: [e ? `Remember: ${cut(e.remember, 130)}` : "Read the lesson", ...(e?.solved ? [`Solve on paper first: ${cut(e.solved.problem, 110)}`] : [])],
+    sub: [
+      ...(learning && it.parts > 1
+        ? [...partPlan(it.topicId, it.li, wv, it.part, it.parts), it.part < it.parts ? "The rest of this lesson continues on the next learning day" : "Lesson finished ✓"]
+        : learning ? ["Read 'In simple words' and the full explanation (twice)", ...videoNote(it.topicId, it.li, wv), ...(e?.solved ? [`Solve on paper first: ${cut(e.solved.problem, 110)}`] : []), "Write the lesson's notebook line"]
+        : [e ? `Remember: ${cut(e.remember, 130)}` : "Read the lesson"]),
+      ...(learning && it.parts > 1 && it.part === 1 ? videoNote(it.topicId, it.li, wv).filter((x) => x.startsWith("Optional")) : []),
+    ],
   });
   pts.push(kind === "p1"
-    ? { text: `Practice — about ${Math.max(8, Math.round(drill * 0.66))} questions on ${name(it.topicId)}`, href: topicTest(it.topicId), sub: ["Paper 1 pace: 50 questions in about 60 minutes", "No negative marking in NET — answer every question"] }
-    : { text: `Timed practice — about ${drill} questions in ${Math.round(drill * 0.8)} min`, href: topicTest(it.topicId), sub: ["Exam speed = about 48 seconds a question — skip and come back", "Target 70%+ correct"] });
+    ? { text: `Practice — about ${Math.max(6, Math.round(drill * 0.66))} questions on ${name(it.topicId)} (${practiceMin} min)`, href: topicTest(it.topicId), sub: ["Paper 1 pace: 50 questions in about 60 minutes", "No negative marking in NET — answer every question"] }
+    : { text: `Timed practice — about ${drill} questions in ${practiceMin} min`, href: topicTest(it.topicId), sub: ["Exam speed = about 48 seconds a question — skip and come back", "Target 70%+ correct"] });
   for (const t of extra) pts.push({ text: `${t.title} — ${qCount(t)} Q, ${t.test?.minutes} min`, href: testHref(t), sub: ["Timed, with negative marking"] });
   pts.push({ text: "Mistake notebook: question type → correct method → the trick you missed" });
   const icon = kind === "quant" ? "🧮" : kind === "reason" ? "🧩" : kind === "p1" ? "🎓" : "📰";
@@ -159,7 +210,7 @@ export function buildTimetable(s: GovtSettings, date: string, opts: { weak?: str
       P.push({ key: "analysis", icon: "🔍", title: "Analyse the mock section by section", minutes: 0, points: [{ text: "For each section: score, time used, questions left", sub: ["Weakest section gets extra practice tomorrow"] }, { text: "Write every wrong answer's correct method in the mistake notebook" }] });
     } else {
       const k = [quant, reason, eng].filter((x) => x.length).length || 1;
-      for (const [kind, ids] of [["quant", quant], ["reason", reason], ["eng", eng]] as const) { const b = sectionBlock(kind, ids, n, Math.floor((half - r) / k), "mock"); if (b) P.push(b); }
+      for (const [kind, ids] of [["quant", quant], ["reason", reason], ["eng", eng]] as const) { if (!ids.length) continue; const b = sectionBlock(kind, s, n, Math.floor((half - r) / k), "mock"); if (b) P.push(b); }
       if (P.length === 1) P.push({ key: "analysis", icon: "🔍", title: "Revise your weakest topics", minutes: 0, points: [{ text: "Re-take the quizzes you scored lowest on" }] });
     }
   } else if (day.phase === "learn" && day.weekly) {
@@ -179,7 +230,8 @@ export function buildTimetable(s: GovtSettings, date: string, opts: { weak?: str
     const k = [quant, reason, eng, p1].filter((x) => x.length).length + 1; // + core-subject speed MCQs
     const m = Math.floor((half - r) / k);
     for (const [kind, ids] of [["eng", eng], ["reason", reason], ["quant", quant], ["p1", p1]] as const) {
-      const b = sectionBlock(kind, ids, day.phase === "learn" ? n - Math.floor(n / 7) : n, m, day.phase, aptSectional.filter((t) => (kind === "quant" && t.subject === "quant") || (kind === "reason" && t.subject === "reasoning")));
+      if (!ids.length) continue;
+      const b = sectionBlock(kind, s, day.phase === "learn" ? n - Math.floor(n / 7) : n, m, day.phase, aptSectional.filter((t) => (kind === "quant" && t.subject === "quant") || (kind === "reason" && t.subject === "reasoning")));
       if (b) P.push(b);
     }
     const pkTopics = day.phase === "revise" ? revisionChapters(s, day.phaseDay) : [prev?.topicIds[0], learnedBefore[(n * 3) % Math.max(1, learnedBefore.length)]].filter((x, i, a): x is string => !!x && a.indexOf(x) === i);
@@ -235,27 +287,44 @@ export function buildTimetable(s: GovtSettings, date: string, opts: { weak?: str
     });
     const tests = coreSectional.length ? TESTS[hours] : 0;
     const learn = find("learn");
-    const mins = Math.floor((half - r - quiz - tests) / Math.max(1, learn.length));
-    for (const lt of learn) {
+    const wv = withVideos(s);
+    const total = half - r - quiz - tests;
+    const usedAll = learn.reduce((a, lt) => a + (lt.lessons ?? []).reduce((x, i) => x + lessonEffort(lt.topicIds[0]!, i, wv).total, 0), 0);
+    learn.forEach((lt, li) => {
       const tid = lt.topicIds[0]!;
       const steps = LESSON_STEPS[tid] ?? [];
-      const per = Math.max(8, Math.floor((mins - 5) / Math.max(1, steps.length)));
+      const lessons = lt.lessons ?? steps.map((_, i) => i);
+      const used = lessons.reduce((a, i) => a + lessonEffort(tid, i, wv).total, 0);
+      const isLast = li === learn.length - 1;
+      const spare = isLast ? total - usedAll : 0;
+      const avail = used + Math.max(0, spare);
+      const pt = (lt.parts ?? 1) > 1 ? ` (part ${lt.part} of ${lt.parts})` : "";
       M.push({
-        key: `pk-${tid}`, icon: "📘", title: `New chapter — ${SUBJECT[TOPIC[tid]!.subject].name}: ${name(tid)}`, minutes: mins,
+        key: `pk-${tid}`, icon: "📘", title: `${(lt.part ?? 1) > 1 ? "Continue chapter" : "New chapter"} — ${SUBJECT[TOPIC[tid]!.subject].name}: ${name(tid)}${pt}`, minutes: Math.max(5, avail),
         points: [
-          { text: "Open the chapter: why it matters + where it is used (5 min)", href: learnHref(tid, undefined, lt.id) },
-          ...steps.map((st, i) => {
+          ...((lt.part ?? 1) === 1 ? [{ text: "Open the chapter: why it matters + where it is used (2 min)", href: learnHref(tid, undefined, lt.id) }] : [{ text: `Continue the chapter from lesson ${lessons[0]! + 1} — first recall yesterday's lessons in 2 lines`, href: learnHref(tid, lessons[0], lt.id) }]),
+          ...lessons.map((i) => {
             const e = EASY[tid]?.[i];
-            const v = LESSON_LINKS[tid]?.[i]?.hi ?? LESSON_LINKS[tid]?.[i]?.en;
+            const ef = lessonEffort(tid, i, wv);
             return {
-              text: `Lesson ${i + 1}: ${st} (~${per} min)`, href: learnHref(tid, i, lt.id),
-              sub: ["Read 'In simple words', then the full explanation", e?.solved ? `Solve on paper before looking: ${cut(e.solved.problem, 100)}` : "Work through the example on paper", e ? `Write in notebook: ${cut(e.remember, 110)}` : "Write the key point in your notebook", ...(v ? [`Doubt? Video: ${v.channel} (${v.length})`] : [])],
+              text: `Lesson ${i + 1}: ${steps[i]} — ${fmtMin(ef.total)}`, href: learnHref(tid, i, lt.id),
+              sub: [
+                `Read 'In simple words' and the full explanation twice (${ef.understand} min)`,
+                e?.solved ? `Solve on paper before looking (${ef.solve} min): ${cut(e.solved.problem, 100)}` : `Work through the example on paper (${ef.solve} min)`,
+                ...videoNote(tid, i, wv),
+                e ? `Write in notebook (${ef.notes} min): ${cut(e.remember, 110)}` : `Write the key point in your notebook (${ef.notes} min)`,
+              ],
             };
           }),
+          ...(spare >= 5 ? [{ text: `Spare ${spare} min: re-read the lesson you found hardest, or watch part of an optional lecture` }] : []),
+          ...((lt.parts ?? 1) > 1 && lt.part !== lt.parts ? [{ text: `The rest of this chapter (part ${(lt.part ?? 1) + 1} of ${lt.parts}) is on the next learning day — the chapter quiz comes after the last part` }] : []),
         ],
       });
-    }
-    M.push({ key: "quiz", icon: "✍️", title: "Chapter quiz", minutes: quiz, points: [...find("practice").map((p) => ({ text: `${p.title} — ${qCount(p)} questions, ${p.test?.minutes} min`, href: testHref(p) })), { text: "Every wrong answer: re-read that lesson and write the reason in the notebook" }] });
+    });
+    const practice = find("practice");
+    M.push(practice.length
+      ? { key: "quiz", icon: "✍️", title: "Chapter quiz", minutes: quiz, points: [...practice.map((p) => ({ text: `${p.title} — ${qCount(p)} questions, ${p.test?.minutes} min`, href: testHref(p) })), { text: "Every wrong answer: re-read that lesson and write the reason in the notebook" }] }
+      : { key: "quiz", icon: "✍️", title: "Recall check", minutes: quiz, points: [{ text: "Close the book: write today's lessons from memory — main idea, formula/rule, one example" }, { text: "Open the lessons and correct what you missed in a different colour" }] });
     if (tests) M.push({ key: "tests", icon: "📝", title: "Subject tests (every 3rd day)", minutes: tests, points: [...coreSectional.map((t) => ({ text: `${t.title} — ${qCount(t)} Q, ${t.test?.minutes} min`, href: testHref(t) })), ...(coreSectional.reduce((a, t) => a + (t.test?.minutes ?? 0), 0) > tests ? [{ text: "Not enough time for all of them? Finish the rest in tomorrow's revision block" }] : [])] });
   }
   const mainsDrafts = fit(M, half);
@@ -375,20 +444,25 @@ export type Coverage = { topicId: string; subject: SubjectId; where: "chapter" |
  * (English, Reasoning, Quant, UGC NET Paper 1). Days are course days; all fall inside the learning phase.
  */
 export function syllabusCoverage(s: GovtSettings): Coverage[] {
-  const order = topicOrderFor(s);
-  const pace = s.pace ?? 1;
   const out: Coverage[] = [];
-  const seen = new Set<string>();
-  order.forEach((t, i) => {
-    const d = learningDay(Math.floor(i / pace) + 1);
-    out.push({ topicId: t.topicId, subject: t.subject, where: "chapter", from: d, to: d, lessons: LESSON_STEPS[t.topicId]?.length ?? 0 });
-    seen.add(t.topicId);
+  const seen = new Map<string, Coverage>();
+  learnDays(s).forEach((day, i) => {
+    const d = learningDay(i + 1);
+    for (const u of day.units) {
+      const c = seen.get(u.topic.topicId);
+      if (c) { c.to = d; continue; }
+      const x: Coverage = { topicId: u.topic.topicId, subject: u.topic.subject, where: "chapter", from: d, to: d, lessons: LESSON_STEPS[u.topic.topicId]?.length ?? 0 };
+      seen.set(x.topicId, x); out.push(x);
+    }
   });
   for (const sub of SESSION_SUBJECTS) {
-    const q = sessionQueue(s, sub);
-    const firstLast = new Map<string, [number, number]>();
-    q.forEach((it, k) => { const d = learningDay(k + 1); const fl = firstLast.get(it.topicId); firstLast.set(it.topicId, fl ? [fl[0], d] : [d, d]); });
-    for (const [topicId, [from, to]] of firstLast) if (!seen.has(topicId)) { out.push({ topicId, subject: sub, where: "session", from, to, lessons: LESSON_STEPS[topicId]?.length ?? 0 }); seen.add(topicId); }
+    sessionChunks(s, sub).forEach((it, k) => {
+      const d = learningDay(k + 1);
+      const c = seen.get(it.topicId);
+      if (c) { if (c.where === "session") c.to = d; return; }
+      const x: Coverage = { topicId: it.topicId, subject: sub, where: "session", from: d, to: d, lessons: LESSON_STEPS[it.topicId]?.length ?? 0 };
+      seen.set(x.topicId, x); out.push(x);
+    });
   }
   return out;
 }

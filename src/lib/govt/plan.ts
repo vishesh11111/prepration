@@ -15,6 +15,7 @@ import { QUESTIONS_BY_TOPIC, type GovtQuestion } from "@/content/govt/questions"
 import type { QKind } from "@/content/govt/packs/types";
 import { SUBJECT, TOPIC, type SubjectId } from "@/content/govt/topics";
 import { LESSON_STEPS } from "@/content/govt/lessons";
+import { lessonEffort, topicEffort } from "./effort";
 import { generate, isGenerated, rng, shuffle } from "./aptitude";
 import { addDays, diffDays, parseDate } from "@/lib/schedule/dates";
 import type { Profile } from "./eligibility";
@@ -30,7 +31,7 @@ export type GovtSettings = {
   examDate?: string;
   /** weekday with no tasks (0 = Sunday … 6 = Saturday) or null for none */
   restDay: number | null;
-  /** new topics per learning day: 1 (normal) or 2 (fast track when the exam is close) */
+  /** 1 = normal (each lesson with its own video), 2 = fast track (lesson videos skipped) */
   pace?: 1 | 2;
   /** student profile (degree, date of birth, %, category) used for eligibility and advice */
   profile?: Profile;
@@ -48,6 +49,8 @@ export type TestSpec = { topics: { topicId: string; n: number }[]; minutes: numb
 export type GovtTask = {
   id: string; date: string; kind: TaskKind; title: string; hi: string;
   subject?: SubjectId; topicIds: string[]; minutes: number; test?: TestSpec;
+  /** learn tasks: the lessons (0-based) of the chapter taught today, and which part of the chapter this is */
+  lessons?: number[]; part?: number; parts?: number;
 };
 export type CoursePhase = "learn" | "revise" | "mock";
 export type GovtDay = { date: string; n: number; round: number; topicId: string | null; topicIds: string[]; weekly: boolean; sectional: boolean; tasks: GovtTask[]; phase: CoursePhase; phaseDay: number };
@@ -63,7 +66,16 @@ export const planTopics = (x: ExamSel): WeightedTopic[] => examTopicsFor(planExa
 const planHasAptitude = (x: ExamSel) => planExams(x).some(hasAptitude);
 
 /** Core (non-aptitude) topics in study order: highest weight first, never the same subject twice in a row. */
+const orderCache = new Map<string, WeightedTopic[]>();
 export function topicOrder(x: ExamSel): WeightedTopic[] {
+  const key = planExams(x).join("+");
+  const hit = orderCache.get(key);
+  if (hit) return hit;
+  const res = topicOrderUncached(x);
+  orderCache.set(key, res);
+  return res;
+}
+function topicOrderUncached(x: ExamSel): WeightedTopic[] {
   const all = planTopics(x);
   let pool = all.filter((t) => !APT_SUBJECTS.includes(t.subject));
   // aptitude-led exams (Bank PO, LIC AAO) have few core chapters — then Quant, Reasoning and English become chapters too
@@ -102,12 +114,108 @@ export function dateOfStudyDay(s: GovtSettings, n: number): string {
   return d;
 }
 
-/** Topics learned on study day n — `pace` per learning day (weekly-exam days learn nothing new). */
-function topicsOfDay(order: WeightedTopic[], n: number, pace: number): { topic: WeightedTopic; round: number }[] {
-  if (n <= 0 || n % 7 === 0) return [];
-  const slot = n - 1 - Math.floor(n / 7); // learning days before n
-  return Array.from({ length: pace }, (_, k) => { const i = slot * pace + k; return { topic: order[i % order.length]!, round: Math.floor(i / order.length) + 1 }; });
+/* ------------------------------------------------------------------ honest day sizes */
+
+/** Minutes of the fixed blocks in each session, by daily hours. */
+export const REV: Record<4 | 5 | 6, number> = { 4: 15, 5: 20, 6: 25 };
+export const QUIZ: Record<4 | 5 | 6, number> = { 4: 15, 5: 20, 6: 25 };
+export const TESTS: Record<4 | 5 | 6, number> = { 4: 20, 5: 25, 6: 30 };
+/** Normal pace counts each lesson's own video; the fast track skips videos. */
+export const withVideos = (s: Pick<GovtSettings, "pace">) => (s.pace ?? 1) === 1;
+
+/** Minutes left for new chapter lessons in session 2 (session minus revision, quiz and — on every 3rd day — subject tests). */
+export function chapterBudget(s: Pick<GovtSettings, "hours">, withTests = true) {
+  const h = s.hours ?? 5;
+  return h * 30 - REV[h] - QUIZ[h] - (withTests ? TESTS[h] : 0);
 }
+/** Course day of the k-th learning day (0-based k; every 7th day is a weekly test day). */
+const learningDayOf = (k: number) => k + 1 + Math.floor(k / 6);
+
+/** Part of a chapter taught on one day (a chapter that does not fit one day continues the next day). */
+export type LearnUnit = { topic: WeightedTopic; lessons: number[]; part: number; parts: number; minutes: number };
+/** One learning day of session 2: the lessons that fill the day's chapter time — it can finish one chapter and start the next. */
+export type LearnDay = { units: LearnUnit[]; minutes: number };
+const dayCache = new Map<string, LearnDay[]>();
+
+/** All chapters as one stream of lessons, poured day by day into the chapter time of session 2. */
+export function learnDays(s: GovtSettings): LearnDay[] {
+  const key = `${planExams(s).join("+")}|${s.hours ?? 5}|${s.pace ?? 1}`;
+  const hit = dayCache.get(key);
+  if (hit) return hit;
+  // every 3rd study day has subject tests in session 2, the other days give that time to lessons
+  const budgetOf = (k: number) => chapterBudget(s, learningDayOf(k) % 3 === 0);
+  const budget = chapterBudget(s);
+  const wv = withVideos(s);
+  const days: { units: { topic: WeightedTopic; lessons: number[]; minutes: number }[]; minutes: number }[] = [];
+  let cur: (typeof days)[number] = { units: [], minutes: 0 };
+  const push = (topic: WeightedTopic, li: number, m: number) => {
+    // a new day when this lesson does not fit (a day never stays empty)
+    if (cur.units.length && cur.minutes + m > budgetOf(days.length)) { days.push(cur); cur = { units: [], minutes: 0 }; }
+    const last = cur.units[cur.units.length - 1];
+    if (last && last.topic.topicId === topic.topicId) { last.lessons.push(li); last.minutes += m; }
+    else cur.units.push({ topic, lessons: li >= 0 ? [li] : [], minutes: m });
+    cur.minutes += m;
+  };
+  for (const t of topicOrder(s)) {
+    const mins = topicEffort(t.topicId, wv);
+    if (!mins.length) push(t, -1, Math.min(budget, 30));
+    else mins.forEach((m, i) => push(t, i, m));
+  }
+  if (cur.units.length) days.push(cur);
+  // number the parts of every chapter
+  const partsOf = new Map<string, number>();
+  for (const d of days) for (const u of d.units) partsOf.set(u.topic.topicId, (partsOf.get(u.topic.topicId) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  const out: LearnDay[] = days.map((d) => ({
+    minutes: d.minutes,
+    units: d.units.map((u) => { const k = (seen.get(u.topic.topicId) ?? 0) + 1; seen.set(u.topic.topicId, k); return { ...u, part: k, parts: partsOf.get(u.topic.topicId)! }; }),
+  }));
+  dayCache.set(key, out);
+  return out;
+}
+/** Every chapter part in teaching order. */
+export const learnUnits = (s: GovtSettings): LearnUnit[] => learnDays(s).flatMap((d) => d.units);
+const chapterDays = (s: GovtSettings) => learnDays(s);
+
+/** Minutes of each first-session subject block (English, Reasoning, Quant, Paper 1 + core speed MCQs share the session). */
+export function sessionBlockMinutes(s: GovtSettings) {
+  const h = s.hours ?? 5;
+  const present = SESSION_SUBJECTS.filter((sub) => planTopics(s).some((t) => t.subject === sub && (LESSON_STEPS[t.topicId]?.length ?? 0) > 0)).length;
+  return Math.floor((h * 30 - REV[h]) / (present + 1));
+}
+/** At least this much of every first-session block stays for timed practice. */
+export const MIN_PRACTICE = 8;
+
+export type SessionChunk = { topicId: string; li: number; part: number; parts: number; minutes: number };
+const chunkCache = new Map<string, SessionChunk[]>();
+
+/** First-session lessons of a subject, each cut into parts that fit one day's block (with practice time left). */
+export function sessionChunks(s: GovtSettings, subject: SubjectId): SessionChunk[] {
+  const key = `${planExams(s).join("+")}|${s.hours ?? 5}|${s.pace ?? 1}|${subject}`;
+  const hit = chunkCache.get(key);
+  if (hit) return hit;
+  const cap = Math.max(10, sessionBlockMinutes(s) - MIN_PRACTICE);
+  const wv = withVideos(s);
+  const out: SessionChunk[] = [];
+  for (const it of sessionQueue(s, subject)) {
+    const m = lessonEffort(it.topicId, it.li, wv).total;
+    const parts = Math.max(1, Math.ceil(m / cap));
+    for (let k = 1; k <= parts; k++) out.push({ topicId: it.topicId, li: it.li, part: k, parts, minutes: Math.ceil(m / parts) });
+  }
+  chunkCache.set(key, out);
+  return out;
+}
+
+/** Chapter parts learned on study day n (weekly-exam days learn nothing new; after the last day the order repeats as a revision round). */
+function unitsOfDay(s: GovtSettings, n: number): { unit: LearnUnit; round: number }[] {
+  if (n <= 0 || n % 7 === 0) return [];
+  const days = learnDays(s);
+  if (!days.length) return [];
+  const slot = n - 1 - Math.floor(n / 7); // learning days before n
+  const round = Math.floor(slot / days.length) + 1;
+  return days[slot % days.length]!.units.map((unit) => ({ unit, round }));
+}
+const topicIdsOfDay = (s: GovtSettings, n: number) => [...new Set(unitsOfDay(s, n).map((x) => x.unit.topic.topicId))];
 
 /** Pick a test: questions per topic, aptitude ones generated, CS ones drawn from the bank (deterministic per seed). */
 export function buildTest(spec: TestSpec, seed: string): GovtQuestion[] {
@@ -156,18 +264,27 @@ export const sessionQueue = (x: ExamSel, subject: SubjectId) =>
   planTopics(x).filter((t) => t.subject === subject).flatMap((t) => (LESSON_STEPS[t.topicId] ?? []).map((_, li) => ({ topicId: t.topicId, li })));
 
 /** The longest session queue — the learning phase lasts at least this many learning days so every lesson is taught. */
-export const longestSessionQueue = (x: ExamSel) => Math.max(0, ...SESSION_SUBJECTS.map((sub) => sessionQueue(x, sub).length));
+export const longestSessionQueue = (s: GovtSettings) => Math.max(0, ...SESSION_SUBJECTS.map((sub) => sessionChunks(s, sub).length));
 
+const courseCache = new Map<string, ReturnType<typeof courseInfoUncached>>();
 export function courseInfo(s: GovtSettings) {
+  const key = `${planExams(s).join("+")}|${s.hours ?? 5}|${s.pace ?? 1}|${s.start}|${s.restDay}`;
+  const hit = courseCache.get(key);
+  if (hit) return hit;
+  const res = courseInfoUncached(s);
+  courseCache.set(key, res);
+  return res;
+}
+function courseInfoUncached(s: GovtSettings) {
   const topics = topicOrder(s).length;
-  const slots = Math.max(Math.ceil(topics / (s.pace ?? 1)), longestSessionQueue(s));
+  const slots = Math.max(chapterDays(s).length, longestSessionQueue(s));
   let learnDays = slots;
   while (learnDays - Math.floor(learnDays / 7) < slots) learnDays++;
   const revisionDays = Math.ceil(topics / CHAPTERS_PER_REVISION_DAY);
   const total = learnDays + revisionDays + MOCK_DAYS;
   return { topics, learnDays, revisionDays, mockDays: MOCK_DAYS, total, start: dateOfStudyDay(s, 1), ends: dateOfStudyDay(s, total) };
 }
-export type CourseInfo = ReturnType<typeof courseInfo>;
+export type CourseInfo = ReturnType<typeof courseInfoUncached>;
 
 export function coursePhase(s: GovtSettings, n: number): { phase: CoursePhase; k: number } | null {
   const c = courseInfo(s);
@@ -209,9 +326,7 @@ export function planDay(s: GovtSettings, date: string): GovtDay | null {
     return { date, n, round: 2, topicId: null, topicIds: [], weekly: cp.phase === "mock", sectional: false, tasks, phase: cp.phase, phaseDay: cp.k };
   }
   const exam = EXAM[s.exam];
-  const order = topicOrder(s);
-  const pace = s.pace ?? 1;
-  const todays = topicsOfDay(order, n, pace);
+  const todays = unitsOfDay(s, n);
   const today = todays[0] ?? null;
   const weekly = n % 7 === 0;
   const sectional = n % 3 === 0 && !weekly;
@@ -219,15 +334,18 @@ export function planDay(s: GovtSettings, date: string): GovtDay | null {
   const id = (kind: string, key = "") => `${date}|${kind}|${key}`;
 
   for (const td of todays) {
-    const t = TOPIC[td.topic.topicId]!;
+    const u = td.unit;
+    const t = TOPIC[u.topic.topicId]!;
     const r2 = td.round > 1 ? " (revision round)" : "";
-    tasks.push({ id: id("learn", t.id), date, kind: "learn", title: `Learn: ${t.name}${r2}`, hi: `पढ़ें: ${t.name}`, subject: t.subject, topicIds: [t.id], minutes: 45 });
-    tasks.push({ id: id("practice", t.id), date, kind: "practice", title: `Practice quiz: ${t.name}`, hi: `अभ्यास क्विज़: ${t.name}`, subject: t.subject, topicIds: [t.id], minutes: 15,
+    const pt = u.parts > 1 ? ` — part ${u.part} of ${u.parts}` : "";
+    tasks.push({ id: id("learn", t.id), date, kind: "learn", title: `Learn: ${t.name}${pt}${r2}`, hi: `पढ़ें: ${t.name}${u.parts > 1 ? ` — भाग ${u.part}/${u.parts}` : ""}`, subject: t.subject, topicIds: [t.id], minutes: u.minutes, lessons: u.lessons, part: u.part, parts: u.parts });
+    // the chapter quiz comes when the chapter is finished (its last part)
+    if (u.part === u.parts) tasks.push({ id: id("practice", t.id), date, kind: "practice", title: `Practice quiz: ${t.name}`, hi: `अभ्यास क्विज़: ${t.name}`, subject: t.subject, topicIds: [t.id], minutes: 15,
       test: { topics: [{ topicId: t.id, n: 8 }], minutes: 10, negative: 0 } });
   }
   const apt = aptTask(s, date, n);
   if (apt) tasks.push(apt);
-  const rev = [3, 7].flatMap((k) => topicsOfDay(order, n - k, pace).map((x) => x.topic.topicId));
+  const rev = [...new Set([3, 7].flatMap((k) => topicIdsOfDay(s, n - k)))].filter((x) => !todays.some((t) => t.unit.topic.topicId === x));
   if (rev.length) tasks.push({ id: id("revision"), date, kind: "revision", title: `Spaced revision: ${rev.map((x) => TOPIC[x]!.name).join(" · ")}`, hi: "दोहराव (3 और 7 दिन पहले के टॉपिक)",
     topicIds: rev, minutes: 15, test: { topics: rev.map((x) => ({ topicId: x, n: 3 })), minutes: 6, negative: 0 } });
 
@@ -236,9 +354,10 @@ export function planDay(s: GovtSettings, date: string): GovtDay | null {
     const learned = new Map<SubjectId, Set<string>>();
     const recentSubjects = new Set<SubjectId>();
     for (let k = 1; k <= n; k++) {
-      for (const td of topicsOfDay(order, k, pace)) {
-      (learned.get(td.topic.subject) ?? learned.set(td.topic.subject, new Set()).get(td.topic.subject)!).add(td.topic.topicId);
-      if (k > n - 3) recentSubjects.add(td.topic.subject);
+      for (const td of unitsOfDay(s, k)) {
+        const tp = td.unit.topic;
+        (learned.get(tp.subject) ?? learned.set(tp.subject, new Set()).get(tp.subject)!).add(tp.topicId);
+        if (k > n - 3) recentSubjects.add(tp.subject);
       }
     }
     for (const subj of recentSubjects) {
@@ -258,15 +377,15 @@ export function planDay(s: GovtSettings, date: string): GovtDay | null {
     if (daysLeft >= 0 && daysLeft <= 14) {
       tasks.push(mockTask(s, date, id("mock")));
     } else {
-      const week = [1, 2, 3, 4, 5, 6].flatMap((k) => topicsOfDay(order, n - k, pace).map((x) => x.topic));
-      const topics = week.map((w) => ({ topicId: w.topicId, n: pace === 2 ? 2 : 4 }));
+      const week = [...new Set([1, 2, 3, 4, 5, 6].flatMap((k) => topicIdsOfDay(s, n - k)))];
+      const topics = week.map((w) => ({ topicId: w, n: 4 }));
       if (planHasAptitude(s)) for (const a of aptTopicsFor(s)) topics.push({ topicId: a.topicId, n: 2 });
       const q = topics.reduce((sum, t) => sum + t.n, 0);
       tasks.push({ id: id("weekly"), date, kind: "weekly", title: `Weekly exam — week ${n / 7}`, hi: `साप्ताहिक परीक्षा — सप्ताह ${n / 7}`, topicIds: topics.map((t) => t.topicId), minutes: q + 10,
         test: { topics, minutes: q, negative: exam.negative } });
     }
   }
-  return { date, n, round: today?.round ?? 0, topicId: today?.topic.topicId ?? null, topicIds: todays.map((x) => x.topic.topicId), weekly, sectional, tasks, phase: "learn", phaseDay: n };
+  return { date, n, round: today?.round ?? 0, topicId: today?.unit.topic.topicId ?? null, topicIds: todays.map((x) => x.unit.topic.topicId), weekly, sectional, tasks, phase: "learn", phaseDay: n };
 }
 
 /** Full-length mock: all topics of the exam in proportion to their weightage. */
@@ -384,7 +503,7 @@ export function planRange(s: GovtSettings, from: string, to: string): GovtDay[] 
 /** How long one full round of the syllabus takes (study days and calendar date). */
 export function roundInfo(s: GovtSettings) {
   const len = topicOrder(s).length;
-  const slots = Math.ceil(len / (s.pace ?? 1));
+  const slots = learnDays(s).length;
   let studyDays = slots; // learning days + one weekly-exam day after every 6 learning days
   while (studyDays - Math.floor(studyDays / 7) < slots) studyDays++;
   return { topics: len, studyDays, ends: dateOfStudyDay(s, studyDays) };

@@ -86,10 +86,10 @@ function Setup({ initial, onSave, onCancel }: { initial?: GovtSettings | null; o
                 <option value={6}>{t("6 hours a day", "रोज़ 6 घंटे")}</option>
               </Select>
             </Field>
-            <Field label={t("Pace", "गति")} hint={t("Fast track = 2 new topics a day (about 3 h/day).", "फ़ास्ट ट्रैक = रोज़ 2 नए टॉपिक (लगभग 3 घंटे/दिन)।")}>
+            <Field label={t("Pace", "गति")} hint={t("Every lesson's time is measured from its content. Fast track skips the lesson videos — choose it only if you already know the basics.", "हर lesson का समय उसके content से गिना जाता है। फ़ास्ट ट्रैक lesson videos छोड़ देता है — तभी चुनें जब basics पहले से आते हों।")}>
               <Select value={s.pace ?? 1} onChange={(e) => setS({ ...s, pace: Number(e.target.value) as 1 | 2 })}>
-                <option value={1}>{t("Normal — 1 topic/day (~2 h/day)", "सामान्य — रोज़ 1 टॉपिक (~2 घंटे)")}</option>
-                <option value={2}>{t("Fast track — 2 topics/day (~3 h/day)", "फ़ास्ट ट्रैक — रोज़ 2 टॉपिक (~3 घंटे)")}</option>
+                <option value={1}>{t("Normal — lessons with their videos (recommended)", "सामान्य — lessons उनके videos के साथ (सुझाया गया)")}</option>
+                <option value={2}>{t("Fast track — skip lesson videos", "फ़ास्ट ट्रैक — lesson videos छोड़कर")}</option>
               </Select>
             </Field>
             <Field label={t("Weekly rest day", "साप्ताहिक छुट्टी")}>
@@ -101,7 +101,7 @@ function Setup({ initial, onSave, onCancel }: { initial?: GovtSettings | null; o
           </div>
           <div className={clsx("mt-3 rounded-lg p-3 text-sm", short ? "bg-bad/10 text-bad" : "bg-panel-2")}>
             {t(`Complete course: ${r.total} study days (${r.learnDays} learning all ${r.topics} chapters + ${r.revisionDays} revision + ${r.mockDays} mock days) → finishes ${prettyDate(r.ends)}.`, `पूरा कोर्स: ${r.total} दिन (${r.learnDays} सीखना + ${r.revisionDays} दोहराव + ${r.mockDays} मॉक) → ${prettyDate(r.ends)} तक।`)}
-            {short && " " + t("That is after your exam date — choose Fast track or an earlier start.", "यह परीक्षा के बाद है — फ़ास्ट ट्रैक या पहले शुरुआत चुनें।")}
+            {short && " " + t("That is after your exam date — study more hours a day, choose Fast track (skip lesson videos) or start earlier.", "यह परीक्षा के बाद है — रोज़ ज़्यादा घंटे पढ़ें, फ़ास्ट ट्रैक (videos छोड़कर) चुनें या पहले शुरू करें।")}
           </div>
           <ErrorText error={err} />
           <div className="mt-4 flex gap-2">

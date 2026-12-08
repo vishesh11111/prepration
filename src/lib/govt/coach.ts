@@ -69,6 +69,9 @@ export function roadmap(s: GovtSettings, today: string, done: Set<string>): Phas
       from: addDays(mockTo, 1), to: addDays(mockTo, 60), progress: 0, subjects: [],
       checklist: ["Valid OBC-NCL certificate (central format), Aadhaar, degree & mark sheets, photo ID", "Interview: your M.Sc. project, DBMS/networking/security basics, banking technology (UPI, CBS, cyber security), current affairs", "Practise in the Mock interviews page of this app"] },
   ];
+  // when the exam comes before the course would end, keep the phases in order (each starts no earlier than the previous one)
+  let prevFrom = phases[0]!.from;
+  for (const p of phases) { if (p.from < prevFrom) p.from = prevFrom; if (p.to < p.from) p.to = p.from; prevFrom = p.from; }
   return phases.map((p) => ({ ...p, status: today > p.to ? "done" : today >= p.from ? "current" : "upcoming" }));
 }
 
@@ -122,7 +125,7 @@ export function coachNotes(s: GovtSettings, today: string, done: Set<string>, at
   if (s.examDate) {
     const left = diffDays(s.examDate, today);
     const r = courseInfo(s);
-    if (left >= 0 && r.ends > s.examDate && (s.pace ?? 1) === 1) notes.push({ tone: "bad", en: `At one chapter a day your ${r.total}-day course (learning + revision + mocks) ends on ${r.ends}, after your exam (${s.examDate}). Switch to Fast track (2 chapters/day) in "Change plan".`, hi: `रोज़ एक अध्याय से आपका ${r.total} दिन का कोर्स ${r.ends} को ख़त्म होगा, जो परीक्षा (${s.examDate}) के बाद है। "प्लान बदलें" में फ़ास्ट ट्रैक चुनें।` });
+    if (left >= 0 && r.ends > s.examDate && (s.pace ?? 1) === 1) notes.push({ tone: "bad", en: `Your ${r.total}-day course (learning + revision + mocks) ends on ${r.ends}, after your exam (${s.examDate}). Study more hours a day, or choose Fast track (skip lesson videos) in "Change plan".`, hi: `आपका ${r.total} दिन का कोर्स ${r.ends} को ख़त्म होगा, जो परीक्षा (${s.examDate}) के बाद है। रोज़ ज़्यादा घंटे पढ़ें, या "प्लान बदलें" में फ़ास्ट ट्रैक (lesson videos छोड़कर) चुनें।` });
     if (left >= 0 && left <= 14) notes.push({ tone: "warn", en: `${left} days left — no new topics now. Full mocks, error analysis and your formula sheets only.`, hi: `${left} दिन बाकी — अब कोई नया टॉपिक नहीं। सिर्फ़ मॉक, गलतियों का विश्लेषण और फ़ॉर्मूला शीट।` });
   } else notes.push({ tone: "info", en: `Add your expected exam date (${exam.timeline.split("·")[1]?.trim() ?? "see syllabus"}) so the plan can schedule mocks and warn you if time is short.`, hi: "अपनी संभावित परीक्षा तारीख जोड़ें ताकि प्लान मॉक तय कर सके और समय कम होने पर बताए।" });
 

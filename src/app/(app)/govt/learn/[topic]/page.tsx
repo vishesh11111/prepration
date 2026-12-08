@@ -18,7 +18,8 @@ import { LESSON_STEPS } from "@/content/govt/lessons";
 import { QUESTIONS_BY_TOPIC } from "@/content/govt/questions";
 import { SUBJECT, TOPIC } from "@/content/govt/topics";
 import { isGenerated } from "@/lib/govt/aptitude";
-import { topicOrder, planExams } from "@/lib/govt/plan";
+import { topicOrder, planExams, withVideos } from "@/lib/govt/plan";
+import { MAX_COUNTED_VIDEO, fmtMin, lessonEffort, videoMinutes } from "@/lib/govt/effort";
 import { topicMarks } from "@/lib/govt/marks";
 
 /** Paragraphs (blank line) + bullet lines ("• …" or "1. …"). */
@@ -58,6 +59,7 @@ function VideoCard({ v, lang }: { v: VideoLink; lang: "hi" | "en" }) {
         <div className="text-[10px] font-semibold uppercase tracking-wide text-red-600 dark:text-red-400">{lang === "hi" ? t("Video · Hindi", "वीडियो · हिंदी") : t("Video · English", "वीडियो · अंग्रेज़ी")}</div>
         <div className="line-clamp-2 text-[13px] font-medium leading-snug group-hover:text-accent">{v.title}</div>
         <div className="mt-0.5 text-xs text-muted">{v.channel}</div>
+        {videoMinutes(v.length) > MAX_COUNTED_VIDEO && <div className="mt-1 inline-block rounded bg-warn/15 px-1.5 py-0.5 text-[11px] font-semibold text-warn">{t("Full lecture — optional: watch only the part on this lesson", "पूरा lecture — वैकल्पिक: सिर्फ़ इस lesson वाला हिस्सा देखें")}</div>}
       </div>
     </a>
   );
@@ -174,6 +176,17 @@ export default function LearnTopicPage({ params }: { params: Promise<{ topic: st
           <div className="rounded-2xl border border-border bg-panel p-5">
             <div className="text-xs font-semibold uppercase tracking-wide text-muted">{t(`Lesson ${cur + 1} of ${steps.length}`, `पाठ ${cur + 1}/${steps.length}`)}{curDone && <span className="ml-2 text-ok">✓ {t("understood", "समझ गया")}</span>}</div>
             <h2 className="mt-1 text-xl font-semibold leading-snug">{steps[cur]}</h2>
+            {(() => {
+              const wv = withVideos(g.data?.settings ?? { pace: 1 });
+              const ef = lessonEffort(topicId, cur, wv);
+              return (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12.5px]">
+                  <span className="rounded-full bg-accent/10 px-2 py-0.5 font-semibold text-accent">⏱ {t(`About ${fmtMin(ef.total)}`, `लगभग ${fmtMin(ef.total)}`)}</span>
+                  <span className="text-muted">{ef.video ? t(`read & understand ${ef.understand} · solve ${ef.solve} · video ${ef.video} · notebook ${ef.notes} min`, `पढ़ना-समझना ${ef.understand} · हल करना ${ef.solve} · video ${ef.video} · notebook ${ef.notes} min`) : t(`read & understand ${ef.understand} · solve ${ef.solve} · notebook ${ef.notes} min`, `पढ़ना-समझना ${ef.understand} · हल करना ${ef.solve} · notebook ${ef.notes} min`)}</span>
+                  {ef.longVideo > 0 && <span className="text-muted">· {t(`the ${fmtMin(ef.longVideo)} lecture below is optional`, `नीचे का ${fmtMin(ef.longVideo)} lecture वैकल्पिक है`)}</span>}
+                </div>
+              );
+            })()}
           </div>
 
           {easy && (
