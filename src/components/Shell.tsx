@@ -108,10 +108,10 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const active = (href: string) => path === href || (under(href) && !ALL_HREFS.some((h) => h !== href && h.startsWith(href + "/") && under(h)));
   const { askPanel } = useAskAI();
   // AI panel open: page | AI (tablet, sidebar is the ☰ menu) or sidebar | page | AI (desktop). Never covers the page.
-  const cols = askPanel ? "md:grid md:grid-cols-[minmax(0,1fr)_var(--ask-w)] lg:grid-cols-[240px_minmax(0,1fr)_var(--ask-w)]" : "lg:grid-cols-[240px_minmax(0,1fr)]";
+  const cols = askPanel ? "sm:grid sm:grid-cols-[minmax(0,1fr)_var(--ask-w)] lg:grid-cols-[240px_minmax(0,1fr)_var(--ask-w)]" : "lg:grid-cols-[240px_minmax(0,1fr)]";
 
   return (
-    <div className={clsx("min-h-screen lg:grid md:items-start", cols)}>
+    <div className={clsx("min-h-screen lg:grid sm:items-start", cols)}>
       <aside className={clsx("no-print fixed inset-y-0 left-0 z-30 w-[17rem] max-w-[85vw] overflow-y-auto border-r border-border bg-panel p-3 shadow-xl transition-transform lg:w-60 lg:shadow-none lg:sticky lg:top-0 lg:h-screen lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
         <Link href={main.home} className="mb-4 flex items-center gap-2.5 rounded-xl px-2 py-1.5">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-lg shadow-brand">{main.icon}</span>

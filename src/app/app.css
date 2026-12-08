@@ -21,7 +21,7 @@
 }
 
 :root {
-  --ask-w: 400px; /* Ask AI panel width (drag its edge; saved per device) */
+  --ask-w: 300px; /* Ask AI panel width: 300 px by default, drag its edge up to 600 px (saved per device) */
   /* Groomara-style palette: warm amber / gold brand on soft slate */
   --bg: #f8fafc;
   --panel: #ffffff;

@@ -255,12 +255,18 @@ const SUGGESTIONS: { icon: string; en: string; hi: string; prompt: string }[] = 
 type Msg = { role: "user" | "assistant"; content: string; shown?: string };
 
 /** Width of the Ask AI column (md+): drag its left edge; remembered on this device. */
-const ASK_MIN = 320;
-const askMax = () => Math.max(ASK_MIN, Math.min(1100, Math.round(window.innerWidth * 0.65)));
+const ASK_DEFAULT = 300;
+const ASK_MIN = 300;
+/** never wider than 600 px, and always leaves at least half of the screen for the page */
+const askMax = () => {
+  const page = window.innerWidth - (window.innerWidth >= 1024 ? 240 : 0); // the left menu is a column from 1024 px
+  return Math.max(ASK_MIN, Math.min(600, Math.round(page * 0.5)));
+};
+const ASK_KEY = "askPanelWidth"; // new key: everyone starts again at the 300 px default
 function setAskWidth(w: number, save = true) {
   const v = Math.max(ASK_MIN, Math.min(askMax(), Math.round(w)));
   document.documentElement.style.setProperty("--ask-w", `${v}px`);
-  if (save) try { localStorage.setItem("askWidth", String(v)); } catch {}
+  if (save) try { localStorage.setItem(ASK_KEY, String(v)); } catch {}
   return v;
 }
 
@@ -281,13 +287,13 @@ function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOp
   const topicId = opts?.topicId ?? /^\/lessons\/([\w-]+)/.exec(path)?.[1];
   const mode = opts?.mode ?? "ask";
   const suggestions = opts?.suggestions ?? SUGGESTIONS;
-  const [width, setWidth] = useState(400);
+  const [width, setWidth] = useState(ASK_DEFAULT);
   // restore the saved width, keep it inside the screen
   useEffect(() => {
-    let saved = 400;
-    try { saved = Number(localStorage.getItem("askWidth")) || 400; } catch {}
+    let saved = ASK_DEFAULT;
+    try { saved = Number(localStorage.getItem(ASK_KEY)) || ASK_DEFAULT; } catch {}
     setWidth(setAskWidth(saved, false));
-    const onResize = () => setWidth(setAskWidth(parseInt(getComputedStyle(document.documentElement).getPropertyValue("--ask-w")) || 400, false));
+    const onResize = () => setWidth(setAskWidth(parseInt(getComputedStyle(document.documentElement).getPropertyValue("--ask-w")) || ASK_DEFAULT, false));
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
@@ -300,7 +306,7 @@ function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOp
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
-  const cycleWidth = () => setWidth(setAskWidth(width < 520 ? 560 : width < 740 ? 780 : 400));
+  const cycleWidth = () => setWidth(setAskWidth(width < 400 ? 450 : width < 560 ? 600 : ASK_DEFAULT));
 
   useEffect(() => {
     if (window.matchMedia("(min-width: 640px)").matches) inputRef.current?.focus({ preventScroll: true });
@@ -357,17 +363,19 @@ function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOp
   return (
     <>
       {/* below lg (1024px) the panel slides in like the mobile sidebar: dim the page, tap outside to close */}
-      <div className="no-print fixed inset-0 z-[77] bg-black/30 md:hidden" onClick={onClose} aria-hidden />
+      {/* phones only (< 640 px): the panel covers the page, tap outside to close */}
+      <div className="no-print fixed inset-0 z-[77] bg-black/30 sm:hidden" onClick={onClose} aria-hidden />
       <aside
         role="complementary"
         aria-label={opts?.context ? t("AI teacher for this lesson", "इस lesson के लिए AI teacher") : t("Ask AI about the selected text", "चुने गए टेक्स्ट के बारे में AI से पूछें")}
         data-no-read
         className={clsx(
           // < lg (1024px): slides in from the right like the mobile sidebar (400px; full width on phones), full height
-          "no-print ask-from-right fixed inset-y-0 right-0 z-[78] flex h-dvh w-full flex-col bg-panel shadow-[0_0_40px_rgba(0,0,0,0.25)] sm:w-[min(var(--ask-w),100vw)] sm:border-l sm:border-border",
+          "no-print ask-from-right fixed inset-y-0 right-0 z-[78] flex h-dvh w-full flex-col bg-panel shadow-[0_0_40px_rgba(0,0,0,0.25)] sm:border-l sm:border-border",
           // ≥ md (768px): fixed 400px column on the right, like the sidebar on the left (sidebar | page | AI),
           // full height, never covering the page. Only phones (< 768px) show it full-screen.
-          "md:sticky md:top-0 md:z-20 md:h-screen md:w-[var(--ask-w)] md:shadow-none",
+          // ≥ 640 px: its own column beside the page (never over it), 300 px by default, up to 600 px
+          "sm:sticky sm:top-0 sm:z-20 sm:h-screen sm:w-[var(--ask-w)] sm:shadow-none",
         )}
       >
         {/* drag the left edge to make the panel wider or narrower (tablet/laptop) */}
@@ -375,7 +383,7 @@ function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOp
           role="separator" aria-orientation="vertical" aria-label={t("Drag to resize the Ask AI panel", "Ask AI panel का आकार बदलने के लिए खींचें")}
           aria-valuenow={width} aria-valuemin={ASK_MIN} tabIndex={0}
           onPointerDown={startDrag}
-          onDoubleClick={() => setWidth(setAskWidth(400))}
+          onDoubleClick={() => setWidth(setAskWidth(ASK_DEFAULT))}
           onKeyDown={(e) => { if (e.key === "ArrowLeft") setWidth(setAskWidth(width + 40)); if (e.key === "ArrowRight") setWidth(setAskWidth(width - 40)); }}
           className="absolute inset-y-0 left-0 z-10 hidden w-2 -translate-x-1 cursor-col-resize touch-none sm:block group"
         >
