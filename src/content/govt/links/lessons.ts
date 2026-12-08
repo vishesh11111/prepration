@@ -5177,3 +5177,7 @@ export const LESSON_LINKS: Record<string, LessonLinks[]> = {
 // full-syllabus lessons
 import { LESSON_LINKS_SYLLABUS } from "./lessons-syllabus";
 Object.assign(LESSON_LINKS, LESSON_LINKS_SYLLABUS);
+
+// every lesson video fits its lesson time (long full lectures replaced or removed)
+import { applyVideoFixes } from "./video-fixes";
+applyVideoFixes(LESSON_LINKS);

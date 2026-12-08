@@ -146,7 +146,7 @@ function sectionBlock(kind: "quant" | "reason" | "eng" | "p1", s: GovtSettings, 
   for (const t of extra) pts.push({ text: `${t.title} — ${qCount(t)} Q, ${t.test?.minutes} min`, href: testHref(t), sub: ["Timed, with negative marking"] });
   pts.push({ text: "Mistake notebook: question type → correct method → the trick you missed" });
   const icon = kind === "quant" ? "🧮" : kind === "reason" ? "🧩" : kind === "p1" ? "🎓" : "📰";
-  return { key: kind, icon, title: `${label}: ${learning ? "" : "practice — "}${name(it.topicId)}`, minutes, points: pts };
+  return { key: kind, icon, title: `${label}: ${learning ? "" : "practice — "}${name(it.topicId)} — lesson ${lessonMin} + practice ${practiceMin} min`, minutes, points: pts };
 }
 
 function schedule(drafts: Draft[], start: string, breakAfter: number): { blocks: TTBlock[]; rows: (TTBlock | TTBreak)[]; end: string } {

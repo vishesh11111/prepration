@@ -1248,5 +1248,6 @@ export const UI_HINGLISH: Record<string, string> = {
  "Fast track — skip lesson videos": "फ़ास्ट ट्रैक — lesson videos छोड़कर",
  "Every lesson's time is measured from its content. Fast track skips the lesson videos — choose it only if you already know the basics.": "हर lesson का समय उसके content से गिना जाता है। फ़ास्ट ट्रैक lesson videos छोड़ देता है — तभी चुनो जब basics पहले से आते हों।",
  "⚠ Ends {0} days AFTER your exam — study more hours a day (5–6 h), take no rest day, or choose Fast track (skip lesson videos)": "⚠ परीक्षा के {0} दिन बाद ख़त्म — रोज़ ज़्यादा घंटे (5–6 h) पढ़ो, छुट्टी हटाओ, या फ़ास्ट ट्रैक (lesson videos छोड़कर) चुनो",
- "That is after your exam date — study more hours a day, choose Fast track (skip lesson videos) or start earlier.": "यह परीक्षा के बाद है — रोज़ ज़्यादा घंटे पढ़ो, फ़ास्ट ट्रैक (videos छोड़कर) चुनो या पहले शुरू करो।"
+ "That is after your exam date — study more hours a day, choose Fast track (skip lesson videos) or start earlier.": "यह परीक्षा के बाद है — रोज़ ज़्यादा घंटे पढ़ो, फ़ास्ट ट्रैक (videos छोड़कर) चुनो या पहले शुरू करो।",
+ "{0} — lesson {1} + practice {2} min": "{0} — lesson {1} + practice {2} min"
 };

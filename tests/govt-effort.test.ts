@@ -22,6 +22,12 @@ describe("honest lesson time", () => {
     expect(fmtMin(95)).toBe("1 h 35 min");
   });
 
+  it("every lesson video fits the lesson: no video longer than the counted limit", () => {
+    for (const [t, arr] of Object.entries(LESSON_LINKS)) arr.forEach((l, i) => {
+      for (const v of [l.hi, l.en]) if (v) expect(videoMinutes(v.length), `${t}[${i}] ${v.channel} ${v.length}`).toBeLessThanOrEqual(MAX_COUNTED_VIDEO);
+    });
+  });
+
   it("a chapter day never asks for more lesson time than the day has (unless one lesson alone is longer)", () => {
     for (const hours of [4, 5, 6] as const) {
       const s = { ...plan, hours };
