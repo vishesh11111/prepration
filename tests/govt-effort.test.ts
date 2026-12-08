@@ -3,7 +3,7 @@ import { TOPICS } from "@/content/govt/topics";
 import { LESSON_STEPS } from "@/content/govt/lessons";
 import { LESSON_LINKS } from "@/content/govt/links/lessons";
 import { MAX_COUNTED_VIDEO, lessonEffort, videoMinutes, fmtMin } from "@/lib/govt/effort";
-import { chapterBudget, courseInfo, dateOfStudyDay, learnDays, MIN_PRACTICE, type GovtSettings } from "@/lib/govt/plan";
+import { chapterBudget, courseInfo, dateOfStudyDay, learnDays, learnUnits, MIN_PRACTICE, planTopics, sessionChunks, SESSION_SUBJECTS, type GovtSettings } from "@/lib/govt/plan";
 import { buildTimetable } from "@/lib/govt/timetable";
 
 const plan: GovtSettings = { exam: "ibps-so-it", also: ["ugc-net-cs", "sbi-so-it", "ibps-clerk"], start: "2026-12-08", restDay: 0, hours: 4, pace: 1 };
@@ -26,6 +26,14 @@ describe("honest lesson time", () => {
     for (const [t, arr] of Object.entries(LESSON_LINKS)) arr.forEach((l, i) => {
       for (const v of [l.hi, l.en]) if (v) expect(videoMinutes(v.length), `${t}[${i}] ${v.channel} ${v.length}`).toBeLessThanOrEqual(MAX_COUNTED_VIDEO);
     });
+  });
+
+  it("the course gives every lesson video its full length at normal speed (one video per lesson)", () => {
+    let real = 0, planned = 0;
+    for (const t of planTopics(plan)) (LESSON_STEPS[t.topicId] ?? []).forEach((_, i) => { const l = LESSON_LINKS[t.topicId]?.[i]; const v = l?.hi ?? l?.en; if (v) real += videoMinutes(v.length); });
+    for (const u of learnUnits(plan)) for (const i of u.lessons) planned += lessonEffort(u.topic.topicId, i).video;
+    for (const sub of SESSION_SUBJECTS) { const seen = new Set<string>(); for (const c of sessionChunks(plan, sub)) { const k = `${c.topicId}|${c.li}`; if (!seen.has(k)) { seen.add(k); planned += lessonEffort(c.topicId, c.li).video; } } }
+    expect(planned).toBeGreaterThanOrEqual(Math.floor(real));
   });
 
   it("a chapter day never asks for more lesson time than the day has (unless one lesson alone is longer)", () => {

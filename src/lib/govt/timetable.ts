@@ -75,14 +75,14 @@ function videoNote(topicId: string, li: number, wv: boolean): string[] {
   const v = LESSON_LINKS[topicId]?.[li]?.hi ?? LESSON_LINKS[topicId]?.[li]?.en;
   if (!v) return [];
   const e = lessonEffort(topicId, li, wv);
-  if (e.video) return [`Watch the lesson video: ${v.channel} (${v.length}) at 1.25× ≈ ${e.video} min — included in this time`];
+  if (e.video) return [`Watch the lesson video once: ${v.channel} (${v.length}) — included in this time; one video per lesson is enough`];
   if (e.longVideo) return [`Optional: ${v.channel} full lecture (${v.length}) — not in today's time; watch only the part on this step at 1.5×, or on your rest day`];
   return [`Fast track: video skipped — ${v.channel} (${v.length}) only if a step is unclear`];
 }
 
 /**
  * What to do in part k of a lesson that is split over several days. The lesson runs in this order:
- * read & understand → its video (at 1.25×) → solve the example on paper → notebook line. Each part takes the next slice.
+ * read & understand → its video (normal speed) → solve the example on paper → notebook line. Each part takes the next slice.
  */
 function partPlan(topicId: string, li: number, wv: boolean, part: number, parts: number): string[] {
   const e = lessonEffort(topicId, li, wv);
@@ -100,8 +100,8 @@ function partPlan(topicId: string, li: number, wv: boolean, part: number, parts:
     if (s1 - s0 >= 1) {
       if (a.kind === "read") out.push(s0 <= t ? "Read 'In simple words' and the full explanation (twice)" : "Finish reading the explanation and the example");
       if (a.kind === "video" && v) {
-        const vm0 = Math.floor((s0 - t) * 1.25), vm1 = Math.min(Math.round(videoMinutes(v.length)), Math.ceil((s1 - t) * 1.25));
-        out.push(`Watch the video ${v.channel} (${v.length}) from ${vm0} to ${vm1} min at 1.25×`);
+        const vm0 = Math.floor(s0 - t), vm1 = Math.min(Math.round(videoMinutes(v.length)), Math.ceil(s1 - t));
+        out.push(`Watch the video ${v.channel} (${v.length}) from minute ${vm0} to ${vm1}`);
       }
       if (a.kind === "solve") out.push("Solve the solved example on paper before looking at the steps");
       if (a.kind === "notes") out.push("Write the lesson's notebook line");

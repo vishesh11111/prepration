@@ -45,7 +45,7 @@ function Prose({ text, className }: { text: string; className?: string }) {
   );
 }
 
-function VideoCard({ v, lang }: { v: VideoLink; lang: "hi" | "en" }) {
+function VideoCard({ v, lang, role }: { v: VideoLink; lang: "hi" | "en"; role?: "main" | "alt" }) {
   const t = useT();
   return (
     <a href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer" className="group flex gap-3 rounded-xl border border-border bg-panel p-2.5 transition hover:border-accent/50 hover:shadow-sm">
@@ -59,6 +59,8 @@ function VideoCard({ v, lang }: { v: VideoLink; lang: "hi" | "en" }) {
         <div className="text-[10px] font-semibold uppercase tracking-wide text-red-600 dark:text-red-400">{lang === "hi" ? t("Video · Hindi", "वीडियो · हिंदी") : t("Video · English", "वीडियो · अंग्रेज़ी")}</div>
         <div className="line-clamp-2 text-[13px] font-medium leading-snug group-hover:text-accent">{v.title}</div>
         <div className="mt-0.5 text-xs text-muted">{v.channel}</div>
+        {role === "main" && <div className="mt-1 inline-block rounded bg-ok/15 px-1.5 py-0.5 text-[11px] font-semibold text-ok">✓ {t("Lesson video — counted in your timetable", "Lesson video — आपके timetable में गिना गया")}</div>}
+        {role === "alt" && <div className="mt-1 inline-block rounded bg-panel-2 px-1.5 py-0.5 text-[11px] font-semibold text-muted">{t("Same lesson in English — watch it only instead of the Hindi video, not in addition", "यही lesson English में — Hindi video की जगह देखो, साथ में नहीं")}</div>}
         {videoMinutes(v.length) > MAX_COUNTED_VIDEO && <div className="mt-1 inline-block rounded bg-warn/15 px-1.5 py-0.5 text-[11px] font-semibold text-warn">{t("Full lecture — optional: watch only the part on this lesson", "पूरा lecture — वैकल्पिक: सिर्फ़ इस lesson वाला हिस्सा देखें")}</div>}
       </div>
     </a>
@@ -248,8 +250,8 @@ export default function LearnTopicPage({ params }: { params: Promise<{ topic: st
           <div className="rounded-2xl border border-border bg-panel p-5">
             <div className="mb-3 flex items-center gap-2 text-sm font-semibold"><span className="text-lg">🔗</span>{t("Learn more from the internet", "इंटरनेट से और सीखें")}</div>
             <div className="grid gap-3 md:grid-cols-2">
-              {links?.hi && <VideoCard v={links.hi} lang="hi" />}
-              {links?.en && <VideoCard v={links.en} lang="en" />}
+              {links?.hi && <VideoCard v={links.hi} lang="hi" role="main" />}
+              {links?.en && <VideoCard v={links.en} lang="en" role={links.hi ? "alt" : "main"} />}
               {links?.article && (
                 <a href={links.article.url} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 rounded-xl border border-border bg-panel p-3 transition hover:border-accent/50 hover:shadow-sm md:col-span-2">
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-emerald-600 text-lg text-white">📄</span>

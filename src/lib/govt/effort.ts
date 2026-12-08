@@ -1,8 +1,8 @@
 /**
  * Honest study time for every lesson, measured from its own content: what the student must read on the lesson page
  * (In simple words, full explanation, example, remember line, traps, solved example) at a careful study pace,
- * plus time to re-solve the solved example on paper and to write the notebook line. Linked videos are optional
- * extras and are NOT part of this time.
+ * plus time to re-solve the solved example on paper, to write the notebook line and to watch the lesson's one
+ * video at normal speed (the Hindi video, or the English one when there is no Hindi video).
  */
 import { BOOK } from "@/content/govt/book";
 import { EASY } from "@/content/govt/easy";
@@ -24,7 +24,7 @@ export type LessonEffort = {
   solve: number;
   /** write the notebook line */
   notes: number;
-  /** the lesson's own video at 1.25× when it is short enough to be part of the lesson (else 0) */
+  /** the lesson's own video at normal speed when it is short enough to be part of the lesson (else 0) */
   video: number;
   /** a long full-lecture video is optional (watch only the needed part, or on a rest day) */
   longVideo: number;
@@ -51,7 +51,8 @@ export function lessonEffort(topicId: string, i: number, withVideo = true): Less
   const notes = 3;
   const v = LESSON_LINKS[topicId]?.[i]?.hi ?? LESSON_LINKS[topicId]?.[i]?.en;
   const vm = v ? videoMinutes(v.length) : 0;
-  const counted = withVideo && vm > 0 && vm <= MAX_COUNTED_VIDEO ? Math.ceil(vm / 1.25) : 0;
+  // counted at normal speed (1×) — the time it really takes to watch it once
+  const counted = withVideo && vm > 0 && vm <= MAX_COUNTED_VIDEO ? Math.ceil(vm) : 0;
   const out = { understand, solve, notes, video: counted, longVideo: vm > MAX_COUNTED_VIDEO ? Math.round(vm) : 0, total: round5(understand + solve + notes + counted) };
   cache.set(key, out);
   return out;
