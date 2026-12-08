@@ -8,6 +8,7 @@ import { uiLangFrom } from "@/lib/ai/lang";
 import { masteryMap } from "@/lib/services/plan";
 import { TOPIC_MAP } from "@/content/curriculum";
 import { MASTERY_LABEL } from "@/lib/mastery";
+import { shownQuestion, threadTitle } from "@/lib/ai/thread-title";
 
 async function studentContext(userId: string, topicId?: string): Promise<string> {
   const [profile, mastery, quizzes, english] = await Promise.all([
@@ -36,7 +37,22 @@ async function studentContext(userId: string, topicId?: string): Promise<string>
 }
 
 export const GET = authed(async ({ userId, req }) => {
-  const threadId = new URL(req.url).searchParams.get("threadId");
+  const url = new URL(req.url);
+  const threadId = url.searchParams.get("threadId");
+  // Ask-AI history: recent "ask" / "exam_doubt" conversations with a title and the student's last question
+  if (!threadId && url.searchParams.get("scope") === "ask") {
+    const groups = await prisma.chatMessage.groupBy({ by: ["threadId", "mode"], where: { userId, mode: { in: ["ask", "exam_doubt"] } }, _max: { createdAt: true }, _count: { _all: true }, orderBy: { _max: { createdAt: "desc" } }, take: 40 });
+    const ids = groups.map((g) => g.threadId);
+    const firsts = ids.length ? await prisma.chatMessage.findMany({ where: { userId, threadId: { in: ids }, role: "user" }, orderBy: { createdAt: "asc" }, select: { threadId: true, content: true, topicId: true } }) : [];
+    const first = new Map<string, { content: string; topicId: string | null }>();
+    const last = new Map<string, string>();
+    for (const m of firsts) { if (!first.has(m.threadId)) first.set(m.threadId, { content: m.content, topicId: m.topicId }); last.set(m.threadId, m.content); }
+    return groups.map((g) => ({
+      threadId: g.threadId, mode: g.mode, last: g._max.createdAt, messages: g._count._all,
+      title: threadTitle(first.get(g.threadId)?.content ?? ""), lastQuestion: shownQuestion(last.get(g.threadId) ?? "").slice(0, 160),
+      topicId: first.get(g.threadId)?.topicId ?? null,
+    }));
+  }
   if (!threadId) {
     const threads = await prisma.chatMessage.groupBy({ by: ["threadId", "mode"], where: { userId }, _max: { createdAt: true }, orderBy: { _max: { createdAt: "desc" } }, take: 30 });
     return threads.map((t) => ({ threadId: t.threadId, mode: t.mode, last: t._max.createdAt }));
@@ -59,4 +75,12 @@ export const POST = authed(async ({ userId, req }) => {
     ],
   });
   return { reply };
+});
+
+/** Delete one Ask-AI conversation from the history. */
+export const DELETE = authed(async ({ userId, req }) => {
+  const threadId = new URL(req.url).searchParams.get("threadId");
+  if (!threadId) throw new HttpError(400, "threadId is required");
+  await prisma.chatMessage.deleteMany({ where: { userId, threadId } });
+  return { ok: true };
 });

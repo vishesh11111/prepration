@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { api, useApi } from "@/lib/client";
+import { shownQuestion } from "@/lib/ai/thread-title";
 import { speakText, ttsSupported } from "@/lib/tts";
 import { Markdown } from "./Markdown";
 import { ListenButton } from "./Speak";
@@ -22,7 +23,31 @@ import { SaveToNotebook } from "./SaveToNotebook";
  * uses the exam-teacher mode and can start with an automatic first question.
  */
 export type AskSuggestion = { icon: string; en: string; hi: string; prompt: string };
-export type AskOpts = { title?: string; subtitle?: string; mode?: "ask" | "exam_doubt"; context?: string; autoSend?: string; suggestions?: AskSuggestion[]; topicId?: string };
+export type AskOpts = {
+  title?: string; subtitle?: string; mode?: "ask" | "exam_doubt"; context?: string; autoSend?: string; suggestions?: AskSuggestion[]; topicId?: string;
+  /** conversations for the same lesson share this prefix: opening again reloads the last one instead of asking again */
+  threadPrefix?: string;
+};
+type Thread = { threadId: string; mode: string; last: string; messages: number; title: string; lastQuestion: string; topicId: string | null };
+
+/** Suggestions for text selected inside the government-exam section. */
+const EXAM_SEL_SUGGESTIONS: AskSuggestion[] = [
+  { icon: "💡", en: "Explain simply with an example", hi: "आसान भाषा में example से समझाओ", prompt: "Explain this simply with one everyday example, then one small exam-style example." },
+  { icon: "🔍", en: "Explain in depth, step by step", hi: "गहराई से, step by step समझाओ", prompt: "Explain this in depth, step by step: what it means, how it works and the details examiners test." },
+  { icon: "🎯", en: "Is this important for my exam? How is it asked?", hi: "क्या यह exam के लिए ज़रूरी है? कैसे पूछा जाता है?", prompt: "How important is this for my exam and how is it usually asked? Show 2 typical question patterns." },
+  { icon: "📒", en: "What should I write in my notebook?", hi: "Notebook में क्या लिखूँ?", prompt: "Give me 4–6 short notebook lines for this (definition, formula/rule, mnemonic, one solved line)." },
+  { icon: "📝", en: "3 exam-style MCQs with answers", hi: "3 exam जैसे MCQs उत्तर के साथ", prompt: "Give me 3 exam-style MCQs on this, then the answers with a one-line reason each." },
+  { icon: "⚠️", en: "Common mistakes and traps", hi: "आम ग़लतियाँ और traps", prompt: "What mistakes do students make here and what traps appear in exam questions?" },
+  { icon: "📊", en: "Explain with a table or diagram", hi: "Table या diagram से समझाओ", prompt: "Explain this with a comparison table or a simple diagram, then walk me through it." },
+];
+const ago = (iso: string, hi: boolean) => {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (m < 60) return hi ? `${m} min पहले` : `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return hi ? `${h} घंटे पहले` : `${h} h ago`;
+  const d = Math.round(h / 24);
+  return hi ? `${d} दिन पहले` : `${d} day${d > 1 ? "s" : ""} ago`;
+};
 type AskCtx = { openAsk: (quote: string, opts?: AskOpts) => void; askPanel: ReactNode | null };
 const AskContext = createContext<AskCtx>({ openAsk: () => {}, askPanel: null });
 export const useAskAI = () => useContext(AskContext);
@@ -281,12 +306,20 @@ function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOp
   const [err, setErr] = useState<string | null>(null);
   const [showFull, setShowFull] = useState(false);
   const [savedIdx, setSavedIdx] = useState<number | null>(null);
-  const threadId = useRef(`ask-${Date.now()}`);
+  const newId = () => (opts?.threadPrefix ? `${opts.threadPrefix}:${Date.now()}` : `ask-${Date.now()}`);
+  const threadId = useRef(newId());
+  const [view, setView] = useState<"chat" | "history">("chat");
+  const [loaded, setLoaded] = useState<{ title: string; last: string; resumed: boolean } | null>(null);
+  const [ready, setReady] = useState(!opts?.threadPrefix);
+  const history = useApi<Thread[]>("/api/ai/chat?scope=ask");
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const topicId = opts?.topicId ?? /^\/lessons\/([\w-]+)/.exec(path)?.[1];
-  const mode = opts?.mode ?? "ask";
-  const suggestions = opts?.suggestions ?? SUGGESTIONS;
+  // text selected in the government-exam section is answered by the exam teacher, with exam-focused suggestions
+  const inGovt = /(^|\/)govt(\/|$)/.test(path);
+  const mode = opts?.mode ?? (inGovt ? "exam_doubt" : "ask");
+  const context = opts?.context ?? (inGovt ? `I am studying on the page "${document.title}". I selected this text:\n"""\n${quote}\n"""` : undefined);
+  const suggestions = opts?.suggestions ?? (inGovt ? EXAM_SEL_SUGGESTIONS : SUGGESTIONS);
   const [width, setWidth] = useState(ASK_DEFAULT);
   // restore the saved width, keep it inside the screen
   useEffect(() => {
@@ -314,17 +347,53 @@ function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOp
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  // a lesson doubt starts with its full explanation right away
+  /** Open a saved conversation (from the history list or the last chat on this lesson). */
+  async function loadThread(th: Thread, resumed = false) {
+    try {
+      const rows = await api<{ role: "user" | "assistant"; content: string }[]>(`/api/ai/chat?threadId=${encodeURIComponent(th.threadId)}`);
+      setMsgs(rows.map((r) => (r.role === "user" ? { role: "user", content: r.content, shown: shownQuestion(r.content) } : { role: "assistant", content: r.content })));
+      threadId.current = th.threadId;
+      setLoaded({ title: th.title, last: th.last, resumed });
+      setView("chat"); setErr(null);
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+  }
+  function newChat() {
+    setMsgs([]); setLoaded(null); setView("chat"); setErr(null);
+    threadId.current = newId();
+  }
+  async function removeThread(th: Thread) {
+    if (!window.confirm(t("Delete this chat from your history?", "यह chat history से हटाएँ?"))) return;
+    try {
+      await api(`/api/ai/chat?threadId=${encodeURIComponent(th.threadId)}`, { method: "DELETE" });
+      if (th.threadId === threadId.current) newChat();
+      await history.mutate();
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+  }
+  // the same lesson again: reopen its last chat instead of asking (and paying) for the same explanation again
+  useEffect(() => {
+    if (!opts?.threadPrefix) return;
+    let off = false;
+    (async () => {
+      try {
+        const list = await api<Thread[]>("/api/ai/chat?scope=ask");
+        const prev = list.find((x) => x.threadId.startsWith(`${opts.threadPrefix}:`));
+        if (prev && !off) { await loadThread(prev, true); return; }
+      } catch { /* no history yet */ }
+      if (!off) setReady(true);
+    })();
+    return () => { off = true; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // a new lesson doubt starts with its full explanation right away
   const autoSent = useRef(false);
   useEffect(() => {
-    if (opts?.autoSend && !autoSent.current && status?.enabled) { autoSent.current = true; void send(opts.autoSend); }
-  }, [status?.enabled]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (ready && opts?.autoSend && !autoSent.current && status?.enabled) { autoSent.current = true; void send(opts.autoSend); }
+  }, [status?.enabled, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   // follow the conversation; on open (no messages yet) stay at the top so the selected text is visible
   useEffect(() => { if (msgs.length || busy) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, busy]);
 
 
   const langInstr = answerLang === "hi"
-    ? "Answer in simple Hindi (Devanagari script). Keep technical terms, code and product names in English."
+    ? "Answer in हिंदी + English: simple Hindi sentences in Devanagari script, with every technical/exam term, formula and name in English letters."
     : "Answer in clear, simple English.";
 
   async function send(question: string) {
@@ -332,16 +401,17 @@ function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOp
     if (!q || busy) return;
     const first = msgs.length === 0;
     const content = first
-      ? opts?.context
-        ? `${opts.context}\n\nMy doubt: ${q}\n\n${langInstr}`
+      ? context
+        ? `${context}\n\nMy doubt: ${q}\n\n${langInstr}`
         : `I selected this text on the page "${document.title}" (${path}):\n"""\n${quote}\n"""\n\nMy question: ${q}\n\n${langInstr}`
       : `${q}\n\n${langInstr}`;
     setMsgs((m) => [...m, { role: "user", content, shown: q }]);
-    setInput("");
+    setInput(""); setView("chat");
     setBusy(true); setErr(null);
     try {
       const r = await api<{ reply: string }>("/api/ai/chat", { body: { threadId: threadId.current, mode, message: content, topicId, lang: answerLang } });
       setMsgs((m) => [...m, { role: "assistant", content: r.reply }]);
+      void history.mutate();
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally { setBusy(false); }
@@ -391,31 +461,71 @@ function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOp
           <span className="absolute left-1/2 top-1/2 h-10 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-border group-hover:bg-accent" />
         </div>
         {/* header */}
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3 md:h-[45px]">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-base text-accent-fg md:h-7 md:w-7 md:text-sm" aria-hidden>✨</span>
-          <div className="min-w-0 flex-1 leading-tight">
-            <h2 className="truncate text-sm font-semibold">{opts?.title ?? t("Ask AI", "AI से पूछें")}</h2>
-            <p className="truncate text-[11px] text-muted">{opts?.subtitle ?? t("About the text you selected", "आपके चुने गए टेक्स्ट के बारे में")}</p>
+        <header className="shrink-0 border-b border-border bg-panel">
+          <div className="flex h-14 items-center gap-2 px-3 md:h-[52px]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand text-sm shadow-brand" aria-hidden>✨</span>
+            <div className="min-w-0 flex-1 leading-tight">
+              <h2 className="truncate text-sm font-semibold">{opts?.title ?? (inGovt ? t("AI teacher", "AI teacher") : t("Ask AI", "AI से पूछें"))}</h2>
+              <p className="truncate text-[11px] text-muted">{loaded ? loaded.title : opts?.subtitle ?? t("About the text you selected", "आपके चुने गए टेक्स्ट के बारे में")}</p>
+            </div>
+            <button onClick={cycleWidth} className={clsx(iconBtn, "hidden sm:flex")} title={t("Wider / narrower (or drag the left edge)", "चौड़ा / पतला (या बाईं किनारी खींचें)")} aria-label={t("Change panel width", "Panel की चौड़ाई बदलें")}>⇔</button>
+            <button onClick={onClose} className={iconBtn} aria-label={t("Close", "बंद करें")}>✕</button>
           </div>
-          <div className="flex h-8 items-center overflow-hidden rounded-md border border-border text-xs" role="group" aria-label={t("Answer language", "जवाब की भाषा")}>
-            <button className={clsx("h-full px-2.5", answerLang === "en" ? "bg-accent text-accent-fg" : "hover:bg-panel-2")} onClick={() => setAnswerLang("en")} aria-pressed={answerLang === "en"}>EN</button>
-            <button className={clsx("h-full px-2.5", answerLang === "hi" ? "bg-accent text-accent-fg" : "hover:bg-panel-2")} onClick={() => setAnswerLang("hi")} aria-pressed={answerLang === "hi"}>हिंदी</button>
+          <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2 [&_button]:whitespace-nowrap">
+            <div className="flex overflow-hidden rounded-lg border border-border text-xs" role="tablist" aria-label={t("Chat or history", "Chat या history")}>
+              <button role="tab" aria-selected={view === "chat"} onClick={() => setView("chat")} className={clsx("px-2 py-1 font-semibold", view === "chat" ? "bg-brand" : "hover:bg-panel-2")}>💬 {t("Chat", "Chat")}</button>
+              <button role="tab" aria-selected={view === "history"} onClick={() => { setView("history"); void history.mutate(); }} className={clsx("px-2 py-1 font-semibold", view === "history" ? "bg-brand" : "hover:bg-panel-2")}>🕘 {t("History", "History")}{history.data?.length ? ` (${history.data.length})` : ""}</button>
+            </div>
+            <button onClick={newChat} className="rounded-lg border border-border px-2 py-1 text-xs font-semibold hover:border-accent hover:text-accent" title={t("Start a new chat", "नया chat शुरू करें")}>＋ {t("New", "नया")}</button>
+            <div className="ml-auto flex overflow-hidden rounded-lg border border-border text-xs" role="group" aria-label={t("Answer language", "जवाब की भाषा")}>
+              <button className={clsx("px-2 py-1 font-semibold", answerLang === "en" ? "bg-brand" : "hover:bg-panel-2")} onClick={() => setAnswerLang("en")} aria-pressed={answerLang === "en"} title="Answers in English">EN</button>
+              <button className={clsx("px-2 py-1 font-semibold", answerLang === "hi" ? "bg-brand" : "hover:bg-panel-2")} onClick={() => setAnswerLang("hi")} aria-pressed={answerLang === "hi"} title="हिंदी में समझाना, technical words English में">हिंदी+EN</button>
+            </div>
           </div>
-          <button onClick={cycleWidth} className={clsx(iconBtn, "hidden sm:flex")} title={t("Wider / narrower (or drag the left edge)", "चौड़ा / पतला (या बाईं किनारी खींचें)")} aria-label={t("Change panel width", "Panel की चौड़ाई बदलें")}>⇔</button>
-          <button onClick={onClose} className={iconBtn} aria-label={t("Close", "बंद करें")}>✕</button>
         </header>
 
+        {/* history */}
+        {view === "history" && (
+          <div className="flex-1 overflow-y-auto bg-bg px-3 py-3">
+            <p className="mb-2 px-1 text-xs text-muted">{t("Your saved chats — tap one to open it and continue.", "आपके saved chats — खोलने और आगे पूछने के लिए tap करें।")}</p>
+            {!history.data ? <p className="px-1 text-sm text-muted">{t("Loading…", "लोड हो रहा है…")}</p> : history.data.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted">{t("No chats yet. Ask a doubt on any lesson or select text and press Ask AI.", "अभी कोई chat नहीं। किसी lesson पर doubt पूछें या text चुनकर Ask AI दबाएँ।")}</p>
+            ) : (
+              <ul className="space-y-2">
+                {history.data.map((th) => (
+                  <li key={th.threadId} className={clsx("group flex items-start gap-2 rounded-xl border bg-panel p-2.5 transition hover:border-accent/60 hover:shadow-sm", th.threadId === threadId.current ? "border-accent" : "border-border")}>
+                    <button onClick={() => void loadThread(th)} className="min-w-0 flex-1 text-left">
+                      <div className="flex items-center gap-1.5 text-[11px] text-muted"><span>{th.mode === "exam_doubt" ? "📘" : "📎"}</span><span>{ago(th.last, lang === "hi")}</span><span>· {Math.ceil(th.messages / 2)} {t("Q", "प्रश्न")}</span>{th.threadId === threadId.current && <span className="font-semibold text-accent">· {t("open", "खुला")}</span>}</div>
+                      <div className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug">{th.title || t("(untitled)", "(बिना नाम)")}</div>
+                      {th.lastQuestion && <div className="mt-0.5 line-clamp-1 text-xs text-muted">↳ {th.lastQuestion}</div>}
+                    </button>
+                    <button onClick={() => void removeThread(th)} className="shrink-0 rounded-md p-1 text-xs text-muted opacity-60 hover:bg-bad/10 hover:text-bad group-hover:opacity-100" aria-label={t("Delete chat", "Chat हटाएँ")}>🗑</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
         {/* body */}
-        <div className="flex-1 space-y-4 overflow-y-auto bg-bg px-4 py-4">
-          {/* selected text */}
-          <section className="important-note rounded-lg border-l-4 px-3 py-2.5">
-            <div className="mb-1 flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wide">📎 {opts?.context ? t("Your lesson", "आपका lesson") : t("Selected text", "चुना गया टेक्स्ट")}</span>
-              <ListenButton text={quote} size="xs" variant="icon" />
-            </div>
-            <p className={clsx("whitespace-pre-wrap text-sm leading-relaxed", !showFull && "line-clamp-4")}>{quote}</p>
-            {quote.length > 220 && <button className="mt-1 text-xs font-medium underline" onClick={() => setShowFull(!showFull)}>{showFull ? t("Show less", "कम दिखाएँ") : t("Show all", "पूरा दिखाएँ")}</button>}
-          </section>
+        <div className={clsx("flex-1 space-y-4 overflow-y-auto bg-bg px-4 py-4", view !== "chat" && "hidden")}>
+          {loaded && (
+            <section className="flex flex-wrap items-center gap-2 rounded-xl bg-accent/10 px-3 py-2 text-xs ring-1 ring-accent/25">
+              <span>🕘 {loaded.resumed ? t("Your last chat on this lesson", "इस lesson पर आपका पिछला chat") : t("Saved chat", "Saved chat")} · {ago(loaded.last, lang === "hi")}</span>
+              <button onClick={newChat} className="ml-auto rounded-md bg-panel px-2 py-0.5 font-semibold ring-1 ring-border hover:ring-accent">＋ {t("New chat", "नया chat")}</button>
+            </section>
+          )}
+          {/* selected text / lesson */}
+          {!loaded && (
+            <section className="important-note rounded-xl border-l-4 px-3 py-2.5">
+              <div className="mb-1 flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wide">📎 {opts?.context ? t("Your lesson", "आपका lesson") : t("Selected text", "चुना गया टेक्स्ट")}</span>
+                <ListenButton text={quote} size="xs" variant="icon" />
+              </div>
+              <p className={clsx("whitespace-pre-wrap text-sm leading-relaxed", !showFull && "line-clamp-4")}>{quote}</p>
+              {quote.length > 220 && <button className="mt-1 text-xs font-medium underline" onClick={() => setShowFull(!showFull)}>{showFull ? t("Show less", "कम दिखाएँ") : t("Show all", "पूरा दिखाएँ")}</button>}
+            </section>
+          )}
 
           {aiOff && (
             <section className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-sm">
@@ -447,7 +557,7 @@ function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOp
           {/* conversation */}
           {msgs.map((m, i) => m.role === "user" ? (
             <div key={i} className="flex justify-end">
-              <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-accent px-3.5 py-2 text-sm text-accent-fg">{m.shown ?? m.content}</div>
+              <div className="max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-brand px-3.5 py-2 text-sm shadow-brand">{m.shown ?? m.content}</div>
             </div>
           ) : (
             <article key={i} className="rounded-xl border border-border bg-panel">

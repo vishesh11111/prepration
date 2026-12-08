@@ -30,7 +30,7 @@ export function needsRewrite(text: string, lang: UiLang): boolean {
 }
 
 const REWRITE: Record<UiLang, string> = {
-  hi: "Rewrite the student's text in natural, simple Hindi written in Devanagari script (हिंदी). Keep the meaning, Markdown structure, headings, bullet points and code blocks exactly. Keep code, technical terms (call stack, function, API …) and product names in English letters. Output only the rewritten text.",
+  hi: "Rewrite the student's text in \"हिंदी + English\": simple Hindi sentences in Devanagari script, with every technical/exam term, formula, abbreviation, product name and code kept in English letters (e.g. \"Cloze test में पहले पूरा passage पढ़ो\"). Keep the meaning, Markdown structure, headings, bullet points and code blocks exactly. Output only the rewritten text.",
   en: "Rewrite the student's text in clear, simple English. Keep the meaning, Markdown structure, headings, bullet points and code blocks exactly. Output only the rewritten text.",
 };
 

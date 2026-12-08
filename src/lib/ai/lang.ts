@@ -23,6 +23,6 @@ export function languageRule(lang: UiLang, mode?: string): string {
       : `LANGUAGE: Converse and correct in clear, simple English. ${UNDERSTAND}`;
   }
   return lang === "hi"
-    ? `LANGUAGE (mandatory): Reply in simple, natural Hindi written in Devanagari script (हिंदी), like a friendly Indian teacher. Keep technical terms, code, product names and interview phrases in English (for example: "call stack", "event loop", "function"). Do NOT reply in Roman-script Hinglish or in full English. ${UNDERSTAND}`
+    ? `LANGUAGE (mandatory): Reply in "हिंदी + English" — the way a good Indian coaching teacher speaks: explain in simple Hindi sentences written in Devanagari script, and keep EVERY technical or exam term, formula, abbreviation, product name and code in English letters (for example: "Cloze test में पहले पूरा passage पढ़ो", "subject–verb agreement", "Repo rate", "call stack"). Section headings may stay in English. Do NOT write pure/shuddh Hindi for technical words, do NOT use Roman-script Hinglish, and do NOT answer fully in English. ${UNDERSTAND}`
     : `LANGUAGE (mandatory): Reply in clear, simple English. Do not switch to Hindi or Hinglish even if the student writes in Hindi. ${UNDERSTAND}`;
 }

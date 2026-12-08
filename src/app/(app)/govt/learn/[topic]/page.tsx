@@ -132,6 +132,7 @@ export default function LearnTopicPage({ params }: { params: Promise<{ topic: st
     openAsk(`${topic.name} — ${t("Lesson", "Lesson")} ${cur + 1}: ${steps[cur]}`, {
       mode: "exam_doubt",
       topicId,
+      threadPrefix: `doubt:${topicId}:${cur}`,
       title: t("Lesson doubt — AI teacher", "Lesson doubt — AI teacher"),
       subtitle: `${topic.name} · ${t("Lesson", "Lesson")} ${cur + 1}/${steps.length}`,
       context,
