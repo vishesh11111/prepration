@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import clsx from "clsx";
-import { api } from "@/lib/client";
 import { PrefsProvider, usePrefs, useT } from "./Prefs";
 import { MiniPlayer, ReadPageButton } from "./Speak";
 import { SelectionTools, useAskAI } from "./SelectionTools";
+import { AccountMenu, useAccount } from "./AccountMenu";
+import { COURSE, groupVisible } from "@/lib/account";
 
 const NAV: { group: string; items: [string, string][] }[] = [
   { group: "Today", items: [["/dashboard", "Dashboard"], ["/calendar", "Study calendar"], ["/flashcards", "Flashcards"], ["/today", "Today's plan"], ["/schedule", "Day-by-day schedule"], ["/timetable", "Weekly timetable"]] },
@@ -18,7 +19,7 @@ const NAV: { group: string; items: [string, string][] }[] = [
   { group: "Science", items: [["/science/human-body", "Human body (3D)"]] },
   { group: "Progress", items: [["/progress", "Progress tracking"], ["/skill-gap", "Skill gap analysis"], ["/assessments", "Monthly assessments"]] },
   { group: "Career", items: [["/career", "Germany job prep"], ["/profile", "Profile & resume"], ["/resume-analyzer", "Resume skill analyser"], ["/cv", "CV generator"], ["/cover-letter", "Cover letters"], ["/jobs", "Job tracker"], ["/visa", "Visa & documents"]] },
-  { group: "Workspace", items: [["/notes", "Notes & bookmarks"], ["/settings", "Settings"]] },
+  { group: "Workspace", items: [["/account", "My account"], ["/notes", "Notes & bookmarks"], ["/settings", "Settings"]] },
 ];
 
 /** Hindi labels for the navigation (technical product names stay in English). */
@@ -31,7 +32,7 @@ const NAV_HI: Record<string, string> = {
   "System design academy": "सिस्टम डिज़ाइन", "Architecture diagrams": "आर्किटेक्चर डायग्राम", "Capstone projects": "कैपस्टोन प्रोजेक्ट",
   "English trainer": "इंग्लिश ट्रेनर", "Mock interviews": "मॉक इंटरव्यू", "Progress tracking": "प्रगति ट्रैकिंग", "Skill gap analysis": "स्किल गैप",
   "Monthly assessments": "मासिक टेस्ट", "Germany job prep": "जर्मनी जॉब तैयारी", "Profile & resume": "प्रोफ़ाइल और रिज़्यूमे", "Resume skill analyser": "रिज़्यूमे विश्लेषण",
-  "CV generator": "CV बनाएँ", "Cover letters": "कवर लेटर", "Job tracker": "जॉब ट्रैकर", "Visa & documents": "वीज़ा और दस्तावेज़", "Notes & bookmarks": "नोट्स और बुकमार्क", Settings: "सेटिंग्स",
+  "CV generator": "CV बनाएँ", "Cover letters": "कवर लेटर", "Job tracker": "जॉब ट्रैकर", "Visa & documents": "वीज़ा और दस्तावेज़", "Notes & bookmarks": "नोट्स और बुकमार्क", "My account": "मेरा अकाउंट", Settings: "सेटिंग्स",
 };
 
 /** Header switches: interface language, voice gender and speaking speed. */
@@ -85,8 +86,14 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const { prefs } = usePrefs();
   const hi = (en: string) => (prefs.lang === "hi" ? NAV_HI[en] ?? en : en);
   const path = usePathname();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const { prefs: course } = useAccount();
+  const [showAll, setShowAll] = useState(false);
+  const main = COURSE[course.main];
+  // the student's courses first (main course on top), then common tools; other courses only on "show all"
+  const groupRank = (g: string) => { const i = course.courses.findIndex((c) => COURSE[c].groups.includes(g)); return i < 0 ? 99 : i; };
+  const navGroups = NAV.filter((g) => showAll || groupVisible(g.group, course)).map((g, i) => ({ g, i })).sort((a, b) => groupRank(a.g.group) - groupRank(b.g.group) || a.i - b.i).map((x) => x.g);
+  const hiddenCount = NAV.filter((g) => !groupVisible(g.group, course)).length;
   useEffect(() => {
     setOpen(false);
   }, [path]);
@@ -100,12 +107,12 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   return (
     <div className={clsx("min-h-screen lg:grid md:items-start", cols)}>
       <aside className={clsx("no-print fixed inset-y-0 left-0 z-30 w-60 overflow-y-auto border-r border-border bg-panel p-3 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
-        <Link href="/dashboard" className="mb-4 block px-2">
-          <div className="text-sm font-semibold">Germany IT Career Academy</div>
-          <div className="text-xs text-muted">{t("10-month job readiness", "10 महीने में जॉब की तैयारी")}</div>
+        <Link href={main.home} className="mb-4 block px-2">
+          <div className="text-sm font-semibold">{main.icon} {main.id === "germany-it" ? "Germany IT Career Academy" : t(main.name, main.hi)}</div>
+          <div className="text-xs text-muted">{main.id === "germany-it" ? t("10-month job readiness", "10 महीने में जॉब की तैयारी") : t("Your main course", "आपका मुख्य कोर्स")}</div>
         </Link>
         <nav aria-label="Main">
-          {NAV.map((g) => (
+          {navGroups.map((g) => (
             <div key={g.group} className="mb-3">
               <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{hi(g.group)}</div>
               {g.items.map(([href, label]) => (
@@ -115,6 +122,12 @@ function ShellInner({ children }: { children: React.ReactNode }) {
               ))}
             </div>
           ))}
+          {hiddenCount > 0 && (
+            <div className="mt-2 space-y-1 border-t border-border px-2 pt-2 text-xs">
+              <button onClick={() => setShowAll((x) => !x)} className="block text-accent hover:underline">{showAll ? t("Show only my courses", "सिर्फ़ मेरे कोर्स दिखाओ") : t(`Show all sections (+${hiddenCount})`, `सारे sections दिखाओ (+${hiddenCount})`)}</button>
+              <Link href="/account#courses" className="block text-muted hover:underline">{t("Change my courses", "मेरे कोर्स बदलें")}</Link>
+            </div>
+          )}
         </nav>
       </aside>
       {open && <div className="fixed inset-0 z-20 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />}
@@ -125,13 +138,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           <LangVoiceControls />
           <ReadPageButton />
           <ThemeToggle />
-          <button
-            className="rounded-md border border-border px-2 py-1 text-xs hover:bg-panel-2"
-            aria-label={t("Sign out", "साइन आउट")}
-            onClick={async () => { await api("/api/auth/logout", { method: "POST" }); router.push("/login"); }}
-          >
-            <span aria-hidden className="@md:hidden">⎋</span><span className="hidden @md:inline">{t("Sign out", "साइन आउट")}</span>
-          </button>
+          <AccountMenu />
         </header>
         <main className={clsx("mx-auto px-4 py-6", path?.startsWith("/calendar") || path?.startsWith("/earth") || path?.startsWith("/galaxy") || path?.startsWith("/science") ? "max-w-none" : "max-w-6xl")}>{children}</main>
       </div>

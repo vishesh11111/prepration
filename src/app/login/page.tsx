@@ -16,7 +16,7 @@ export default function LoginPage() {
   useEffect(() => {
     api<{ needsSetup: boolean; authenticated: boolean }>("/api/auth/status").then((s) => {
       if (s.needsSetup) router.replace("/setup");
-      else if (s.authenticated) router.replace("/dashboard");
+      else if (s.authenticated) router.replace("/");
       setNeedsSetup(s.needsSetup);
     }).catch(() => {});
   }, [router]);
@@ -28,7 +28,7 @@ export default function LoginPage() {
     try {
       await api("/api/auth/login", { body: { email, password } });
       const returnTo = new URLSearchParams(window.location.search).get("returnTo");
-      router.push(returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/dashboard");
+      router.push(returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/");
     } catch (err) {
       setError(err);
     } finally {
