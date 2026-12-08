@@ -12,6 +12,7 @@ import { HL_THEORY } from "./theory";
 import { HL_MATH_AI } from "./math-ai";
 import { HL_APTITUDE } from "./aptitude";
 import { HL_PAPER1 } from "./paper1";
+import { HL_SYLLABUS } from "./syllabus";
 
 export const HINGLISH_TOPICS: Record<string, HinglishTopic> = {
   ...HL_DBMS,
@@ -26,4 +27,5 @@ export const HINGLISH_TOPICS: Record<string, HinglishTopic> = {
   ...HL_MATH_AI,
   ...HL_APTITUDE,
   ...HL_PAPER1,
+  ...HL_SYLLABUS,
 };

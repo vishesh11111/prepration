@@ -53,16 +53,16 @@ function typeTopics(exam: ExamId, kinds: QKind[]) {
 
 /** UGC NET Paper 2 units (code 87) → topics. */
 export const NET_UNITS: { unit: number; name: string; topics: string[] }[] = [
-  { unit: 1, name: "Discrete Structures & Optimization", topics: ["discrete", "engmath", "optimization"] },
-  { unit: 2, name: "Computer System Architecture", topics: ["digital-logic", "coa-arch"] },
-  { unit: 3, name: "Programming Languages & Computer Graphics", topics: ["prog-c", "prog-oop", "web-basics", "cg"] },
-  { unit: 4, name: "Database Management Systems", topics: ["dbms-er", "dbms-normal", "dbms-sql", "dbms-txn", "dbms-index", "dbms-adv", "dwdm"] },
-  { unit: 5, name: "System Software & Operating System", topics: ["syssoft", "os-process", "os-sync", "os-memory", "os-storage"] },
-  { unit: 6, name: "Software Engineering", topics: ["se-sdlc", "se-testing"] },
-  { unit: 7, name: "Data Structures & Algorithms", topics: ["ds-linear", "ds-trees", "ds-graphs", "algo-sort", "algo-design"] },
-  { unit: 8, name: "Theory of Computation & Compilers", topics: ["toc", "compiler"] },
-  { unit: 9, name: "Data Communication & Computer Networks", topics: ["cn-models", "cn-ip", "cn-transport", "cn-datalink", "cn-app", "cn-mobile", "sec-crypto", "cloud"] },
-  { unit: 10, name: "Artificial Intelligence", topics: ["ai-basics", "ai-advanced"] },
+  { unit: 1, name: "Discrete Structures & Optimization", topics: ["discrete", "discrete-adv", "engmath", "optimization"] },
+  { unit: 2, name: "Computer System Architecture", topics: ["digital-logic", "coa-arith", "coa-arch", "coa-micro", "coa-parallel"] },
+  { unit: 3, name: "Programming Languages & Computer Graphics", topics: ["prog-c", "prog-oop", "prog-lang", "web-basics", "cg", "cg-advanced"] },
+  { unit: 4, name: "Database Management Systems", topics: ["dbms-er", "dbms-normal", "dbms-sql", "dbms-theory", "dbms-txn", "dbms-index", "dbms-adv", "dwdm"] },
+  { unit: 5, name: "System Software & Operating System", topics: ["syssoft", "os-process", "os-sync", "os-memory", "os-storage", "os-advanced", "os-linux"] },
+  { unit: 6, name: "Software Engineering", topics: ["se-sdlc", "se-testing", "se-advanced"] },
+  { unit: 7, name: "Data Structures & Algorithms", topics: ["ds-linear", "ds-trees", "ds-graphs", "ds-advanced", "algo-sort", "algo-design", "algo-advanced"] },
+  { unit: 8, name: "Theory of Computation & Compilers", topics: ["toc", "toc-advanced", "compiler", "compiler-backend"] },
+  { unit: 9, name: "Data Communication & Computer Networks", topics: ["cn-physical", "cn-models", "cn-ip", "cn-transport", "cn-datalink", "cn-advanced", "cn-app", "cn-mobile", "sec-crypto", "cloud"] },
+  { unit: 10, name: "Artificial Intelligence", topics: ["ai-basics", "ai-advanced", "ai-knowledge"] },
 ];
 
 export function testSeries(exam: ExamId): SeriesGroup[] {

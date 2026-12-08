@@ -5173,3 +5173,7 @@ export const LESSON_LINKS: Record<string, LessonLinks[]> = {
   }
  ]
 };
+
+// full-syllabus lessons
+import { LESSON_LINKS_SYLLABUS } from "./lessons-syllabus";
+Object.assign(LESSON_LINKS, LESSON_LINKS_SYLLABUS);

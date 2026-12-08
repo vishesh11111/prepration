@@ -1,0 +1,858 @@
+/**
+ * Article links for the full-syllabus lessons (packs/syllabus-*.ts), aligned 1:1 with their lesson steps.
+ * Every URL was fetched and returned HTTP 200 (Dec 2026). Lesson videos come from the subject playlists.
+ */
+import type { LessonLinks } from "./lessons";
+
+export const LESSON_LINKS_SYLLABUS: Record<string, LessonLinks[]> = {
+ "coa-arith": [
+  {
+   "q": "gray code bcd hamming code",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Hamming_code",
+    "title": "Hamming code",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "2's complement overflow",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Two%27s_complement",
+    "title": "Two's complement",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "ieee 754 floating point",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/IEEE_754",
+    "title": "IEEE 754",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "booth multiplication algorithm",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Booth%27s_multiplication_algorithm",
+    "title": "Booth's multiplication algorithm",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "restoring division carry lookahead adder",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Carry-lookahead_adder",
+    "title": "Carry-lookahead adder",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "coa-micro": [
+  {
+   "q": "register transfer language",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Register-transfer_level",
+    "title": "Register-transfer level",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "micro operations arithmetic logic shift",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Bitwise_operation",
+    "title": "Bitwise operation",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "mano basic computer instruction cycle",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Instruction_cycle",
+    "title": "Instruction cycle",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "microprogrammed control unit",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Microcode",
+    "title": "Microcode",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "stack machine zero address instruction",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Stack_machine",
+    "title": "Stack machine",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "8085 8086 microprocessor architecture",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Intel_8086",
+    "title": "Intel 8086",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "coa-parallel": [
+  {
+   "q": "memory interfacing associative memory",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Content-addressable_memory",
+    "title": "Content-addressable memory",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "asynchronous data transfer handshaking daisy chain",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Daisy_chain_(electrical_engineering)",
+    "title": "Daisy chain (electrical engineering)",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "flynn taxonomy vector processor amdahl",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Flynn%27s_taxonomy",
+    "title": "Flynn's taxonomy",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "cache coherence mesi multiprocessor",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/MESI_protocol",
+    "title": "MESI protocol",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "cn-physical": [
+  {
+   "q": "nyquist shannon channel capacity",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Shannon%E2%80%93Hartley_theorem",
+    "title": "Shannon–Hartley theorem",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "transmission propagation delay bandwidth delay product",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Bandwidth-delay_product",
+    "title": "Bandwidth-delay product",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "line coding manchester nrz",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Manchester_code",
+    "title": "Manchester code",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "multiplexing fdm tdm wdm spread spectrum",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Multiplexing",
+    "title": "Multiplexing",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "circuit switching packet switching virtual circuit",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Packet_switching",
+    "title": "Packet switching",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "cn-advanced": [
+  {
+   "q": "hdlc ppp bit stuffing",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/High-Level_Data_Link_Control",
+    "title": "High-Level Data Link Control",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "cdma walsh code tdma fdma",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Code-division_multiple_access",
+    "title": "Code-division multiple access",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "ip fragmentation multicast igmp",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/IP_fragmentation",
+    "title": "IP fragmentation",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "token bucket leaky bucket qos",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Token_bucket",
+    "title": "Token bucket",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "berkeley sockets api",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Berkeley_sockets",
+    "title": "Berkeley sockets",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "os-advanced": [
+  {
+   "q": "microkernel monolithic system call",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/System_call",
+    "title": "System call",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "inter process communication pipes message passing",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Inter-process_communication",
+    "title": "Inter-process communication",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "rate monotonic earliest deadline first",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Rate-monotonic_scheduling",
+    "title": "Rate-monotonic scheduling",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "working set model memory mapped file",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Working_set",
+    "title": "Working set",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "access control matrix capability list",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Access_control_matrix",
+    "title": "Access control matrix",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "hypervisor type 1 type 2 virtualization",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Hypervisor",
+    "title": "Hypervisor",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "os-linux": [
+  {
+   "q": "linux completely fair scheduler",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Completely_Fair_Scheduler",
+    "title": "Completely Fair Scheduler",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "linux file permissions chmod",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Chmod",
+    "title": "chmod",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "windows nt architecture ntfs",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Architecture_of_Windows_NT",
+    "title": "Architecture of Windows NT",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "distributed file system nfs lamport clock",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Lamport_timestamp",
+    "title": "Lamport timestamp",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "dbms-theory": [
+  {
+   "q": "3 tier architecture database",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Multitier_architecture",
+    "title": "Multitier architecture",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "enhanced er model specialization generalization",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Enhanced_entity%E2%80%93relationship_model",
+    "title": "Enhanced entity–relationship model",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "tuple relational calculus",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Tuple_relational_calculus",
+    "title": "Tuple relational calculus",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "query optimization join algorithms",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Query_optimization",
+    "title": "Query optimization",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "bell lapadula model database security",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Bell%E2%80%93LaPadula_model",
+    "title": "Bell–LaPadula model",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "ds-advanced": [
+  {
+   "q": "sparse matrix representation",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Sparse_matrix",
+    "title": "Sparse matrix",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "threaded binary tree",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Threaded_binary_tree",
+    "title": "Threaded binary tree",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "red black tree b star tree",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Red%E2%80%93black_tree",
+    "title": "Red–black tree",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "disjoint set union find trie",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Disjoint-set_data_structure",
+    "title": "Disjoint-set data structure",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "algo-advanced": [
+  {
+   "q": "comparison sort lower bound decision tree",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Comparison_sort",
+    "title": "Comparison sort",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "ford fulkerson max flow min cut",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Ford%E2%80%93Fulkerson_algorithm",
+    "title": "Ford–Fulkerson algorithm",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "kmp string matching",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Knuth%E2%80%93Morris%E2%80%93Pratt_algorithm",
+    "title": "Knuth–Morris–Pratt algorithm",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "euclidean algorithm modular exponentiation fft",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Euclidean_algorithm",
+    "title": "Euclidean algorithm",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "approximation algorithm randomized algorithm",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Approximation_algorithm",
+    "title": "Approximation algorithm",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "toc-advanced": [
+  {
+   "q": "arden theorem regular expression",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Arden%27s_rule",
+    "title": "Arden's rule",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "moore machine mealy machine",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Mealy_machine",
+    "title": "Mealy machine",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "chomsky normal form greibach cyk",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Chomsky_normal_form",
+    "title": "Chomsky normal form",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "linear bounded automaton context sensitive",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Linear_bounded_automaton",
+    "title": "Linear bounded automaton",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "rice theorem post correspondence problem",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Rice%27s_theorem",
+    "title": "Rice's theorem",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "compiler-backend": [
+  {
+   "q": "attribute grammar s attributed l attributed",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Attribute_grammar",
+    "title": "Attribute grammar",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "activation record call stack",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Call_stack",
+    "title": "Call stack",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "parameter passing evaluation strategy scoping",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Evaluation_strategy",
+    "title": "Evaluation strategy",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "basic block flow graph dag",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Basic_block",
+    "title": "Basic block",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "data flow analysis live variables",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Data-flow_analysis",
+    "title": "Data-flow analysis",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "register allocation graph coloring",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Register_allocation",
+    "title": "Register allocation",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "discrete-adv": [
+  {
+   "q": "mathematical induction",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Mathematical_induction",
+    "title": "Mathematical induction",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "recurrence relation characteristic equation",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Recurrence_relation",
+    "title": "Recurrence relation",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "generating function stars and bars",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Generating_function",
+    "title": "Generating function",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "ring integral domain field group homomorphism",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Ring_(mathematics)",
+    "title": "Ring (mathematics)",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "quine mccluskey algorithm",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Quine%E2%80%93McCluskey_algorithm",
+    "title": "Quine–McCluskey algorithm",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "engmath-adv": [
+  {
+   "q": "lu decomposition",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/LU_decomposition",
+    "title": "LU decomposition",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "mean value theorem rolle",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Mean_value_theorem",
+    "title": "Mean value theorem",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "definite integral properties",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Integral",
+    "title": "Integral",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "standard deviation variance",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Standard_deviation",
+    "title": "Standard deviation",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "se-advanced": [
+  {
+   "q": "requirements engineering elicitation",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Requirements_engineering",
+    "title": "Requirements engineering",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "software design patterns gof",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Software_design_pattern",
+    "title": "Software design pattern",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "mccall quality model iso 9126",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/ISO/IEC_9126",
+    "title": "ISO/IEC 9126",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "risk management rmmm earned value",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Earned_value_management",
+    "title": "Earned value management",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "mtbf mttr availability software reliability",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Mean_time_between_failures",
+    "title": "Mean time between failures",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "prog-lang": [
+  {
+   "q": "programming paradigm binding time",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Programming_paradigm",
+    "title": "Programming paradigm",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "backus naur form ebnf",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Extended_Backus%E2%80%93Naur_form",
+    "title": "Extended Backus–Naur form",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "strong and weak typing type system",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Strong_and_weak_typing",
+    "title": "Strong and weak typing",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "garbage collection reference counting",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Garbage_collection_(computer_science)",
+    "title": "Garbage collection (computer science)",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "java servlet jsp life cycle",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Jakarta_Servlet",
+    "title": "Jakarta Servlet",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "cg-advanced": [
+  {
+   "q": "midpoint ellipse algorithm",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Midpoint_circle_algorithm",
+    "title": "Midpoint circle algorithm",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "flood fill boundary fill scan line",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Flood_fill",
+    "title": "Flood fill",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "3d rotation matrix transformation",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Rotation_matrix",
+    "title": "Rotation matrix",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "bezier curve b spline",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/B%C3%A9zier_curve",
+    "title": "Bézier curve",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "phong shading gouraud illumination",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Phong_reflection_model",
+    "title": "Phong reflection model",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "ai-knowledge": [
+  {
+   "q": "frames scripts conceptual dependency",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Conceptual_dependency_theory",
+    "title": "Conceptual dependency theory",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "fuzzy set membership function",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Fuzzy_set",
+    "title": "Fuzzy set",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "fuzzy inference mamdani defuzzification",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Defuzzification",
+    "title": "Defuzzification",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "multi agent system bdi contract net",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Multi-agent_system",
+    "title": "Multi-agent system",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "reinforcement learning q learning",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Q-learning",
+    "title": "Q-learning",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "apt-spatial": [
+  {
+   "q": "mirror image water image reasoning",
+   "article": {
+    "url": "https://www.indiabix.com/non-verbal-reasoning/mirror-images/",
+    "title": "Mirror Images",
+    "site": "IndiaBix"
+   }
+  },
+  {
+   "q": "paper folding cutting reasoning",
+   "article": {
+    "url": "https://www.indiabix.com/non-verbal-reasoning/paper-cutting/",
+    "title": "Paper Cutting",
+    "site": "IndiaBix"
+   }
+  },
+  {
+   "q": "cube net dice reasoning",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Net_(polyhedron)",
+    "title": "Net (polyhedron)",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "analogy classification reasoning",
+   "article": {
+    "url": "https://www.indiabix.com/verbal-reasoning/analogy/",
+    "title": "Analogy",
+    "site": "IndiaBix"
+   }
+  }
+ ],
+ "quant-misc": [
+  {
+   "q": "mensuration area volume formulas",
+   "article": {
+    "url": "https://www.indiabix.com/aptitude/volume-and-surface-area/",
+    "title": "Volume and Surface Area",
+    "site": "IndiaBix"
+   }
+  },
+  {
+   "q": "permutation and combination aptitude",
+   "article": {
+    "url": "https://www.indiabix.com/aptitude/permutation-and-combination/",
+    "title": "Permutation and Combination",
+    "site": "IndiaBix"
+   }
+  },
+  {
+   "q": "probability aptitude",
+   "article": {
+    "url": "https://www.indiabix.com/aptitude/probability/",
+    "title": "Probability",
+    "site": "IndiaBix"
+   }
+  },
+  {
+   "q": "problems on ages aptitude",
+   "article": {
+    "url": "https://www.indiabix.com/aptitude/problems-on-ages/",
+    "title": "Problems on Ages",
+    "site": "IndiaBix"
+   }
+  }
+ ],
+ "reason-misc": [
+  {
+   "q": "ranking order seating reasoning",
+   "article": {
+    "url": "https://www.indiabix.com/verbal-reasoning/seating-arrangement/",
+    "title": "Seating Arrangement",
+    "site": "IndiaBix"
+   }
+  },
+  {
+   "q": "machine input output reasoning",
+   "article": {
+    "url": "https://www.indiabix.com/verbal-reasoning/series-completion/",
+    "title": "Series Completion",
+    "site": "IndiaBix"
+   }
+  },
+  {
+   "q": "data sufficiency reasoning",
+   "article": {
+    "url": "https://www.indiabix.com/data-sufficiency/questions-and-answers/",
+    "title": "Data Sufficiency",
+    "site": "IndiaBix"
+   }
+  },
+  {
+   "q": "statement assumption conclusion",
+   "article": {
+    "url": "https://www.indiabix.com/logical-reasoning/statement-and-assumption/",
+    "title": "Statement and Assumption",
+    "site": "IndiaBix"
+   }
+  }
+ ]
+};

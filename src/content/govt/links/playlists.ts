@@ -37,6 +37,7 @@ const BY_TOPIC: Record<string, Playlist[]> = {
   "prog-c": [P("PLBlnK6fEyqRggZZgYpPMUxdY1CYkZtARR", NESO, "C Programming", "en")],
   "prog-oop": [P("PLBlnK6fEyqRhoD7JxXd_untFzygrlOCbT", NESO, "Object Oriented Programming (C++)", "en")],
   "quant-di": [P("PLAr0hfIonl-HBXINrTkxFY_FqVwXcwcr-", "Career Definer", "All Types of Prelims Data Interpretation", "hi")],
+  "prog-lang": [P("PLrjkTql3jnm8d1ddpVKifXO_fPjSKATCp", "Education 4u", "Web Technology (WT)", "hi")],
   "prog-python": [P("PLfMKTvvq5oWEv2a-c6Ne-mBP_FJalX4R8", "Telusko Alien", "Complete Python Course (Hindi)", "hi"), P("PLsyeobzWxl7omDoEYrrf3oXvXxa6MPgek", "Telusko", "Complete Python Course", "en")],
   "cn-mobile": [P("PLrjkTql3jnm-kLRBgIt8kvuwbTScoI2IJ", "Education 4u", "Mobile Computing (MC)", "hi"), P("PLYwpaL_SFmcAjqrKO-b9UMa2AaAlzZY7D", "5 Minutes Engineering", "Mobile Communication", "hi")],
   "p1-research": [P("PLMgC97SmAEO_gsg5t6gtz2bkRJonhumeb", "UGC NET By StudyIQ", "Paper 1 — Research Aptitude", "hi"), P("PLk8aZZBNGpbliq2_j6Rsm9v3Xyp9I3Ags", "PW UGC NET", "UGC NET Paper 1 Complete Course", "hi")],

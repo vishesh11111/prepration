@@ -33,7 +33,11 @@ export type Exam = {
   extra?: { name: string; questions: number; topics: string[] }[];
 };
 
-const IBPS_APT = { "quant-arith": 8, "quant-tsd": 5, "quant-di": 12, "reason-puzzle": 15, "reason-verbal": 10, "eng-grammar": 12, "eng-rc": 13 };
+const IBPS_APT = {
+  "quant-arith": 6, "quant-tsd": 4, "quant-di": 11, "quant-misc": 4, // Quant 25
+  "reason-puzzle": 14, "reason-verbal": 6, "reason-misc": 5, // Reasoning 25
+  "eng-grammar": 12, "eng-rc": 13, // English 25
+};
 
 export const EXAMS: Exam[] = [
   {
@@ -75,15 +79,16 @@ export const EXAMS: Exam[] = [
       { stage: "Mains — Professional Knowledge (50 Q, 100 marks)", topics: {
         "dbms-er": 2, "dbms-normal": 2, "dbms-sql": 3, "dbms-txn": 1, "dbms-index": 1, "dbms-adv": 1,
         "cn-models": 2, "cn-ip": 2, "cn-transport": 2, "cn-datalink": 1, "cn-app": 2,
-        "os-process": 2, "os-sync": 1, "os-memory": 2, "os-storage": 1,
-        "ds-linear": 2, "ds-trees": 1, "ds-graphs": 1, "algo-sort": 1,
-        "se-sdlc": 2, "se-testing": 1, "digital-logic": 1, "coa-arch": 2,
-        "sec-crypto": 2, "sec-threats": 2, "web-basics": 2, "prog-c": 1, "prog-oop": 2, "prog-python": 1, dwdm: 1, cloud: 2, "ai-basics": 1,
+        "os-process": 1, "os-sync": 1, "os-memory": 1, "os-storage": 1,
+        "ds-linear": 1, "ds-trees": 1, "ds-graphs": 1, "algo-sort": 1,
+        "se-sdlc": 1, "se-testing": 1, "digital-logic": 1, "coa-arch": 1,
+        "sec-crypto": 2, "sec-threats": 1, "web-basics": 1, "prog-c": 1, "prog-oop": 1, "prog-python": 1, dwdm: 1, cloud: 1, "ai-basics": 1,
+        "cn-physical": 1, "cn-advanced": 1, "coa-arith": 1, "coa-micro": 1, "os-advanced": 1, "os-linux": 1, "dbms-theory": 1, "se-advanced": 1, "prog-lang": 1,
       } },
       { stage: "Prelims — Professional Knowledge (25 Q, 50 marks)", topics: {
         "dbms-er": 1, "dbms-normal": 1, "dbms-sql": 2, "dbms-txn": 1, "cn-models": 1, "cn-ip": 2, "cn-transport": 1, "cn-app": 1,
         "os-process": 1, "os-sync": 1, "os-memory": 1, "ds-linear": 1, "ds-trees": 1, "se-sdlc": 1, "se-testing": 1,
-        "sec-crypto": 2, "sec-threats": 1, "web-basics": 1, "prog-oop": 1, "coa-arch": 1, cloud: 1, dwdm: 1,
+        "sec-crypto": 1, "sec-threats": 1, "web-basics": 1, "prog-oop": 1, "coa-arch": 1, cloud: 1, dwdm: 1, "cn-physical": 1,
       } },
       { stage: "Prelims — English, Reasoning, Quant (25 Q each)", topics: IBPS_APT },
       { stage: "Mains — Descriptive English (2 Q, 25 marks, qualifying)", topics: { "eng-descriptive": 2 } },
@@ -99,9 +104,9 @@ export const EXAMS: Exam[] = [
   {
     id: "gate-cse", name: "GATE — Computer Science & IT (CS)", short: "GATE CSE", body: "IITs and IISc (organising institute changes every year)",
     post: "M.Tech admission at IITs/NITs and recruitment by PSUs that hire through GATE scores",
-    site: "https://gate2026.iitg.ac.in (GATE 2026 was run by IIT Guwahati — the organising IIT and website change every year)", unit: "marks", negative: 1 / 3,
+    site: "https://gate2027.iitm.ac.in (GATE 2027 is organised by IIT Madras — the organising IIT and website change every year)", unit: "marks", negative: 1 / 3,
     stages: [
-      { name: "Computer-based test", minutes: 180, note: "65 questions, 100 marks. MCQ (negative ⅓ for 1-mark and ⅔ for 2-mark questions), MSQ and NAT (no negative marking).", sections: [
+      { name: "Computer-based test", minutes: 180, note: "65 questions, 100 marks. MCQ (negative ⅓ for 1-mark and ⅔ for 2-mark questions), MSQ and NAT (no negative marking; MSQ has no partial credit). GATE 2027 revised the CS syllabus for Digital Logic, COA and Computer Networks.", sections: [
         { name: "General Aptitude", questions: 10, marks: 15 },
         { name: "Engineering Mathematics", questions: 9, marks: 13 },
         { name: "Computer Science core", questions: 46, marks: 72 },
@@ -113,14 +118,20 @@ export const EXAMS: Exam[] = [
       "Application fee: OBC pays the same as General — the fee concession is only for SC/ST/PwD and female candidates.",
       "For M.Tech admission (COAP/CCMT) and PSU jobs, upload a valid OBC-NCL certificate in the central format; PSU jobs also give +3 years age relaxation.",
     ],
-    timeline: "Registration August–October · Exam in February (GATE 2026 was on 7, 8, 14 and 15 Feb) · Result in March.",
+    timeline: "GATE 2027 (IIT Madras): registration from late August · exams on weekends in February 2027 (6–21 Feb; check your paper's date on the official site) · result in March.",
+    // GATE 2027 marks per section (IIT Madras pattern): GA 15, EM 13, DL 6, COA 8, PDS 15, Algo 7, TOC 6, CD 4, OS 9, DB 7, CN 10.
     weights: [{ stage: "GATE CSE (100 marks)", topics: {
-      "quant-arith": 4, "quant-di": 4, "reason-verbal": 3, "eng-grammar": 4,
-      engmath: 6, discrete: 7, "digital-logic": 5, "coa-arch": 8,
-      "ds-linear": 4, "ds-trees": 4, "ds-graphs": 3, "prog-c": 3, "algo-sort": 4, "algo-design": 5,
-      toc: 8, compiler: 4, "os-process": 3, "os-sync": 3, "os-memory": 3,
-      "dbms-normal": 3, "dbms-sql": 2, "dbms-txn": 1, "dbms-index": 1,
-      "cn-ip": 3, "cn-transport": 3, "cn-datalink": 1, "cn-app": 1,
+      "quant-arith": 3, "quant-di": 3, "quant-misc": 2, "apt-spatial": 3, "reason-misc": 1, "eng-grammar": 2, "eng-rc": 1, // GA 15
+      engmath: 4, "engmath-adv": 2, discrete: 5, "discrete-adv": 2, // EM 13
+      "digital-logic": 5, "coa-arith": 1, // DL 6
+      "coa-arch": 6, "coa-micro": 1, "coa-parallel": 1, // COA 8
+      "ds-linear": 5, "ds-trees": 5, "prog-c": 5, // PDS 15
+      "algo-sort": 2, "algo-design": 3, "ds-graphs": 2, // Algorithms 7
+      toc: 5, "toc-advanced": 1, // TOC 6
+      compiler: 2, "compiler-backend": 2, // CD 4
+      "os-process": 2, "os-sync": 2, "os-memory": 2, "os-storage": 1, "os-advanced": 2, // OS 9
+      "dbms-er": 1, "dbms-normal": 2, "dbms-sql": 1, "dbms-theory": 1, "dbms-txn": 1, "dbms-index": 1, // DB 7
+      "cn-models": 1, "cn-physical": 2, "cn-datalink": 1, "cn-ip": 3, "cn-transport": 2, "cn-app": 1, // CN 10
     } }],
     tips: [
       "General Aptitude (15 marks) + Engineering Maths (13) are the easiest marks — don't skip them.",
@@ -174,16 +185,16 @@ export const EXAMS: Exam[] = [
     // Paper 2: the 10 units of the NTA syllabus (code 87), about 10 questions each.
     weights: [
       { stage: "Paper 2 (100 Q, 10 units)", topics: {
-        discrete: 6, engmath: 1, optimization: 3, // U1 discrete structures & optimization
-        "digital-logic": 5, "coa-arch": 5, // U2 computer system architecture
-        "prog-c": 2, "prog-oop": 3, "web-basics": 1, cg: 4, // U3 programming languages & computer graphics
-        "dbms-er": 2, "dbms-normal": 2, "dbms-sql": 2, "dbms-txn": 1, "dbms-index": 1, "dbms-adv": 1, dwdm: 1, // U4 DBMS
-        syssoft: 2, "os-process": 3, "os-sync": 2, "os-memory": 2, "os-storage": 1, // U5 system software & OS
-        "se-sdlc": 5, "se-testing": 5, // U6 software engineering
-        "ds-linear": 2, "ds-trees": 2, "ds-graphs": 2, "algo-sort": 2, "algo-design": 2, // U7 data structures & algorithms
-        toc: 6, compiler: 4, // U8 theory of computation & compilers
-        "cn-models": 2, "cn-ip": 2, "cn-transport": 1, "cn-datalink": 1, "cn-app": 1, "cn-mobile": 1, "sec-crypto": 1, cloud: 1, // U9 networks
-        "ai-basics": 6, "ai-advanced": 4, // U10 AI
+        discrete: 4, "discrete-adv": 3, optimization: 2, engmath: 1, // U1 discrete structures & optimization
+        "digital-logic": 2, "coa-arith": 2, "coa-arch": 3, "coa-micro": 2, "coa-parallel": 1, // U2 computer system architecture
+        "prog-c": 2, "prog-oop": 2, "prog-lang": 2, "web-basics": 1, cg: 2, "cg-advanced": 1, // U3 programming languages & computer graphics
+        "dbms-er": 1, "dbms-normal": 2, "dbms-sql": 1, "dbms-theory": 1, "dbms-txn": 1, "dbms-index": 1, "dbms-adv": 1, dwdm: 1, // U4 DBMS
+        syssoft: 1, "os-process": 2, "os-sync": 2, "os-memory": 2, "os-storage": 1, "os-advanced": 1, "os-linux": 1, // U5 system software & OS
+        "se-sdlc": 4, "se-testing": 3, "se-advanced": 3, // U6 software engineering
+        "ds-linear": 1, "ds-trees": 2, "ds-graphs": 2, "ds-advanced": 1, "algo-sort": 1, "algo-design": 2, "algo-advanced": 1, // U7 data structures & algorithms
+        toc: 4, "toc-advanced": 2, compiler: 2, "compiler-backend": 2, // U8 theory of computation & compilers
+        "cn-physical": 2, "cn-models": 1, "cn-ip": 1, "cn-transport": 1, "cn-datalink": 1, "cn-advanced": 1, "cn-app": 1, "cn-mobile": 1, "sec-crypto": 1, cloud: 1, // U9 networks
+        "ai-basics": 4, "ai-advanced": 3, "ai-knowledge": 3, // U10 AI
       } },
       { stage: "Paper 1 (50 Q, 100 marks)", topics: {
         "p1-teaching": 5, "p1-research": 5, "p1-comm": 10, "p1-reasoning": 15, "p1-ict": 5, "p1-env": 5, "p1-hes": 5,
