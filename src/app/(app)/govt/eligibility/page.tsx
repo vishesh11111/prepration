@@ -4,9 +4,9 @@ import { Button, Card, ErrorText, Loading, PageHeader } from "@/components/ui";
 import { useT } from "@/components/Prefs";
 import { useL } from "@/components/govt/GovtLang";
 import { localToday, useGovt } from "@/components/govt/common";
-import { DEFAULT_PROFILE, EligibilityCards, ProfileForm, RecommendedPath } from "@/components/govt/Profile";
+import { DEFAULT_PROFILE, EligibilityCards, ProfileForm } from "@/components/govt/Profile";
 import { JobPlan } from "@/components/govt/JobPlan";
-import { OTHER_OPTIONS, eligibleExamIds, marksAdvice, type Profile } from "@/lib/govt/eligibility";
+import { OTHER_OPTIONS, eligibleExamIds, isCsDegree, marksAdvice, type Profile } from "@/lib/govt/eligibility";
 import { EXAMS } from "@/content/govt/exams";
 
 export default function EligibilityPage() {
@@ -23,7 +23,7 @@ export default function EligibilityPage() {
   return (
     <div className="space-y-4">
       <PageHeader title={t("Eligibility, age limit & which exam to choose", "पात्रता, आयु सीमा और कौन-सी परीक्षा चुनें")}
-        subtitle={t("Enter your details once. The checker applies the OBC-NCL relaxations and tells you which exams you can take and until which year.", "एक बार अपनी जानकारी भरें। जाँच OBC-NCL छूट लगाकर बताएगी कि आप कौन-सी परीक्षाएँ किस वर्ष तक दे सकते हैं।")} />
+        subtitle={t("Enter your details once. The checker applies your category, PwBD and gender rules and tells you which exams you can take, until which year, and which are best for you.", "एक बार अपनी जानकारी भरें। जाँच आपकी category, PwBD और gender के नियम लगाकर बताएगी कि आप कौन-सी परीक्षाएँ किस वर्ष तक दे सकते हैं और कौन-सी आपके लिए सबसे अच्छी हैं।")} />
       <JobPlan />
       <Card title={t("Your details", "आपकी जानकारी")}>
         <ProfileForm value={profile} onChange={(p) => { setProfile(p); setSaved(false); }} />
@@ -35,7 +35,6 @@ export default function EligibilityPage() {
         <ul className="space-y-1.5 text-[13.5px]">{marksAdvice(profile).map((m, i) => <li key={i} className="flex gap-2"><span>{m.ok ? "✅" : "⚠️"}</span><span>{L(m.text)}</span></li>)}</ul>
       </Card>
       <Card title={t("Exams you can take", "जो परीक्षाएँ आप दे सकते हैं")}><EligibilityCards profile={profile} today={localToday()} /></Card>
-      <Card title={t("Recommended path for you", "आपके लिए सुझाया गया रास्ता")}><RecommendedPath profile={profile} /></Card>
       <Card title={t("OBC-NCL — what you must know", "OBC-NCL — ज़रूरी बातें")}>
         <ul className="space-y-1.5 text-[13px]">
           {[
@@ -46,10 +45,10 @@ export default function EligibilityPage() {
           ].map((x, i) => <li key={i} className="flex gap-2"><span className="text-accent">▸</span>{x}</li>)}
         </ul>
       </Card>
-      <Card title={t("Other government options with an M.Sc. CS", "M.Sc. CS के साथ अन्य सरकारी विकल्प")}>
+      {isCsDegree(profile.degree) && <Card title={t("Other government options with an M.Sc. CS", "M.Sc. CS के साथ अन्य सरकारी विकल्प")}>
         <ul className="space-y-2 text-[13px]">{OTHER_OPTIONS.map((o) => <li key={o.name}><b>{o.name}</b><div className="text-muted">{L(o.note)}</div></li>)}</ul>
         <p className="mt-3 text-xs text-muted">{t("Rules change with every notification — always read the official one before applying:", "नियम हर अधिसूचना के साथ बदलते हैं — आवेदन से पहले आधिकारिक अधिसूचना पढ़ें:")} {EXAMS.filter((e) => eligibleExamIds(profile, localToday()).includes(e.id)).map((e) => e.short).join(", ")} — {t("links on the Syllabus page.", "लिंक सिलेबस पेज पर।")}</p>
-      </Card>
+      </Card>}
     </div>
   );
 }

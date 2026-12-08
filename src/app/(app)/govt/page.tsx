@@ -6,60 +6,79 @@ import { Badge, Button, Card, ErrorText, Field, Input, Loading, PageHeader, Prog
 import { useT } from "@/components/Prefs";
 import { useL } from "@/components/govt/GovtLang";
 import { KindBadge, SubjectDot, localToday, taskHref, useGovt } from "@/components/govt/common";
-import { EXAM, EXAMS, type ExamId } from "@/content/govt/exams";
+import { EXAM } from "@/content/govt/exams";
 import { SUBJECT, TOPIC } from "@/content/govt/topics";
 import { courseInfo, dateOfStudyDay, planDay, planRange, topicStats, type GovtSettings } from "@/lib/govt/plan";
 import { courseProgress, daySteps, studyDateFrom } from "@/lib/govt/timetable";
 import { planExams } from "@/lib/govt/plan";
 import { checkEligibility } from "@/lib/govt/eligibility";
 import { coachNotes, readiness } from "@/lib/govt/coach";
-import { DEFAULT_PROFILE, EligibilityCards, ProfileForm, RecommendedPath } from "@/components/govt/Profile";
+import { DEFAULT_PROFILE, EligibilityCards, ProfileForm } from "@/components/govt/Profile";
+import { ExamCalendarView, PlanSummary, RecommendPicker } from "@/components/govt/Recommend";
+import { recommend, suggestedPlan } from "@/lib/govt/recommend";
 import { addDays, diffDays, prettyDate } from "@/lib/schedule/dates";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 function Setup({ initial, onSave, onCancel }: { initial?: GovtSettings | null; onSave: (s: GovtSettings) => Promise<void>; onCancel?: () => void }) {
   const t = useT();
+  const L = useL();
   const [step, setStep] = useState(initial ? 3 : 1);
   const [s, setS] = useState<GovtSettings>(initial ?? { exam: "ibps-so-it", start: localToday(), restDay: null, pace: 1, hours: 5, profile: DEFAULT_PROFILE });
   const profile = s.profile ?? DEFAULT_PROFILE;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>();
+  const [suggested, setSuggested] = useState(false);
   const eligible = checkEligibility(profile, localToday()).filter((e) => e.status !== "not-eligible").map((e) => e.examId);
   const r = courseInfo(s);
   const short = s.examDate && r.ends > s.examDate;
-  const steps = [t("Your profile", "आपकी प्रोफ़ाइल"), t("Eligibility & target", "पात्रता और लक्ष्य"), t("Dates & pace", "तारीख और गति")];
+  const chosen = planExams(s);
+  const steps = [t("Your profile", "आपकी प्रोफ़ाइल"), t("Choose exams", "Exams चुनो"), t("Calendar, marking & dates", "Calendar, marking और तारीख")];
+  /** keep only exams the student is eligible for; fall back to the suggested plan */
+  const toStep2 = () => {
+    const ok = chosen.filter((x) => eligible.includes(x));
+    // a new plan starts from the suggestion (once); later visits keep the student's own ticks
+    if ((!initial && !suggested) || !ok.length || !eligible.includes(s.exam)) {
+      setSuggested(true);
+      const sug = suggestedPlan(recommend(profile, localToday()));
+      if (sug) setS({ ...s, ...sug });
+    } else setS({ ...s, also: ok.filter((x) => x !== s.exam) });
+    setStep(2);
+  };
   return (
     <Card title={t("Build your personal preparation plan", "अपना व्यक्तिगत तैयारी प्लान बनाएँ")}>
       <ol className="mb-4 flex flex-wrap gap-2 text-xs">
-        {steps.map((x, i) => <li key={x}><button onClick={() => setStep(i + 1)} className={clsx("rounded-full px-3 py-1 ring-1", step === i + 1 ? "bg-accent text-accent-fg ring-accent" : step > i + 1 ? "bg-ok/10 text-ok ring-ok/40" : "ring-border")}>{i + 1}. {x}</button></li>)}
+        {steps.map((x, i) => <li key={x}><button onClick={() => (i === 1 && step === 1 ? toStep2() : setStep(i + 1))} className={clsx("rounded-full px-3 py-1 ring-1", step === i + 1 ? "bg-accent text-accent-fg ring-accent" : step > i + 1 ? "bg-ok/10 text-ok ring-ok/40" : "ring-border")}>{i + 1}. {x}</button></li>)}
       </ol>
       {step === 1 && (
         <>
-          <p className="mb-3 text-sm text-muted">{t("Tell me about yourself — I'll check which exams you can take and plan around your eligibility.", "अपने बारे में बताइए — मैं जाँचूँगा कि आप कौन-सी परीक्षाएँ दे सकते हैं।")}</p>
+          <p className="mb-3 text-sm text-muted">{t("Tell me about yourself — state, gender, degree, category and date of birth. I'll check which government exams you can take and suggest the easiest and best ones for you.", "अपने बारे में बताइए — state, gender, degree, category और जन्म तिथि। मैं जाँचूँगा कि आप कौन-से सरकारी exams दे सकते हैं और आपके लिए सबसे आसान और अच्छे exams सुझाऊँगा।")}</p>
           <ProfileForm value={profile} onChange={(p) => setS({ ...s, profile: p })} />
-          <Button className="mt-4" onClick={() => setStep(2)}>{t("Next: check eligibility", "आगे: पात्रता जाँचें")} →</Button>
+          <Button className="mt-4" onClick={toStep2}>{t("Next: suggested exams", "आगे: सुझाए गए exams")} →</Button>
         </>
       )}
       {step === 2 && (
         <>
-          <EligibilityCards profile={profile} today={localToday()} compact />
-          <h3 className="mb-2 mt-4 text-sm font-semibold">{t("Recommended path for you", "आपके लिए सुझाया गया रास्ता")}</h3>
-          <RecommendedPath profile={profile} />
-          <Field label={t("Your main target exam (the daily plan follows it)", "आपकी मुख्य लक्ष्य परीक्षा (रोज़ का प्लान इसी पर चलेगा)")}>
-            <Select value={s.exam} onChange={(e) => setS({ ...s, exam: e.target.value as ExamId })}>
-              {EXAMS.filter((e) => eligible.includes(e.id)).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-            </Select>
-          </Field>
-          <div className="mt-4 flex gap-2"><Button variant="secondary" onClick={() => setStep(1)}>← {t("Back", "पीछे")}</Button><Button onClick={() => setStep(3)}>{t("Next: dates", "आगे: तारीख")} →</Button></div>
+          <h3 className="mb-2 text-[15px] font-bold">{t("Exams ranked for you — tick one or more", "आपके लिए ranked exams — एक या ज़्यादा चुनो")}</h3>
+          <RecommendPicker profile={profile} exam={s.exam} also={s.also ?? []} onChange={(v) => setS({ ...s, ...v })} />
+          <details className="mt-3 rounded-xl ring-1 ring-border">
+            <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">{t("Eligibility details for every exam", "हर exam की eligibility details")}</summary>
+            <div className="p-3"><EligibilityCards profile={profile} today={localToday()} compact /></div>
+          </details>
+          <div className="mt-4 flex gap-2"><Button variant="secondary" onClick={() => setStep(1)}>← {t("Back", "पीछे")}</Button><Button onClick={() => setStep(3)}>{t("Next: calendar & dates", "आगे: calendar और तारीख")} →</Button></div>
         </>
       )}
       {step === 3 && (
         <>
+          <h3 className="mb-2 text-[15px] font-bold">🗓️ {t("When your exams happen every year", "आपके exams हर साल कब होते हैं")}</h3>
+          <ExamCalendarView examIds={chosen} />
+          <h3 className="mb-2 mt-5 text-[15px] font-bold">📝 {t("Exam pattern, marking and passing rule", "Exam pattern, marking और passing rule")}</h3>
+          <PlanSummary examIds={chosen} />
+          <h3 className="mb-2 mt-5 text-[15px] font-bold">⏱️ {t("Your dates and daily hours", "आपकी तारीखें और रोज़ के घंटे")}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t("Start date", "शुरुआत की तारीख")}><Input type="date" value={s.start} onChange={(e) => setS({ ...s, start: e.target.value })} /></Field>
-            <Field label={s.exam === "ibps-so-it" ? t("Prelims date (expected)", "प्रीलिम्स की तारीख (संभावित)") : t("Exam date (expected)", "परीक्षा की तारीख (संभावित)")} hint={EXAM[s.exam].timeline}><Input type="date" value={s.examDate ?? ""} onChange={(e) => setS({ ...s, examDate: e.target.value || undefined })} /></Field>
-            {s.exam === "ibps-so-it" && <Field label={t("Mains date (expected)", "मेन्स की तारीख (संभावित)")} hint={t("Optional. After Prelims the timetable switches to Mains mode.", "वैकल्पिक। प्रीलिम्स के बाद समय-सारणी मेन्स मोड में बदल जाती है।")}><Input type="date" value={s.mainsDate ?? ""} onChange={(e) => setS({ ...s, mainsDate: e.target.value || undefined })} /></Field>}
+            <Field label={EXAM[s.exam].stages.filter((x) => x.sections.length).length > 1 ? t("Prelims date (expected)", "प्रीलिम्स की तारीख (संभावित)") : t("Exam date (expected)", "परीक्षा की तारीख (संभावित)")} hint={L(EXAM[s.exam].timeline)}><Input type="date" value={s.examDate ?? ""} onChange={(e) => setS({ ...s, examDate: e.target.value || undefined })} /></Field>
+            {EXAM[s.exam].stages.filter((x) => x.sections.length).length > 1 && <Field label={t("Mains date (expected)", "मेन्स की तारीख (संभावित)")} hint={t("Optional. After Prelims the timetable switches to Mains mode.", "वैकल्पिक। प्रीलिम्स के बाद समय-सारणी मेन्स मोड में बदल जाती है।")}><Input type="date" value={s.mainsDate ?? ""} onChange={(e) => setS({ ...s, mainsDate: e.target.value || undefined })} /></Field>}
             <Field label={t("Study hours per day", "रोज़ पढ़ाई के घंटे")} hint={t("Your daily timetable is planned for exactly this many hours (plus short breaks).", "आपकी रोज़ की समय-सारणी ठीक इतने घंटों की बनेगी (छोटे ब्रेक अलग)।")}>
               <Select value={s.hours ?? 5} onChange={(e) => setS({ ...s, hours: Number(e.target.value) as 4 | 5 | 6 })}>
                 <option value={4}>{t("4 hours a day", "रोज़ 4 घंटे")}</option>

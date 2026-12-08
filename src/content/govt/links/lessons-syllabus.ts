@@ -972,5 +972,193 @@ export const LESSON_LINKS_SYLLABUS: Record<string, LessonLinks[]> = {
     "site": "Wikipedia"
    }
   }
+ ],
+ "gs-polity": [
+  {
+   "q": "constitution of india preamble",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Constitution_of_India",
+    "title": "Constitution of India",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "fundamental rights dpsp duties",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Fundamental_rights_in_India",
+    "title": "Fundamental rights in India",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "parliament of india lok sabha rajya sabha",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Parliament_of_India",
+    "title": "Parliament of India",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "supreme court emergency amendments",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Supreme_Court_of_India",
+    "title": "Supreme Court of India",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "gs-history": [
+  {
+   "q": "indus valley civilisation",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Indus_Valley_Civilisation",
+    "title": "Indus Valley Civilisation",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "mughal empire delhi sultanate",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Mughal_Empire",
+    "title": "Mughal Empire",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "revolt of 1857",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Indian_Rebellion_of_1857",
+    "title": "Indian Rebellion of 1857",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "indian freedom struggle",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Indian_independence_movement",
+    "title": "Indian independence movement",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "gs-geography": [
+  {
+   "q": "atmosphere layers",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Atmosphere_of_Earth",
+    "title": "Atmosphere of Earth",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "geography of india rivers",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Geography_of_India",
+    "title": "Geography of India",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "continents oceans",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Continent",
+    "title": "Continent",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "national parks india",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_India",
+    "title": "List of national parks of India",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "gs-science": [
+  {
+   "q": "si units",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/International_System_of_Units",
+    "title": "International System of Units",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "acids bases ph",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/PH",
+    "title": "pH",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "human body",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Human_body",
+    "title": "Human body",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "vitamins deficiency diseases",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Vitamin",
+    "title": "Vitamin",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "gs-static": [
+  {
+   "q": "national symbols of india",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/National_symbols_of_India",
+    "title": "National symbols of India",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "bharat ratna awards",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Bharat_Ratna",
+    "title": "Bharat Ratna",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "united nations organisations",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/United_Nations",
+    "title": "United Nations",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "quant-adv": [
+  {
+   "q": "algebraic identities",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/List_of_mathematical_identities",
+    "title": "List of mathematical identities",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "triangle centroid circle",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Triangle",
+    "title": "Triangle",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "trigonometric identities",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/List_of_trigonometric_identities",
+    "title": "List of trigonometric identities",
+    "site": "Wikipedia"
+   }
+  }
  ]
 };

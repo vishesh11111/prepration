@@ -8,8 +8,9 @@
 import { TOPIC, type SubjectId } from "./topics";
 
 export type Section = { name: string; questions: number; marks: number; minutes?: number };
-export type Stage = { name: string; sections: Section[]; minutes: number; note?: string };
-export type ExamId = "ibps-so-it" | "gate-cse" | "isro-cs" | "ugc-net-cs" | "ibps-po" | "sbi-so-it" | "lic-aao";
+/** negative = fraction of a question's marks lost per wrong answer in this stage (overrides the exam's) */
+export type Stage = { name: string; sections: Section[]; minutes: number; note?: string; negative?: number };
+export type ExamId = "ibps-so-it" | "gate-cse" | "isro-cs" | "ugc-net-cs" | "ibps-po" | "sbi-so-it" | "lic-aao" | "ssc-cgl" | "ibps-clerk" | "rrb-ntpc";
 
 export type Exam = {
   id: ExamId;
@@ -27,7 +28,7 @@ export type Exam = {
   obc: string[];
   timeline: string;
   /** stage the topic weights belong to (e.g. "Mains — Professional Knowledge") */
-  weights: { stage: string; topics: Record<string, number>; /** marks per question in this stage (omit when `unit` is "marks") */ perQ?: number }[];
+  weights: { stage: string; topics: Record<string, number>; /** marks per question in this stage (omit when `unit` is "marks") */ perQ?: number; /** negative fraction for this stage when it differs from the exam's */ negative?: number }[];
   tips: string[];
   /** pay after selection, in plain words */
   salary?: string;
@@ -325,6 +326,154 @@ export const EXAMS: Exam[] = [
     tips: [
       "Prelims is the same English/Reasoning/Quant you already prepare for bank exams.",
       "Mains has 120 marks of GA + Insurance awareness — learn the insurance chapter well and read business news daily.",
+    ],
+  },
+  {
+    id: "ssc-cgl", name: "SSC CGL — Combined Graduate Level (Inspector, ASO, Auditor, Tax Assistant …)", short: "SSC CGL", body: "Staff Selection Commission (SSC)",
+    post: "Group B and C posts in central ministries and departments — Inspector (Income Tax / CGST / Customs / Excise), Assistant Section Officer, Auditor, Accountant, Sub-Inspector (CBI/NIA), Tax Assistant, Upper Division Clerk and more",
+    site: "https://ssc.gov.in", unit: "questions", negative: 0.25,
+    stages: [
+      { name: "Tier 1 (qualifying)", minutes: 60, negative: 0.25, note: "Computer-based, 100 Q / 200 marks / 60 min; −0.50 for each wrong answer. Tier 1 only shortlists for Tier 2 — its marks are not added to the final merit (recent pattern; verify in the notification).", sections: [
+        { name: "General Intelligence & Reasoning", questions: 25, marks: 50 },
+        { name: "General Awareness", questions: 25, marks: 50 },
+        { name: "Quantitative Aptitude", questions: 25, marks: 50 },
+        { name: "English Comprehension", questions: 25, marks: 50 },
+      ] },
+      { name: "Tier 2 — Paper I (all posts)", minutes: 150, negative: 1 / 3, note: "Every question 3 marks, −1 for a wrong answer in Sections I and II and in the Computer module. Section I (Maths + Reasoning) 60 min, Section II (English + GA) 60 min, Section III (Computer 15 min + Data Entry Speed Test 15 min). Computer and DEST are qualifying; final merit = Maths + Reasoning + English + GA (390 marks). Paper II (Statistics, for JSO) and Paper III (General Studies — Finance & Economics, for AAO) are extra papers for those posts only.", sections: [
+        { name: "Section I — Mathematical Abilities", questions: 30, marks: 90 },
+        { name: "Section I — Reasoning & General Intelligence", questions: 30, marks: 90 },
+        { name: "Section II — English Language & Comprehension", questions: 45, marks: 135 },
+        { name: "Section II — General Awareness", questions: 25, marks: 75 },
+        { name: "Section III — Computer Knowledge (qualifying)", questions: 20, marks: 60 },
+      ] },
+      { name: "Document verification / skill test", minutes: 0, note: "Data Entry Speed Test (2,000 key depressions in 15 min) for all; CPT for ASO-type posts; physical standards for Inspector/SI posts. No interview.", sections: [] },
+    ],
+    eligibility: [
+      "Bachelor's degree in any discipline from a recognised university (final-year students can apply if they graduate by the cut-off date).",
+      "Age depends on the post: most posts 18–27 or 20–30; some (e.g. ASO in some ministries, Inspector posts) 18–30/32 — counted on 1 August of the exam year (recent notifications).",
+      "No minimum percentage (Statistical Investigator / JSO posts need Statistics or Maths in graduation/12th).",
+    ],
+    obc: [
+      "Age relaxation +3 years for OBC-NCL (SC/ST +5, PwBD +10; ex-servicemen as per rules).",
+      "Women, SC, ST, PwBD and ex-servicemen do not pay the fee; OBC pays the normal ₹100.",
+      "Central-format OBC-NCL certificate valid as per the notification.",
+    ],
+    timeline: "SSC calendar: notification usually June–July · Tier 1 August–September · Tier 2 November–January · final result about February–April of the next year.",
+    weights: [
+      { stage: "Tier 1 — Reasoning, GA, Quant, English (100 Q, 200 marks)", perQ: 2, negative: 0.25, topics: {
+        "reason-verbal": 10, "reason-misc": 8, "apt-spatial": 7,
+        "gs-polity": 4, "gs-history": 4, "gs-geography": 4, "gs-science": 5, "gs-static": 5, "ga-economy": 3,
+        "quant-adv": 10, "quant-arith": 8, "quant-misc": 4, "quant-tsd": 2, "quant-di": 1,
+        "eng-grammar": 17, "eng-rc": 8,
+      } },
+      { stage: "Tier 2 — Maths + Reasoning (60 Q, 180 marks)", perQ: 3, negative: 1 / 3, topics: {
+        "quant-adv": 12, "quant-arith": 10, "quant-misc": 4, "quant-tsd": 2, "quant-di": 2,
+        "reason-verbal": 12, "reason-misc": 10, "apt-spatial": 5, "reason-puzzle": 3,
+      } },
+      { stage: "Tier 2 — English + General Awareness (70 Q, 210 marks)", perQ: 3, negative: 1 / 3, topics: {
+        "eng-grammar": 30, "eng-rc": 15,
+        "gs-polity": 4, "gs-history": 4, "gs-geography": 4, "gs-science": 5, "gs-static": 5, "ga-economy": 3,
+      } },
+      { stage: "Tier 2 — Computer Knowledge (20 Q, 60 marks, qualifying)", perQ: 3, negative: 1 / 3, topics: {
+        "web-basics": 7, "sec-threats": 5, "cn-models": 3, "coa-arch": 3, "os-process": 2,
+      } },
+    ],
+    salary: "Pay Level 4–8 (basic ₹25,500–₹47,600). The popular posts — Inspector (Income Tax / CGST / Customs), Assistant Section Officer — are Level 7: basic ₹44,900 → about ₹70,000–80,000 gross a month in a big city. Level 4–5 posts (Tax Assistant, UDC) start around ₹40,000–50,000 gross.",
+    tips: [
+      "Tier 1 is only a filter — Tier 2 decides the post. In Tier 2 every wrong answer costs 1 mark: attempt only what you are sure of.",
+      "English carries 135 of 390 merit marks — daily vocabulary (synonyms, idioms, one-word substitution) and grammar practice pays the most.",
+      "Advanced maths (algebra, geometry, trigonometry) is about 40% of SSC maths — bank exams don't ask it, so give it extra time.",
+      "General Awareness = static GS (polity, history, geography, science, static GK) + 6 months of current affairs.",
+      "The Computer module is qualifying but easy marks for you as a CS student.",
+    ],
+  },
+  {
+    id: "ibps-clerk", name: "IBPS Clerk — Customer Service Associate (CRP CSA)", short: "IBPS Clerk", body: "Institute of Banking Personnel Selection (IBPS)",
+    post: "Clerk / Customer Service Associate in public-sector banks — posting inside the state you apply for (SBI Clerk / Junior Associate is very similar)",
+    site: "https://www.ibps.in", unit: "questions", negative: 0.25,
+    stages: [
+      { name: "Preliminary (qualifying)", minutes: 60, note: "Three sections of 20 minutes each; sectional + overall cut-off decided state-wise. −¼ for a wrong answer.", sections: [
+        { name: "English Language", questions: 30, marks: 30, minutes: 20 },
+        { name: "Numerical Ability", questions: 35, marks: 35, minutes: 20 },
+        { name: "Reasoning Ability", questions: 35, marks: 35, minutes: 20 },
+      ] },
+      { name: "Mains", minutes: 160, note: "190 Q / 200 marks / 160 min; final merit is on Mains only (no interview). Recent IBPS Clerk pattern — verify in the notification.", sections: [
+        { name: "General / Financial Awareness", questions: 50, marks: 50, minutes: 35 },
+        { name: "General English", questions: 40, marks: 40, minutes: 35 },
+        { name: "Reasoning Ability & Computer Aptitude", questions: 50, marks: 60, minutes: 45 },
+        { name: "Quantitative Aptitude", questions: 50, marks: 50, minutes: 45 },
+      ] },
+      { name: "Language Proficiency Test", minutes: 0, note: "Qualifying test of the official language of the state you applied for (not needed if you studied that language in 10th/12th — proof required).", sections: [] },
+    ],
+    eligibility: [
+      "Graduation in any discipline; working knowledge of computers.",
+      "You must read, write and speak the official language of the state/UT you apply for.",
+      "Age 20–28 years on the cut-off date in the notification (usually 1 August).",
+    ],
+    obc: ["Age relaxation +3 years for OBC-NCL (SC/ST +5, PwBD +10).", "Vacancies and cut-offs are state-wise — apply for the state whose language you know best.", "Central-format OBC-NCL certificate valid as per the notification."],
+    timeline: "IBPS calendar: notification July–August · Prelims October · Mains November–December · provisional allotment around March–April of the next year.",
+    weights: [
+      { stage: "Prelims — English, Numerical, Reasoning (100 Q)", perQ: 1, topics: {
+        "eng-grammar": 15, "eng-rc": 15,
+        "quant-arith": 12, "quant-tsd": 6, "quant-di": 10, "quant-misc": 7,
+        "reason-puzzle": 18, "reason-verbal": 9, "reason-misc": 8,
+      } },
+      { stage: "Mains — General / Financial Awareness (50 Q, 50 marks)", perQ: 1, topics: { "ga-banking": 22, "ga-economy": 18, "ga-insurance": 4, "gs-static": 6 } },
+      { stage: "Mains — General English (40 Q, 40 marks)", perQ: 1, topics: { "eng-grammar": 18, "eng-rc": 22 } },
+      { stage: "Mains — Reasoning & Computer Aptitude (50 Q, 60 marks)", perQ: 1.2, topics: {
+        "reason-puzzle": 25, "reason-misc": 10, "reason-verbal": 5, "web-basics": 4, "sec-threats": 3, "cn-models": 2, "dbms-er": 1,
+      } },
+      { stage: "Mains — Quantitative Aptitude (50 Q, 50 marks)", perQ: 1, topics: { "quant-di": 20, "quant-arith": 16, "quant-tsd": 6, "quant-misc": 8 } },
+    ],
+    salary: "Basic pay ₹24,050 (12th Bipartite Settlement) → about ₹40,000–45,000 gross a month in a metro; promotion to officer after a few years.",
+    tips: [
+      "Same Prelims aptitude as Bank PO and IBPS SO — one preparation for all bank exams.",
+      "No interview: Mains marks alone decide selection, so Mains GA (50 marks) is where toppers are separated.",
+      "Fill the state carefully — you will work in that state and must clear its language test.",
+    ],
+  },
+  {
+    id: "rrb-ntpc", name: "RRB NTPC (Graduate) — Station Master, Goods Train Manager, Commercial Supervisor …", short: "RRB NTPC", body: "Railway Recruitment Boards (RRB)",
+    post: "Non-technical graduate posts in Indian Railways — Station Master and Chief Commercial cum Ticket Supervisor (Level 6), Goods Train Manager, Junior Account Assistant cum Typist, Senior Clerk cum Typist (Level 5)",
+    site: "https://www.rrbapply.gov.in", unit: "questions", negative: 1 / 3,
+    stages: [
+      { name: "CBT 1 (screening)", minutes: 90, note: "100 Q / 100 marks / 90 min; −⅓ for a wrong answer. Only shortlists for CBT 2 (15 × vacancies, post-wise).", sections: [
+        { name: "General Awareness", questions: 40, marks: 40 },
+        { name: "Mathematics", questions: 30, marks: 30 },
+        { name: "General Intelligence & Reasoning", questions: 30, marks: 30 },
+      ] },
+      { name: "CBT 2", minutes: 90, note: "120 Q / 120 marks / 90 min; −⅓. Merit for the posts comes from CBT 2 (plus a qualifying typing test or computer-based aptitude test for some posts).", sections: [
+        { name: "General Awareness", questions: 50, marks: 50 },
+        { name: "Mathematics", questions: 35, marks: 35 },
+        { name: "General Intelligence & Reasoning", questions: 35, marks: 35 },
+      ] },
+      { name: "CBAT / typing skill test + document verification + medical", minutes: 0, note: "Station Master and Traffic Assistant need the Computer Based Aptitude Test (qualifying, minimum T-score 42); typist posts need a typing test.", sections: [] },
+    ],
+    eligibility: [
+      "Graduation in any discipline (for typist posts, also typing in English/Hindi).",
+      "Age 18–33 years on 1 January of the year after the notification (recent CEN; one-time relaxations sometimes extend this).",
+      "Medical standard depends on the post (Station Master and Goods Train Manager need A2/B1 vision).",
+    ],
+    obc: ["Age relaxation +3 years for OBC-NCL (SC/ST +5, PwBD +10).", "Minimum marks in CBTs to be considered: UR/EWS 40%, OBC-NCL/SC 30%, ST 25% (2% lower for PwBD).", "Women, SC/ST, PwBD, ex-servicemen and minorities pay ₹250 (refunded on appearing); others ₹500 (₹400 refunded)."],
+    timeline: "RRB annual calendar: NTPC graduate notification around July–September · CBT 1 a few months later · CBT 2 3–6 months after CBT 1 · joining often 12–18 months after the notification.",
+    weights: [
+      { stage: "CBT 1 — GA, Maths, Reasoning (100 Q)", perQ: 1, topics: {
+        "gs-science": 10, "gs-history": 6, "gs-geography": 6, "gs-polity": 6, "gs-static": 8, "ga-economy": 4,
+        "quant-arith": 12, "quant-adv": 8, "quant-misc": 5, "quant-tsd": 3, "quant-di": 2,
+        "reason-verbal": 12, "reason-misc": 10, "apt-spatial": 4, "reason-puzzle": 4,
+      } },
+      { stage: "CBT 2 — GA, Maths, Reasoning (120 Q)", perQ: 1, topics: {
+        "gs-science": 12, "gs-history": 8, "gs-geography": 8, "gs-polity": 8, "gs-static": 10, "ga-economy": 4,
+        "quant-arith": 14, "quant-adv": 10, "quant-misc": 6, "quant-tsd": 3, "quant-di": 2,
+        "reason-verbal": 14, "reason-misc": 12, "apt-spatial": 5, "reason-puzzle": 4,
+      } },
+    ],
+    salary: "Level 6 (Station Master, Commercial cum Ticket Supervisor): basic ₹35,400 → about ₹55,000–60,000 gross; Level 5 (Goods Train Manager, JAA, Senior Clerk): basic ₹29,200 → about ₹45,000–50,000 gross, plus railway passes and quarters.",
+    tips: [
+      "General Awareness is 40–50% of the paper and science-heavy — learn the GS chapters well and read current affairs daily.",
+      "No English section — good for students who are weaker in English.",
+      "−⅓ per wrong answer: in CBT 2 an accurate 90 attempts beat 110 risky ones.",
+      "Railway exams take long from notification to joining — prepare a bank or SSC exam alongside.",
     ],
   },
 ];

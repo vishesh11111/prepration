@@ -45,4 +45,4 @@ export function subjectMarks(examId: ExamId, stage: string): SubjectMarks[] {
 }
 
 /** Marks lost for a wrong answer to a question worth `perQ` (0 when there is no negative marking). */
-export const wrongPenalty = (examId: ExamId, perQ: number) => round(perQ * EXAM[examId].negative);
+export const wrongPenalty = (examId: ExamId, perQ: number, negative?: number) => round(perQ * (negative ?? EXAM[examId].negative));

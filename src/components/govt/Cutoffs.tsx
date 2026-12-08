@@ -88,7 +88,7 @@ export function SubjectMarksTable({ examId, stage }: { examId: ExamId; stage: st
               {e.unit !== "marks" && <td className="text-right tabular-nums">≈ {r.questions}</td>}
               {e.unit !== "marks" && <td className="text-right tabular-nums">{fmt(w.perQ ?? 1)}</td>}
               <td className="text-right font-semibold tabular-nums">≈ {fmt(r.marks)}</td>
-              {neg && <td className="text-right tabular-nums text-bad">−{fmt(wrongPenalty(examId, w.perQ ?? 1))}</td>}
+              {neg && <td className="text-right tabular-nums text-bad">−{fmt(wrongPenalty(examId, w.perQ ?? 1, w.negative))}</td>}
             </tr>
           ))}
           <tr className="font-bold"><td>{t("Total", "कुल")}</td>{e.unit !== "marks" && <td className="text-right tabular-nums">{totalQ}</td>}{e.unit !== "marks" && <td />}<td className="text-right tabular-nums">{fmt(totalM)}</td>{neg && <td />}</tr>

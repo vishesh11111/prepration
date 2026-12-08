@@ -42,6 +42,10 @@ export function trackLabels(exam: ExamId): Record<Track, { label: string; covers
   if (exam === "ugc-net-cs") return { prelims: { label: "Paper 1", covers: "Teaching, research, communication, reasoning, ICT, environment, higher education (50 Q, 100 marks)" }, mains: { label: "Paper 2", covers: "Computer Science & Applications (200 marks)" } };
   if (exam === "gate-cse") return { prelims: { label: "General Aptitude", covers: "Quant, reasoning, English (15 marks)" }, mains: { label: "CS core", covers: "Computer Science + Engineering Maths (85 marks)" } };
   if (exam === "ibps-so-it") return { prelims: { label: "Prelims", covers: "English · Reasoning · Quant · Professional Knowledge (qualifying)" }, mains: { label: "Mains", covers: "Professional Knowledge in depth (50 Q, 100 marks — decides merit)" } };
+  if (exam === "ssc-cgl") return { prelims: { label: "Tier 1", covers: "Reasoning · General Awareness · Quant · English (100 Q, 200 marks, −0.50)" }, mains: { label: "Tier 2", covers: "Maths + Reasoning, English + GA, Computer (3 marks a question, −1)" } };
+  if (exam === "rrb-ntpc") return { prelims: { label: "CBT 1", covers: "General Awareness 40 · Maths 30 · Reasoning 30 (−⅓)" }, mains: { label: "CBT 2", covers: "General Awareness 50 · Maths 35 · Reasoning 35 (−⅓)" } };
+  if (exam === "ibps-clerk") return { prelims: { label: "Prelims", covers: "English 30 · Numerical 35 · Reasoning 35 (qualifying)" }, mains: { label: "Mains", covers: "Financial awareness 50 · English 40 · Reasoning & Computer 50 · Quant 50 (decides selection)" } };
+  if (exam === "ibps-po" || exam === "lic-aao") return { prelims: { label: "Prelims", covers: "English · Quant · Reasoning (qualifying)" }, mains: { label: "Mains", covers: exam === "lic-aao" ? "Reasoning · GK · Data Analysis · Insurance awareness + descriptive" : "Reasoning & Computer · Banking awareness · English · Data Analysis + descriptive" } };
   return { prelims: { label: "Aptitude", covers: "Aptitude sections" }, mains: { label: "Core", covers: "Core syllabus" } };
 }
 

@@ -8,7 +8,7 @@ import { PACK_TOPICS } from "./packs";
 export type SubjectId =
   | "dbms" | "cn" | "os" | "ds" | "algo" | "se" | "coa" | "digital" | "sec" | "web" | "prog" | "dwdm" | "cloud"
   | "toc" | "compiler" | "discrete" | "engmath" | "ai" | "graphics"
-  | "quant" | "reasoning" | "english" | "paper1" | "ga";
+  | "quant" | "reasoning" | "english" | "paper1" | "ga" | "gs";
 
 export type Subject = { id: SubjectId; name: string; hi: string; color: string; aptitude?: boolean };
 
@@ -37,6 +37,7 @@ export const SUBJECTS: Subject[] = [
   { id: "english", name: "English Language", hi: "अंग्रेज़ी भाषा", color: "#475569", aptitude: true },
   { id: "paper1", name: "UGC NET Paper 1", hi: "यूजीसी नेट पेपर 1", color: "#b45309", aptitude: true },
   { id: "ga", name: "General, Banking & Insurance Awareness", hi: "सामान्य, बैंकिंग व बीमा जागरूकता", color: "#0e7490" },
+  { id: "gs", name: "General Studies (Polity, History, Geography, Science, Static GK)", hi: "सामान्य अध्ययन (राजव्यवस्था, इतिहास, भूगोल, विज्ञान, स्थिर GK)", color: "#9a3412" },
 ];
 export const SUBJECT = Object.fromEntries(SUBJECTS.map((s) => [s.id, s])) as Record<SubjectId, Subject>;
 

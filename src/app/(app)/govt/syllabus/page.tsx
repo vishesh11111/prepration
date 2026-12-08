@@ -11,6 +11,7 @@ import { useMyExams } from "@/components/govt/Profile";
 import { SUBJECT, TOPIC, type SubjectId } from "@/content/govt/topics";
 import { CutoffCard, SubjectMarksTable } from "@/components/govt/Cutoffs";
 import { wrongPenalty } from "@/lib/govt/marks";
+import { ExamCalendarView } from "@/components/govt/Recommend";
 
 export default function SyllabusPage() {
   const t = useT();
@@ -29,7 +30,7 @@ export default function SyllabusPage() {
         subtitle={t("Full syllabus with how many questions usually come from each topic (estimated from recent previous-year papers) and which topics have the highest chance. Always confirm the pattern, fees and age limits in the official notification — they change.", "पूरा सिलेबस — हर टॉपिक से आमतौर पर कितने प्रश्न आते हैं (पिछले वर्षों के पेपर से अनुमान) और किन टॉपिक की संभावना सबसे ज़्यादा है। पैटर्न, फ़ीस और आयु सीमा हमेशा आधिकारिक अधिसूचना में जाँचें — ये बदलते रहते हैं।")} />
       <Tabs value={examId} onChange={setExamId} options={mine.exams.map((e) => ({ value: e.id, label: e.short }))} />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <Card title={exam.name}>
           <p className="text-sm text-muted">{exam.body} — {exam.post}</p>
           <p className="mt-1 text-xs text-muted">{t("Official site", "आधिकारिक साइट")}: <a className="text-accent underline" href={exam.site.split(" ")[0]} target="_blank" rel="noopener noreferrer">{exam.site}</a></p>
@@ -39,17 +40,17 @@ export default function SyllabusPage() {
               {st.sections.length > 0 && (
                 <div className="table-wrap mt-1.5"><table className="w-full text-sm">
                   <thead><tr><th>{t("Section", "खंड")}</th><th className="text-right">{t("Questions", "प्रश्न")}</th><th className="text-right">{t("Marks", "अंक")}</th><th className="text-right">{t("Marks / Q", "अंक / प्रश्न")}</th>{exam.negative > 0 && <th className="text-right">{t("Wrong answer", "ग़लत उत्तर")}</th>}</tr></thead>
-                  <tbody>{st.sections.map((x) => { const per = x.marks / x.questions; const desc = /descriptive/i.test(x.name); return <tr key={x.name}><td>{L(x.name)}{x.minutes ? <span className="text-xs text-muted"> ({x.minutes} min)</span> : null}</td><td className="text-right tabular-nums">{x.questions}</td><td className="text-right font-semibold tabular-nums">{x.marks}</td><td className="text-right tabular-nums">{exam.unit === "marks" ? t("1 or 2", "1 या 2") : Number.isInteger(per) ? per : per.toFixed(2)}</td>{exam.negative > 0 && <td className="text-right tabular-nums text-bad">{desc ? "—" : exam.unit === "marks" ? "−⅓ / −⅔" : `−${wrongPenalty(examId, per)}`}</td>}</tr>; })}<tr className="font-bold"><td>{t("Total", "कुल")}</td><td className="text-right tabular-nums">{st.sections.reduce((a, x) => a + x.questions, 0)}</td><td className="text-right tabular-nums">{st.sections.reduce((a, x) => a + x.marks, 0)}</td><td />{exam.negative > 0 && <td />}</tr></tbody>
+                  <tbody>{st.sections.map((x) => { const per = x.marks / x.questions; const desc = /descriptive/i.test(x.name); return <tr key={x.name}><td>{L(x.name)}{x.minutes ? <span className="text-xs text-muted"> ({x.minutes} min)</span> : null}</td><td className="text-right tabular-nums">{x.questions}</td><td className="text-right font-semibold tabular-nums">{x.marks}</td><td className="text-right tabular-nums">{exam.unit === "marks" ? t("1 or 2", "1 या 2") : Number.isInteger(per) ? per : per.toFixed(2)}</td>{exam.negative > 0 && <td className="text-right tabular-nums text-bad">{desc ? "—" : exam.unit === "marks" ? "−⅓ / −⅔" : `−${wrongPenalty(examId, per, st.negative)}`}</td>}</tr>; })}<tr className="font-bold"><td>{t("Total", "कुल")}</td><td className="text-right tabular-nums">{st.sections.reduce((a, x) => a + x.questions, 0)}</td><td className="text-right tabular-nums">{st.sections.reduce((a, x) => a + x.marks, 0)}</td><td />{exam.negative > 0 && <td />}</tr></tbody>
                 </table></div>
               )}
               {st.note && <p className="mt-1 text-xs text-muted">{L(st.note)}</p>}
             </div>
           ))}
-          <p className="mt-3 text-xs"><b>{t("Negative marking", "नेगेटिव मार्किंग")}:</b> {exam.negative ? t(`−${exam.negative === 0.25 ? "¼" : "⅓"} of the question's marks for each wrong answer`, `हर गलत उत्तर पर प्रश्न के अंकों का −${exam.negative === 0.25 ? "¼" : "⅓"}`) : t("None", "नहीं")}</p>
+          <p className="mt-3 text-xs"><b>{t("Negative marking", "नेगेटिव मार्किंग")}:</b> {exam.negative ? t(`−${exam.negative === 0.25 ? "¼" : "⅓"} of the question's marks for each wrong answer`, `हर गलत उत्तर पर प्रश्न के अंकों का −${exam.negative === 0.25 ? "¼" : "⅓"}`) : t("None", "नहीं")}{exam.stages.some((x) => x.negative !== undefined && x.negative !== exam.negative) && <> — {t("it differs by stage: see the 'Wrong answer' column of each table.", "हर stage में अलग है: हर table का 'ग़लत उत्तर' column देखें।")}</>}</p>
           <p className="mt-1 text-xs"><b>{t("When", "कब")}:</b> {L(exam.timeline)}</p>
         </Card>
 
-        <Card title={t("For you as an OBC candidate", "OBC उम्मीदवार के रूप में आपके लिए")} className="border-accent/40">
+        <Card title={t("Category rules (OBC-NCL and others)", "Category के नियम (OBC-NCL और बाक़ी)")} className="border-accent/40">
           <ul className="space-y-1.5 text-[13px]">{exam.obc.map((x, i) => <li key={i} className="flex gap-2"><span className="text-accent">▸</span>{L(x)}</li>)}</ul>
           <div className="mt-3 rounded-lg bg-panel-2 p-2.5 text-xs leading-relaxed">
             <b>{t("Keep ready", "तैयार रखें")}:</b> {t("OBC-NCL certificate in the central government format with a recent issue date, Aadhaar, degree certificates and mark sheets, photo and signature in the size the notification asks for. Apply as OBC only if you are Non-Creamy Layer.", "केंद्र सरकार प्रारूप में हाल का OBC-NCL प्रमाणपत्र, आधार, डिग्री व अंकपत्र, अधिसूचना के अनुसार फ़ोटो और हस्ताक्षर। OBC में आवेदन तभी करें जब आप नॉन-क्रीमी लेयर में हों।")}
@@ -58,6 +59,10 @@ export default function SyllabusPage() {
           <ul className="mt-1 space-y-1 text-[13px]">{exam.eligibility.map((x, i) => <li key={i} className="flex gap-2"><span className="text-muted">•</span>{L(x)}</li>)}</ul>
         </Card>
       </div>
+
+      <Card title={t("When this exam happens every year", "यह exam हर साल कब होता है")}>
+        <ExamCalendarView examIds={[examId]} />
+      </Card>
 
       <CutoffCard examId={examId} />
 

@@ -32,9 +32,14 @@ const BY_SUBJECT: Record<string, Playlist[]> = {
   graphics: [P("PLxCzCOWd7aiH2neELedJ9eXc8iR49oNVV", GS, "Computer Graphics (Complete Playlist)", "hi")],
   paper1: [P("PLk8aZZBNGpbliq2_j6Rsm9v3Xyp9I3Ags", "PW UGC NET", "UGC NET Paper 1 Complete Course", "hi")],
   ga: [P("PLAr0hfIonl-GidmJdHm1GWVgAPcyjJN9b", "Career Definer", "Bank Mains Exam 2026 Preparation", "hi")],
+  gs: [P("PLJ0PDUtEYgazZtO-2TmW3_cBjBo-NK2b1", "Parcham Classes", "2025 Static GK", "hi")],
 };
 
 const BY_TOPIC: Record<string, Playlist[]> = {
+  "gs-polity": [P("PLJ0PDUtEYgazGVg-oaZCqfWq0rAt7CJY7", "Parcham Classes", "Complete Polity for SSC CGL/CHSL", "hi"), P("PL8-0EwmX2J5U5QbdmwlNgz-6du_2TNWIc", "Study Norms", "Indian Polity Classes for SSC CGL — complete syllabus", "hi")],
+  "gs-geography": [P("PLJ0PDUtEYgawuAiaoHrb7Hl6i9ZKH6yXt", "Parcham Classes", "Indian Geography for All Competitive Exams", "hi"), P("PLJ0PDUtEYgayB2hbxw3aHF2aMgMhfrdm3", "Parcham Classes", "World Geography & Maps", "hi")],
+  "gs-science": [P("PLJ0PDUtEYgayA3iLLo-jwuKacvkSplM0-", "Parcham Classes", "General Science for Competitive Exams", "hi")],
+  "gs-static": [P("PLJ0PDUtEYgazZtO-2TmW3_cBjBo-NK2b1", "Parcham Classes", "2025 Static GK", "hi")],
   "prog-c": [P("PLBlnK6fEyqRggZZgYpPMUxdY1CYkZtARR", NESO, "C Programming", "en")],
   "prog-oop": [P("PLBlnK6fEyqRhoD7JxXd_untFzygrlOCbT", NESO, "Object Oriented Programming (C++)", "en")],
   "quant-di": [P("PLAr0hfIonl-HBXINrTkxFY_FqVwXcwcr-", "Career Definer", "All Types of Prelims Data Interpretation", "hi")],

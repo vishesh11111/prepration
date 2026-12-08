@@ -130,6 +130,33 @@ export const CUTOFFS: Partial<Record<ExamId, ExamCutoffs>> = {
     tables: [], targets: [],
     sources: [{ label: "LIC careers (official)", url: "https://licindia.in/careers" }],
   },
+  "ssc-cgl": {
+    passing: [
+      "Minimum qualifying marks in Tier 1 and in each Tier 2 module: General 30%, OBC/EWS 25%, all others 20% — then selection is by Tier 2 merit (390 marks) and post preference.",
+      "Tier 1: −0.50 for a wrong answer (2-mark questions); Tier 2: −1 for a wrong answer (3-mark questions). Computer module and DEST are qualifying only.",
+      "Cut-offs are declared post-wise and category-wise after each tier — Inspector/ASO posts need a much higher Tier 2 score than the qualifying minimum.",
+    ],
+    tables: [], targets: [],
+    sources: [{ label: "SSC (official)", url: "https://ssc.gov.in" }],
+  },
+  "ibps-clerk": {
+    passing: [
+      "Prelims is qualifying with sectional and overall cut-offs set STATE-WISE and category-wise; Mains marks alone decide selection (no interview).",
+      "Negative marking: −¼ of the question's marks for every wrong answer.",
+      "You must also clear the language proficiency test of your state (unless you studied that language in 10th/12th).",
+    ],
+    tables: [], targets: [],
+    sources: [{ label: "IBPS (official)", url: "https://www.ibps.in" }],
+  },
+  "rrb-ntpc": {
+    passing: [
+      "Minimum marks to be considered in each CBT: UR/EWS 40%, OBC-NCL 30%, SC 30%, ST 25% (2% lower for PwBD) — then shortlisting by merit, post-wise.",
+      "Negative marking: −⅓ mark for each wrong answer in both CBTs.",
+      "Station Master and Traffic Assistant also need the CBAT (minimum T-score 42); typist posts a typing test.",
+    ],
+    tables: [], targets: [],
+    sources: [{ label: "RRB apply portal (official)", url: "https://www.rrbapply.gov.in" }],
+  },
   "gate-cse": {
     passing: [
       "Qualifying marks (out of 100) for CSE in GATE 2026: General 30, OBC-NCL/EWS 27, SC/ST/PwD 20. Qualifying only makes the score valid — admissions and PSU calls need much higher marks.",

@@ -6,18 +6,37 @@
 import type { ExamId } from "@/content/govt/exams";
 import { addDays } from "@/lib/schedule/dates";
 
-export type DegreeId = "msc-cs" | "mca" | "mtech-cs" | "btech-cs" | "bsc-cs" | "bca";
+export type DegreeId =
+  | "msc-cs" | "mca" | "mtech-cs" | "btech-cs" | "bsc-cs" | "bca"
+  | "btech-other" | "bsc-other" | "ba" | "bcom" | "bba" | "mba" | "pg-other";
 export type Category = "obc-ncl" | "general" | "ews" | "sc" | "st";
+export type Gender = "male" | "female" | "other";
 /** percent = marks in the highest degree (PG for M.Sc.); tenth/twelfth/grad = school and graduation marks */
-export type Profile = { degree: DegreeId; dob?: string; percent?: number; tenth?: number; twelfth?: number; grad?: number; category: Category; finalYear?: boolean };
+export type Profile = {
+  degree: DegreeId; dob?: string; percent?: number; tenth?: number; twelfth?: number; grad?: number; category: Category; finalYear?: boolean;
+  /** state / UT of domicile (id from content/govt/states) — decides state-wise vacancies, language test and state PSC */
+  state?: string; gender?: Gender; /** person with benchmark disability (40%+) */ pwd?: boolean;
+};
 
-export const DEGREES: { id: DegreeId; name: string }[] = [
-  { id: "msc-cs", name: "M.Sc. Computer Science / IT" },
-  { id: "mca", name: "MCA" },
-  { id: "mtech-cs", name: "M.Tech / M.E. (CS / IT)" },
-  { id: "btech-cs", name: "B.Tech / B.E. (CS / IT)" },
-  { id: "bsc-cs", name: "B.Sc. Computer Science" },
-  { id: "bca", name: "BCA" },
+export const DEGREES: { id: DegreeId; name: string; group: "cs" | "other" }[] = [
+  { id: "msc-cs", name: "M.Sc. Computer Science / IT", group: "cs" },
+  { id: "mca", name: "MCA", group: "cs" },
+  { id: "mtech-cs", name: "M.Tech / M.E. (CS / IT)", group: "cs" },
+  { id: "btech-cs", name: "B.Tech / B.E. (CS / IT)", group: "cs" },
+  { id: "bsc-cs", name: "B.Sc. Computer Science", group: "cs" },
+  { id: "bca", name: "BCA", group: "cs" },
+  { id: "btech-other", name: "B.Tech / B.E. (other branch — ECE, EE, ME, Civil …)", group: "other" },
+  { id: "bsc-other", name: "B.Sc. (other subjects — Maths, Physics, Chemistry, Bio …)", group: "other" },
+  { id: "ba", name: "B.A.", group: "other" },
+  { id: "bcom", name: "B.Com", group: "other" },
+  { id: "bba", name: "BBA / BMS", group: "other" },
+  { id: "mba", name: "MBA / PGDM", group: "other" },
+  { id: "pg-other", name: "M.A. / M.Sc. / M.Com (other subjects)", group: "other" },
+];
+export const GENDERS: { id: Gender; name: string }[] = [
+  { id: "male", name: "Male" },
+  { id: "female", name: "Female" },
+  { id: "other", name: "Transgender / other" },
 ];
 export const CATEGORIES: { id: Category; name: string; ageRelax: number }[] = [
   { id: "obc-ncl", name: "OBC (Non-Creamy Layer)", ageRelax: 3 },
@@ -27,7 +46,12 @@ export const CATEGORIES: { id: Category; name: string; ageRelax: number }[] = [
   { id: "st", name: "ST", ageRelax: 5 },
 ];
 const relax = (c: Category) => CATEGORIES.find((x) => x.id === c)!.ageRelax;
+/** Postgraduate in CS / Computer Applications / IT. */
 const isPG = (d: DegreeId) => d === "msc-cs" || d === "mca" || d === "mtech-cs";
+/** Any computer-science degree (UG or PG). */
+export const isCsDegree = (d: DegreeId) => DEGREES.find((x) => x.id === d)?.group === "cs";
+/** Any master's degree (CS or not). */
+export const isMasters = (d: DegreeId) => isPG(d) || d === "mba" || d === "pg-other";
 
 export type Eligibility = {
   examId: ExamId;
@@ -59,7 +83,9 @@ function lastCycle(dob: string, md: string, lower: number, upper: number, from: 
 
 export function checkEligibility(p: Profile, today: string): Eligibility[] {
   const year = Number(today.slice(0, 4));
-  const r = relax(p.category);
+  // central-government age relaxation: category + 10 years for PwBD (bank and SSC rules)
+  const r = relax(p.category) + (p.pwd ? 10 : 0);
+  const female = p.gender === "female" || p.gender === "other";
   const pct = p.percent;
   const out: Eligibility[] = [];
 
@@ -68,7 +94,9 @@ export function checkEligibility(p: Profile, today: string): Eligibility[] {
     const reasons: string[] = [];
     let status: Eligibility["status"] = "eligible";
     if (isPG(p.degree) || p.degree === "btech-cs") reasons.push(p.degree === "btech-cs" ? "A 4-year engineering degree in CS/IT qualifies." : "A postgraduate degree in Computer Science / Computer Applications / IT qualifies (M.Sc. CS, MCA, M.Tech).");
-    else { status = "check"; reasons.push("A B.Sc./BCA alone does not qualify — you also need the NIELIT (DOEACC) 'B' level certificate."); }
+    else if (p.degree === "btech-other") { status = "check"; reasons.push("Only Electronics / ECE / E&TC / E&I engineering branches qualify (besides CS/IT) — check your branch."); }
+    else if (p.degree === "bsc-cs" || p.degree === "bca") { status = "check"; reasons.push("A B.Sc./BCA alone does not qualify — you also need the NIELIT (DOEACC) 'B' level certificate."); }
+    else { status = "not-eligible"; reasons.push("IT Officer needs a CS/IT/Electronics engineering degree, a PG in CS/IT, or a graduation plus the NIELIT 'B' level certificate."); }
     const upper = 30 + r;
     let lastYear: number | undefined;
     if (p.dob) {
@@ -80,8 +108,11 @@ export function checkEligibility(p: Profile, today: string): Eligibility[] {
   }
 
   // ---------------- GATE CSE
-  out.push({ examId: "gate-cse", status: "eligible", headline: "You are eligible (no age limit)", ageRule: "No age limit.",
-    reasons: [isPG(p.degree) ? "Master's degree holders in science/CS (and MCA) can appear. GATE score is valid for 3 years." : "Students from the 3rd year of an undergraduate degree onwards can appear.", "GATE opens M.Tech/Ph.D. admissions and PSU/research-lab jobs that recruit through GATE scores."] });
+  {
+    const sci = isCsDegree(p.degree) || p.degree === "btech-other" || p.degree === "bsc-other";
+    out.push({ examId: "gate-cse", status: sci ? "eligible" : "check", headline: sci ? "You are eligible (no age limit)" : "You may register, but the CS paper needs a CS background", ageRule: "No age limit.",
+      reasons: [isPG(p.degree) ? "Master's degree holders in science/CS (and MCA) can appear. GATE score is valid for 3 years." : sci ? "Students from the 3rd year of an undergraduate degree onwards can appear." : "Since 2023 arts/commerce graduates may register for GATE, but the CS paper is engineering-level computer science and maths — rarely worth it without a CS degree.", "GATE opens M.Tech/Ph.D. admissions and PSU/research-lab jobs that recruit through GATE scores."] });
+  }
 
   // ---------------- UGC NET CS
   {
@@ -93,11 +124,13 @@ export function checkEligibility(p: Profile, today: string): Eligibility[] {
       else if (pct >= minPct) reasons.push(`Your ${pct}% meets the ${minPct}% minimum in the master's degree.`);
       else { status = "not-eligible"; reasons.push(`You need at least ${minPct}% in the master's degree; you entered ${pct}%.`); }
     } else if (p.degree === "btech-cs") { status = "check"; reasons.push("Only 4-year undergraduate degree holders with at least 75% (70% for OBC-NCL/SC/ST) can apply — and only for JRF/Ph.D. eligibility as per current rules."); }
+    else if (isMasters(p.degree)) { status = "not-eligible"; reasons.push("UGC NET Computer Science needs a master's in CS / Computer Applications / IT / Electronics. With your master's you can take UGC NET in your own subject instead."); }
     else { status = "not-eligible"; reasons.push("A master's degree is required."); }
     let lastYear: number | undefined;
     if (p.dob && status !== "not-eligible") {
-      lastYear = lastCycle(p.dob, "12-01", 0, 30 + (r ? 5 : 0), year);
-      reasons.push(lastYear ? `JRF (fellowship) age limit: you can attempt JRF until the ${lastYear} December cycle (30 years + 5 for OBC-NCL).` : "You are above the JRF age limit, but Assistant Professor eligibility has NO age limit.");
+      const jrfRelax = relax(p.category) || female || p.pwd ? 5 : 0;
+      lastYear = lastCycle(p.dob, "12-01", 0, 30 + jrfRelax, year);
+      reasons.push(lastYear ? `JRF (fellowship) age limit: you can attempt JRF until the ${lastYear} December cycle (30 years${jrfRelax ? " + 5 for OBC-NCL/SC/ST/PwD/women" : ""}).` : "You are above the JRF age limit, but Assistant Professor eligibility has NO age limit.");
     }
     out.push({ examId: "ugc-net-cs", status, lastYear, ageRule: "Assistant Professor: no age limit. JRF: up to 30 years (+5 for OBC-NCL/SC/ST/women → up to 35).", headline: status === "eligible" ? "You are eligible" : status === "check" ? "Check your percentage" : "Not eligible", reasons });
   }
@@ -131,6 +164,33 @@ export function checkEligibility(p: Profile, today: string): Eligibility[] {
   officer("ibps-po", 20, "08-01", true, "Any graduate can apply — your degree qualifies (SBI PO asks 21–30; RRB PO 18–30).", "");
   officer("sbi-so-it", 21, "04-01", isPG(p.degree) || p.degree === "btech-cs", "B.E./B.Tech, MCA or M.Sc./M.Tech in CS/IT qualifies for Assistant Manager (Systems).", "A B.Sc./BCA alone does not qualify for SBI Assistant Manager (Systems).");
   officer("lic-aao", 21, "08-01", true, "Any graduate can apply for the Generalist post — your degree qualifies.", "");
+
+  // ---------------- SSC CGL, IBPS Clerk, RRB NTPC (any graduate)
+  const graduate = (examId: ExamId, lower: number, upper0: number, md: string, degreeText: string, extra: (lastYear?: number) => string[], refNextYear = false) => {
+    const reasons: string[] = [degreeText];
+    let status: Eligibility["status"] = "eligible";
+    const upper = upper0 + r;
+    let lastYear: number | undefined;
+    if (p.dob) {
+      const ly = lastCycle(p.dob, md, lower, upper, year + (refNextYear ? 1 : 0));
+      lastYear = ly === undefined ? undefined : ly - (refNextYear ? 1 : 0);
+      if (lastYear === undefined) { status = "not-eligible"; reasons.push(`Age limit ${lower}–${upper} (with your relaxation) is crossed for upcoming cycles.`); }
+      else reasons.push(`By age you can apply in every cycle up to the ${lastYear} notification (age ${lower}–${upper}${r ? ` with +${r} years relaxation` : ""}).`);
+    }
+    reasons.push(...extra(lastYear));
+    out.push({ examId, status, lastYear, ageRule: `${lower}–${upper0} years (+${r} for you → up to ${upper}), counted on ${refNextYear ? "1 January after the notification" : "the cut-off date in the notification (usually 1 August)"}.`, headline: status === "eligible" ? "You are eligible" : "Not eligible by age", reasons });
+  };
+  graduate("ssc-cgl", 18, 32, "08-01", "Any graduate can apply — your degree qualifies.", () => {
+    const x: string[] = [];
+    if (p.dob) {
+      const y27 = lastCycle(p.dob, "08-01", 18, 27 + r, year);
+      x.push(y27 ? `Many posts have a lower limit of 27 (+${r}) — you stay eligible for those until the ${y27} cycle; the 30/32-year posts (Inspector, ASO …) longer.` : `Posts with the 27-year limit (+${r}) are already closed for you; posts with 30/32-year limits are still open.`);
+    }
+    if (female || p.category === "sc" || p.category === "st" || p.pwd) x.push("No application fee for you (women, SC, ST, PwBD and ex-servicemen are exempt).");
+    return x;
+  });
+  graduate("ibps-clerk", 20, 28, "08-01", "Any graduate with computer knowledge can apply — your degree qualifies.", () => ["You must know the official language of the state you apply for (language test unless you studied it in 10th/12th)."]);
+  graduate("rrb-ntpc", 18, 33, "01-01", "Any graduate can apply for the graduate-level NTPC posts — your degree qualifies.", () => (female || p.category === "sc" || p.category === "st" || p.pwd ? ["Reduced fee ₹250 for you, refunded after you appear in CBT 1."] : []), true);
   return out;
 }
 
@@ -141,8 +201,10 @@ export const eligibleExamIds = (p: Profile, today: string): ExamId[] => checkEli
 export function marksAdvice(p: Profile): { ok: boolean; text: string }[] {
   const out: { ok: boolean; text: string }[] = [];
   const minNet = p.category === "general" || p.category === "ews" ? 55 : 50;
-  if (p.percent !== undefined) out.push({ ok: p.percent >= minNet, text: `Post-graduation ${p.percent}%: ${p.percent >= minNet ? `clears the UGC NET minimum (${minNet}% for your category) — and the 55% needed for Assistant Professor posts` : `below the UGC NET minimum of ${minNet}%`}.` });
-  out.push({ ok: true, text: "IBPS SO IT and GATE have no minimum percentage — your 10th, 12th and graduation marks do not affect eligibility." });
+  if (p.percent !== undefined && isPG(p.degree)) out.push({ ok: p.percent >= minNet, text: `Post-graduation ${p.percent}%: ${p.percent >= minNet ? `clears the UGC NET minimum (${minNet}% for your category) — and the 55% needed for Assistant Professor posts` : `below the UGC NET minimum of ${minNet}%`}.` });
+  out.push(isCsDegree(p.degree)
+    ? { ok: true, text: "IBPS SO IT and GATE have no minimum percentage — your 10th, 12th and graduation marks do not affect eligibility." }
+    : { ok: true, text: "SSC, bank (PO/Clerk), LIC and railway exams ask only for a pass in graduation — no minimum percentage." });
   if (p.grad !== undefined) out.push({ ok: p.grad >= 60, text: p.grad >= 65 ? `Graduation ${p.grad}%: meets even the 60–65% condition some PSUs and research organisations use.` : p.grad >= 60 ? `Graduation ${p.grad}%: exactly at the 60% line some organisations use — you qualify where "60% or above" is asked, not where 65% is asked. Always read that line in a notification.` : `Graduation ${p.grad}%: below the 60% that a few organisations ask for — prefer exams without a graduation cut-off (IBPS SO, UGC NET, GATE).` });
   if (p.tenth !== undefined || p.twelfth !== undefined) out.push({ ok: true, text: `10th ${p.tenth ?? "—"}% / 12th ${p.twelfth ?? "—"}%: none of your target exams use school marks. A few PSU recruitments ask for 50–60% in 10th/12th — you meet a 50% condition; check notifications that ask for 60%.` });
   return out;

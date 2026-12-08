@@ -14,7 +14,7 @@ const TASK = "govt:t:";
 
 const settingsSchema = z.object({
   exam: z.string().refine((e) => e in EXAM, "Unknown exam"),
-  also: z.array(z.string().refine((e) => e in EXAM, "Unknown exam")).max(6).optional(),
+  also: z.array(z.string().refine((e) => e in EXAM, "Unknown exam")).max(9).optional(),
   start: z.string().refine(isValidDate),
   examDate: z.union([z.literal(""), z.string().refine(isValidDate)]).optional(),
   restDay: z.number().int().min(0).max(6).nullable(),
@@ -23,7 +23,7 @@ const settingsSchema = z.object({
   startTime: z.string().regex(/^([01]d|2[0-3]):[0-5]d$/).optional(),
   mainsDate: z.union([z.literal(""), z.string().refine(isValidDate)]).optional(),
   profile: z.object({
-    degree: z.enum(["msc-cs", "mca", "mtech-cs", "btech-cs", "bsc-cs", "bca"]),
+    degree: z.enum(["msc-cs", "mca", "mtech-cs", "btech-cs", "bsc-cs", "bca", "btech-other", "bsc-other", "ba", "bcom", "bba", "mba", "pg-other"]),
     dob: z.string().refine(isValidDate).optional(),
     percent: z.number().min(0).max(100).optional(),
     tenth: z.number().min(0).max(100).optional(),
@@ -31,6 +31,9 @@ const settingsSchema = z.object({
     grad: z.number().min(0).max(100).optional(),
     category: z.enum(["obc-ncl", "general", "ews", "sc", "st"]),
     finalYear: z.boolean().optional(),
+    state: z.string().regex(/^[A-Z]{2}$/).optional(),
+    gender: z.enum(["male", "female", "other"]).optional(),
+    pwd: z.boolean().optional(),
   }).optional(),
 });
 const bodySchema = z.discriminatedUnion("action", [
