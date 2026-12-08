@@ -9,7 +9,7 @@ import { KindBadge, SubjectDot, localToday, taskHref, useGovt } from "@/componen
 import { EXAM } from "@/content/govt/exams";
 import { SUBJECT, TOPIC } from "@/content/govt/topics";
 import { courseInfo, dateOfStudyDay, planDay, planRange, topicStats, type GovtSettings } from "@/lib/govt/plan";
-import { courseProgress, daySteps, studyDateFrom } from "@/lib/govt/timetable";
+import { courseProgress, daySteps, firstStageName, isTwoStage, studyDateFrom, trackLabels, trackLabelsFor } from "@/lib/govt/timetable";
 import { planExams } from "@/lib/govt/plan";
 import { checkEligibility } from "@/lib/govt/eligibility";
 import { coachNotes, readiness } from "@/lib/govt/coach";
@@ -77,8 +77,8 @@ function Setup({ initial, onSave, onCancel }: { initial?: GovtSettings | null; o
           <h3 className="mb-2 mt-5 text-[15px] font-bold">⏱️ {t("Your dates and daily hours", "आपकी तारीखें और रोज़ के घंटे")}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t("Start date", "शुरुआत की तारीख")}><Input type="date" value={s.start} onChange={(e) => setS({ ...s, start: e.target.value })} /></Field>
-            <Field label={EXAM[s.exam].stages.filter((x) => x.sections.length).length > 1 ? t("Prelims date (expected)", "प्रीलिम्स की तारीख (संभावित)") : t("Exam date (expected)", "परीक्षा की तारीख (संभावित)")} hint={L(EXAM[s.exam].timeline)}><Input type="date" value={s.examDate ?? ""} onChange={(e) => setS({ ...s, examDate: e.target.value || undefined })} /></Field>
-            {EXAM[s.exam].stages.filter((x) => x.sections.length).length > 1 && <Field label={t("Mains date (expected)", "मेन्स की तारीख (संभावित)")} hint={t("Optional. After Prelims the timetable switches to Mains mode.", "वैकल्पिक। प्रीलिम्स के बाद समय-सारणी मेन्स मोड में बदल जाती है।")}><Input type="date" value={s.mainsDate ?? ""} onChange={(e) => setS({ ...s, mainsDate: e.target.value || undefined })} /></Field>}
+            <Field label={isTwoStage(s.exam) ? t(`${firstStageName(s.exam)} date (expected)`, `${firstStageName(s.exam)} की तारीख (संभावित)`) : t("Exam date (expected)", "परीक्षा की तारीख (संभावित)")} hint={L(EXAM[s.exam].timeline)}><Input type="date" value={s.examDate ?? ""} onChange={(e) => setS({ ...s, examDate: e.target.value || undefined })} /></Field>
+            {isTwoStage(s.exam) && <Field label={t(`${trackLabels(s.exam).mains.label} date (expected)`, `${trackLabels(s.exam).mains.label} की तारीख (संभावित)`)} hint={t("Optional — only for your own planning.", "वैकल्पिक — सिर्फ़ आपकी planning के लिए।")}><Input type="date" value={s.mainsDate ?? ""} onChange={(e) => setS({ ...s, mainsDate: e.target.value || undefined })} /></Field>}
             <Field label={t("Study hours per day", "रोज़ पढ़ाई के घंटे")} hint={t("Your daily timetable is planned for exactly this many hours (plus short breaks).", "आपकी रोज़ की समय-सारणी ठीक इतने घंटों की बनेगी (छोटे ब्रेक अलग)।")}>
               <Select value={s.hours ?? 5} onChange={(e) => setS({ ...s, hours: Number(e.target.value) as 4 | 5 | 6 })}>
                 <option value={4}>{t("4 hours a day", "रोज़ 4 घंटे")}</option>
@@ -203,7 +203,7 @@ export default function GovtDashboard() {
               const d = ids.filter((id) => g.done.has(id)).length;
               return (
                 <div key={k}>
-                  <div className="mb-1 flex justify-between text-[14px]"><span>{k === "prelims" ? t("Prelims session steps", "प्रीलिम्स सत्र के चरण") : t("Mains session steps", "मेन्स सत्र के चरण")}</span><b className="tabular-nums">{d} / {ids.length}</b></div>
+                  <div className="mb-1 flex justify-between text-[14px]"><span>{t(`Session ${k === "prelims" ? 1 : 2} — ${trackLabelsFor(s)[k].label}`, `सत्र ${k === "prelims" ? 1 : 2} — ${trackLabelsFor(s)[k].label}`)}</span><b className="tabular-nums">{d} / {ids.length}</b></div>
                   <ProgressBar value={(d / Math.max(1, ids.length)) * 100} tone="ok" />
                 </div>
               );

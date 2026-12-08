@@ -9,7 +9,8 @@ import { EXAM } from "@/content/govt/exams";
 import { LESSON_STEPS } from "@/content/govt/lessons";
 import { SUBJECT, TOPIC } from "@/content/govt/topics";
 import { roadmap } from "@/lib/govt/coach";
-import { planDay } from "@/lib/govt/plan";
+import { courseInfo, planDay, planExams } from "@/lib/govt/plan";
+import { courseProgress, syllabusCoverage, trackLabelsFor } from "@/lib/govt/timetable";
 import { prettyDate } from "@/lib/schedule/dates";
 
 export default function RoadmapPage() {
@@ -26,8 +27,9 @@ export default function RoadmapPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title={t(`My roadmap — ${EXAM[s.exam].short}`, `मेरा रोडमैप — ${EXAM[s.exam].short}`)}
+      <PageHeader title={t(`My roadmap — ${planExams(s).map((e) => EXAM[e].short).join(" + ")}`, `मेरा रोडमैप — ${planExams(s).map((e) => EXAM[e].short).join(" + ")}`)}
         subtitle={t("The whole journey from today to selection, phase by phase. Each topic opens a step-by-step lesson. Follow the order — the most important subjects come first.", "आज से चयन तक की पूरी यात्रा, चरण-दर-चरण। हर टॉपिक एक क़दम-दर-क़दम पाठ खोलता है। क्रम से चलें — सबसे ज़रूरी विषय पहले।")} />
+      <SyllabusCoverageCard />
       <ol className="relative space-y-4 border-l-2 border-border pl-6">
         {phases.map((p) => (
           <li key={p.id} className="relative">
@@ -78,5 +80,47 @@ export default function RoadmapPage() {
         </ol>
       </Card>
     </div>
+  );
+}
+
+/** Every topic of the chosen exams and the course day(s) that teach it — proof that the whole syllabus is covered. */
+function SyllabusCoverageCard() {
+  const t = useT();
+  const g = useGovt();
+  const s = g.data!.settings!;
+  const today = localToday();
+  const cov = syllabusCoverage(s);
+  const c = courseInfo(s);
+  const open = courseProgress(s, g.done, today).n;
+  const labels = trackLabelsFor(s);
+  const bySubject = new Map<string, typeof cov>();
+  for (const x of cov) bySubject.set(x.subject, [...(bySubject.get(x.subject) ?? []), x]);
+  const done = cov.filter((x) => x.to < open).length;
+  return (
+    <Card title={t("Whole syllabus — where every topic is taught", "पूरा syllabus — हर topic किस दिन पढ़ाया जाता है")} listen={false}>
+      <p className="mb-2 text-sm text-muted">{t(`All ${cov.length} topics of ${planExams(s).map((e) => EXAM[e].short).join(" + ")} are taught inside the ${c.learnDays} learning days: chapters in session 2 (${labels.mains.label}), English / Reasoning / Quant / Paper 1 lesson by lesson in session 1 (${labels.prelims.label}). Then ${c.revisionDays} revision days and ${c.mockDays} mock days.`, `${planExams(s).map((e) => EXAM[e].short).join(" + ")} के सभी ${cov.length} topics ${c.learnDays} learning days के अंदर पढ़ाए जाते हैं: chapters सत्र 2 (${labels.mains.label}) में, English / Reasoning / Quant / Paper 1 सत्र 1 (${labels.prelims.label}) में lesson-दर-lesson. फिर ${c.revisionDays} revision days और ${c.mockDays} mock days.`)}</p>
+      <div className="mb-3 flex items-center gap-2 text-xs"><span className="text-muted">{t("Topics finished", "पूरे हुए topics")}</span><div className="flex-1"><ProgressBar value={(done / Math.max(1, cov.length)) * 100} tone="ok" /></div><span className="tabular-nums">{done}/{cov.length}</span></div>
+      <div className="grid gap-3 md:grid-cols-2">
+        {[...bySubject.entries()].map(([sub, rows]) => (
+          <div key={sub} className="rounded-lg ring-1 ring-border">
+            <div className="flex items-center gap-1.5 border-b border-border px-2.5 py-1.5 text-sm font-semibold"><SubjectDot id={sub as keyof typeof SUBJECT} />{SUBJECT[sub as keyof typeof SUBJECT].name}<span className="ml-auto text-xs font-normal text-muted">{rows.length} {t("topics", "topics")}</span></div>
+            <ul className="divide-y divide-border">
+              {rows.sort((a, b) => a.from - b.from).map((x) => {
+                const fin = x.to < open, now = !fin && x.from <= open;
+                return (
+                  <li key={x.topicId}>
+                    <Link href={`/govt/learn/${x.topicId}`} className={clsx("flex items-center gap-2 px-2.5 py-1.5 text-[13px] hover:bg-panel-2", now && "bg-accent/10")}>
+                      <span className={clsx("grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px]", fin ? "bg-ok text-white" : now ? "bg-accent text-accent-fg" : "ring-1 ring-border")}>{fin ? "✓" : now ? "▶" : ""}</span>
+                      <span className="min-w-0 flex-1 truncate">{TOPIC[x.topicId]?.name}</span>
+                      <span className="shrink-0 text-[11.5px] text-muted">{x.where === "chapter" ? t(`Day ${x.from} · session 2`, `दिन ${x.from} · सत्र 2`) : t(`Days ${x.from}–${x.to} · session 1`, `दिन ${x.from}–${x.to} · सत्र 1`)}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Card>
   );
 }

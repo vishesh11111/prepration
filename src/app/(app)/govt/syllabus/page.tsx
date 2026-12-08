@@ -8,6 +8,7 @@ import { useL } from "@/components/govt/GovtLang";
 import { PRIORITY_STYLE, SubjectDot, useGovt } from "@/components/govt/common";
 import { EXAM, examTopics, type ExamId } from "@/content/govt/exams";
 import { useMyExams } from "@/components/govt/Profile";
+import { planExams } from "@/lib/govt/plan";
 import { SUBJECT, TOPIC, type SubjectId } from "@/content/govt/topics";
 import { CutoffCard, SubjectMarksTable } from "@/components/govt/Cutoffs";
 import { wrongPenalty } from "@/lib/govt/marks";
@@ -28,7 +29,11 @@ export default function SyllabusPage() {
     <div className="space-y-4">
       <PageHeader title={t("Syllabus, pattern & weightage", "सिलेबस, पैटर्न और वेटेज")}
         subtitle={t("Full syllabus with how many questions usually come from each topic (estimated from recent previous-year papers) and which topics have the highest chance. Always confirm the pattern, fees and age limits in the official notification — they change.", "पूरा सिलेबस — हर टॉपिक से आमतौर पर कितने प्रश्न आते हैं (पिछले वर्षों के पेपर से अनुमान) और किन टॉपिक की संभावना सबसे ज़्यादा है। पैटर्न, फ़ीस और आयु सीमा हमेशा आधिकारिक अधिसूचना में जाँचें — ये बदलते रहते हैं।")} />
-      <Tabs value={examId} onChange={setExamId} options={mine.exams.map((e) => ({ value: e.id, label: e.short }))} />
+      {(() => {
+        const chosen = g.data?.settings ? planExams(g.data.settings) : [];
+        const ordered = [...chosen.filter((x) => mine.ids.includes(x)), ...mine.ids.filter((x) => !chosen.includes(x))];
+        return <Tabs value={examId} onChange={setExamId} options={ordered.map((id) => ({ value: id, label: <span>{chosen[0] === id ? "★ " : chosen.includes(id) ? "✓ " : ""}{EXAM[id].short}{!chosen.includes(id) && <span className="ml-1 text-[11px] text-muted">({t("not in plan", "plan में नहीं")})</span>}</span> }))} />;
+      })()}
 
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <Card title={exam.name}>

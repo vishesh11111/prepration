@@ -130,9 +130,16 @@ export function TodayMarksStrip({ examId, topicIds }: { examId: ExamId; topicIds
       {c && (
         <div className="rounded-2xl border border-ok/40 bg-ok/5 p-4">
           <div className="mb-2 flex items-center justify-between gap-2 text-[15px] font-bold"><span>🎯 {t("Your selection target", "आपका चयन लक्ष्य")} ({CATEGORY_LABEL[mine]})</span><Link href="/govt/syllabus" className="text-[13px] font-medium text-accent underline">{t("Details", "विवरण")} →</Link></div>
-          <ul className="space-y-1.5">
-            {c.targets.map((x) => <li key={x.stage} className="flex justify-between gap-3"><span>{L(x.stage)}</span><b className="whitespace-nowrap tabular-nums">{fmt(x.aim[mine])} / {x.outOf}</b></li>)}
-          </ul>
+          {c.targets.length > 0 ? (
+            <ul className="space-y-1.5">
+              {c.targets.map((x) => <li key={x.stage} className="flex justify-between gap-3"><span>{L(x.stage)}</span><b className="whitespace-nowrap tabular-nums">{fmt(x.aim[mine])} / {x.outOf}</b></li>)}
+            </ul>
+          ) : (
+            <>
+              <p className="mb-1.5 text-[13px] text-muted">{t("No reliable previous cut-offs yet — the rules that decide pass/fail:", "पिछले भरोसेमंद cut-offs अभी नहीं — pass/fail तय करने वाले नियम:")}</p>
+              <ul className="space-y-1 text-[14px]">{c.passing.slice(0, 2).map((x, i) => <li key={i} className="flex gap-2"><span className="text-ok">✓</span><span>{L(x)}</span></li>)}</ul>
+            </>
+          )}
         </div>
       )}
     </div>

@@ -8,8 +8,8 @@ import { useL } from "@/components/govt/GovtLang";
 import { TodayMarksStrip } from "@/components/govt/Cutoffs";
 import { localToday, useGovt } from "@/components/govt/common";
 import { EXAM } from "@/content/govt/exams";
-import { courseInfo, dateOfStudyDay, topicStats, type CoursePhase, type GovtSettings } from "@/lib/govt/plan";
-import { blockTickId, buildTimetable, courseDays, courseProgress, daySteps, studyDateFrom, trackLabelsFor, type Session, type Track, type TTPoint } from "@/lib/govt/timetable";
+import { courseInfo, dateOfStudyDay, planExams, topicStats, type CoursePhase, type GovtSettings } from "@/lib/govt/plan";
+import { blockTickId, firstStageName, isTwoStage, buildTimetable, courseDays, courseProgress, daySteps, studyDateFrom, trackLabelsFor, type Session, type Track, type TTPoint } from "@/lib/govt/timetable";
 import { diffDays } from "@/lib/schedule/dates";
 
 const pretty = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -117,7 +117,7 @@ export default function TimetablePage() {
     <div className="mx-auto max-w-4xl space-y-5">
       <PageHeader
         title={t("Daily timetable — step by step", "रोज़ की समय-सारणी — चरण दर चरण")}
-        subtitle={t(`${EXAM[s.exam].short}: a complete course of ${course.total} study days. Every day: ${hm(hours * 30)} ${labels.prelims.label} + ${hm(hours * 30)} ${labels.mains.label}, with revision in both.`, `${EXAM[s.exam].short}: ${course.total} दिनों का पूरा कोर्स। हर दिन: ${hm(hours * 30)} ${labels.prelims.label} + ${hm(hours * 30)} ${labels.mains.label}, दोनों में दोहराव।`)}
+        subtitle={t(`${planExams(s).map((e) => EXAM[e].short).join(" + ")}: a complete course of ${course.total} study days. Every day: ${hm(hours * 30)} ${labels.prelims.label} + ${hm(hours * 30)} ${labels.mains.label}, with revision in both.`, `${planExams(s).map((e) => EXAM[e].short).join(" + ")}: ${course.total} दिनों का पूरा कोर्स। हर दिन: ${hm(hours * 30)} ${labels.prelims.label} + ${hm(hours * 30)} ${labels.mains.label}, दोनों में दोहराव।`)}
       />
 
       {/* course overview */}
@@ -131,7 +131,7 @@ export default function TimetablePage() {
           <div className="text-right text-sm">
             <div>{t("Expected finish", "अनुमानित समाप्ति")} <b>{short(prog!.projectedEnd)}</b></div>
             {!prog!.finished && (prog!.behind > 0 ? <div className="text-xs font-medium text-warn">{t(`${prog!.behind} day(s) behind the original plan — no problem, just continue from Day ${openN}`, `मूल प्लान से ${prog!.behind} दिन पीछे — कोई बात नहीं, दिन ${openN} से आगे बढ़ें`)}</div> : ahead > 0 ? <div className="text-xs font-medium text-ok">{t(`${ahead} day(s) ahead of the plan 💪`, `प्लान से ${ahead} दिन आगे 💪`)}</div> : <div className="text-xs font-medium text-ok">{t("On schedule ✓", "प्लान के अनुसार ✓")}</div>)}
-            {daysLeftToExam !== null && <div className={clsx("text-xs", daysLeftToExam >= 0 ? "text-ok" : "text-bad")}>{daysLeftToExam >= 0 ? t(`✓ Ends ${daysLeftToExam} days before your ${s.exam === "ibps-so-it" ? "Prelims" : "exam"}`, `✓ परीक्षा से ${daysLeftToExam} दिन पहले ख़त्म`) : t(`⚠ Ends ${-daysLeftToExam} days AFTER your exam — choose 2 chapters a day (fast track) on the dashboard, or study more days a week`, `⚠ परीक्षा के ${-daysLeftToExam} दिन बाद ख़त्म — डैशबोर्ड पर फ़ास्ट ट्रैक चुनें`)}</div>}
+            {daysLeftToExam !== null && <div className={clsx("text-xs", daysLeftToExam >= 0 ? "text-ok" : "text-bad")}>{daysLeftToExam >= 0 ? t(`✓ Ends ${daysLeftToExam} days before your ${firstStageName(s.exam)}`, `✓ परीक्षा से ${daysLeftToExam} दिन पहले ख़त्म`) : t(`⚠ Ends ${-daysLeftToExam} days AFTER your exam — choose 2 chapters a day (fast track) on the dashboard, or study more days a week`, `⚠ परीक्षा के ${-daysLeftToExam} दिन बाद ख़त्म — डैशबोर्ड पर फ़ास्ट ट्रैक चुनें`)}</div>}
           </div>
         </div>
         <div className="relative mt-3 flex h-3 overflow-hidden rounded-full">
@@ -161,7 +161,7 @@ export default function TimetablePage() {
           <input type="time" defaultValue={s.startTime ?? "07:00"} onBlur={(e) => e.target.value && e.target.value !== (s.startTime ?? "07:00") && save({ startTime: e.target.value })} className="h-9 rounded-md border border-border bg-bg px-2 text-sm" />
         </label>
         <label className="block">
-          <div className="mb-1.5 text-xs font-semibold text-muted">{s.exam === "ibps-so-it" ? t("Prelims date (optional)", "प्रीलिम्स की तारीख (वैकल्पिक)") : t("Exam date (optional)", "परीक्षा की तारीख (वैकल्पिक)")}</div>
+          <div className="mb-1.5 text-xs font-semibold text-muted">{isTwoStage(s.exam) ? t(`${firstStageName(s.exam)} date (optional)`, `${firstStageName(s.exam)} की तारीख (वैकल्पिक)`) : t("Exam date (optional)", "परीक्षा की तारीख (वैकल्पिक)")}</div>
           <input type="date" defaultValue={s.examDate ?? ""} onBlur={(e) => e.target.value !== (s.examDate ?? "") && save({ examDate: e.target.value || undefined })} className="h-9 rounded-md border border-border bg-bg px-2 text-sm" />
         </label>
         {saving && <span className="text-xs text-muted">{t("Saving…", "सेव हो रहा है…")}</span>}
@@ -183,7 +183,7 @@ export default function TimetablePage() {
       {finished || !tt ? (
         <Card title={t("You have finished the whole course 🎉", "आपने पूरा कोर्स कर लिया 🎉")}>
           <ol className="list-decimal space-y-1.5 pl-5 text-[14.5px]">
-            <li>{t("Until the exam: one full mock a day (Prelims in the morning, Mains in the afternoon) and analyse it.", "परीक्षा तक: रोज़ एक पूरा मॉक (सुबह प्रीलिम्स, दोपहर मेन्स) और उसका विश्लेषण।")}</li>
+            <li>{t(`Until the exam: one full mock a day (${labels.prelims.label} in session 1, ${labels.mains.label} in session 2) and analyse it.`, `परीक्षा तक: रोज़ एक पूरा मॉक (सत्र 1 में ${labels.prelims.label}, सत्र 2 में ${labels.mains.label}) और उसका विश्लेषण।`)}</li>
             <li>{t("Revise your weak topics from the dashboard (below 60%).", "डैशबोर्ड से कमज़ोर टॉपिक (60% से कम) दोहराएँ।")}</li>
             <li>{t("Read your mistake notebook every day.", "रोज़ अपनी ग़लतियों वाली कॉपी पढ़ें।")}</li>
           </ol>
@@ -219,7 +219,7 @@ export default function TimetablePage() {
           <div className="sticky top-0 z-10 -mx-1 grid grid-cols-2 gap-2 bg-bg/90 px-1 py-2 backdrop-blur print:hidden">
             {[tt.prelims, tt.mains].map((ss) => (
               <button key={ss.track} onClick={() => setTab(ss.track)} className={clsx("rounded-xl border-2 p-3 text-left transition", tab === ss.track ? "border-accent bg-accent/10" : "border-border bg-panel hover:border-accent/40")}>
-                <div className="flex items-center justify-between"><span className="text-[15px] font-bold">{ss.track === "prelims" ? "🅿️" : "🅼"} {ss.label}</span><span className="text-xs tabular-nums text-muted">{ss.start}–{ss.end}</span></div>
+                <div className="flex items-center justify-between"><span className="text-[15px] font-bold"><span className="mr-1 inline-grid h-5 w-5 place-items-center rounded-full bg-accent/15 text-[11px] font-bold text-accent">{ss.track === "prelims" ? 1 : 2}</span>{ss.label}</span><span className="text-xs tabular-nums text-muted">{ss.start}–{ss.end}</span></div>
                 <div className="mt-0.5 text-xs text-muted">{hm(ss.minutes)} · {L(ss.covers)}</div>
               </button>
             ))}

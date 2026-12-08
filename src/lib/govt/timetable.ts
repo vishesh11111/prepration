@@ -13,7 +13,7 @@ import { LESSON_LINKS } from "@/content/govt/links/lessons";
 import { LESSON_STEPS } from "@/content/govt/lessons";
 import { SUBJECT, TOPIC, type SubjectId } from "@/content/govt/topics";
 import { addDays } from "@/lib/schedule/dates";
-import { courseInfo, dailyPaper, dateOfStudyDay, mockTask, paper1Paper, planDay, prelimsPaper, revisionChapters, studyDayNumber, type CourseInfo, type CoursePhase, type GovtDay, type GovtSettings, type GovtTask, planExams, planTopics } from "./plan";
+import { SESSION_SUBJECTS, sessionQueue, topicOrder as topicOrderFor, aptStageName, courseInfo, dailyPaper, hasPatternPaper, dateOfStudyDay, mockTask, paper1Paper, planDay, prelimsPaper, revisionChapters, studyDayNumber, type CourseInfo, type CoursePhase, type GovtDay, type GovtSettings, type GovtTask, planExams, planTopics } from "./plan";
 
 export type Track = "prelims" | "mains";
 export type TTPoint = { text: string; sub?: string[]; href?: string };
@@ -45,6 +45,8 @@ export function trackLabels(exam: ExamId): Record<Track, { label: string; covers
   if (exam === "ssc-cgl") return { prelims: { label: "Tier 1", covers: "Reasoning · General Awareness · Quant · English (100 Q, 200 marks, −0.50)" }, mains: { label: "Tier 2", covers: "Maths + Reasoning, English + GA, Computer (3 marks a question, −1)" } };
   if (exam === "rrb-ntpc") return { prelims: { label: "CBT 1", covers: "General Awareness 40 · Maths 30 · Reasoning 30 (−⅓)" }, mains: { label: "CBT 2", covers: "General Awareness 50 · Maths 35 · Reasoning 35 (−⅓)" } };
   if (exam === "ibps-clerk") return { prelims: { label: "Prelims", covers: "English 30 · Numerical 35 · Reasoning 35 (qualifying)" }, mains: { label: "Mains", covers: "Financial awareness 50 · English 40 · Reasoning & Computer 50 · Quant 50 (decides selection)" } };
+  if (exam === "sbi-so-it") return { prelims: { label: "Aptitude", covers: "Reasoning · Quant · English (qualifying sections of the single online test)" }, mains: { label: "Professional Knowledge", covers: "IT subjects — counted for merit (50 Q, 75 marks)" } };
+  if (exam === "isro-cs") return { prelims: { label: "Speed & revision", covers: "Fast MCQs on chapters already studied (single written test, −⅓)" }, mains: { label: "Core CS", covers: "Today's chapter in depth — the whole test is computer science" } };
   if (exam === "ibps-po" || exam === "lic-aao") return { prelims: { label: "Prelims", covers: "English · Quant · Reasoning (qualifying)" }, mains: { label: "Mains", covers: exam === "lic-aao" ? "Reasoning · GK · Data Analysis · Insurance awareness + descriptive" : "Reasoning & Computer · Banking awareness · English · Data Analysis + descriptive" } };
   return { prelims: { label: "Aptitude", covers: "Aptitude sections" }, mains: { label: "Core", covers: "Core syllabus" } };
 }
@@ -89,7 +91,7 @@ function sectionBlock(kind: "quant" | "reason" | "eng" | "p1", topicIds: string[
   });
   pts.push(kind === "p1"
     ? { text: `Practice — about ${Math.max(8, Math.round(drill * 0.66))} questions on ${name(it.topicId)}`, href: topicTest(it.topicId), sub: ["Paper 1 pace: 50 questions in about 60 minutes", "No negative marking in NET — answer every question"] }
-    : { text: `Timed practice — about ${drill} questions in ${Math.round(drill * 0.8)} min`, href: topicTest(it.topicId), sub: ["Prelims speed = 48 seconds a question — skip and come back", "Target 70%+ correct"] });
+    : { text: `Timed practice — about ${drill} questions in ${Math.round(drill * 0.8)} min`, href: topicTest(it.topicId), sub: ["Exam speed = about 48 seconds a question — skip and come back", "Target 70%+ correct"] });
   for (const t of extra) pts.push({ text: `${t.title} — ${qCount(t)} Q, ${t.test?.minutes} min`, href: testHref(t), sub: ["Timed, with negative marking"] });
   pts.push({ text: "Mistake notebook: question type → correct method → the trick you missed" });
   const icon = kind === "quant" ? "🧮" : kind === "reason" ? "🧩" : kind === "p1" ? "🎓" : "📰";
@@ -120,9 +122,9 @@ function fit(drafts: Draft[], total: number) {
 }
 
 export const PHASE_INFO: Record<CoursePhase, { title: string; note: (k: number, c: CourseInfo) => string }> = {
-  learn: { title: "Learning days", note: (k, c) => `Learning day ${k} of ${c.learnDays}: every chapter once. The Prelims session builds speed; the Mains session teaches the chapter in depth. Every 7th day is a weekly test day.` },
+  learn: { title: "Learning days", note: (k, c) => `Learning day ${k} of ${c.learnDays}: every chapter once. Session 1 teaches the aptitude / general lessons one by one and builds speed; session 2 teaches the day's chapter in depth. Every 7th day is a weekly test day.` },
   revise: { title: "Revision days", note: (k, c) => `Revision day ${k} of ${c.revisionDays}: 3 chapters revised a day, plus a timed paper.` },
-  mock: { title: "Mock days", note: (k, c) => `Mock day ${k} of ${c.mockDays}: a full Prelims mock and a full Mains mock every day, then analysis.` },
+  mock: { title: "Mock days", note: (k, c) => `Mock day ${k} of ${c.mockDays}: a full exam-pattern mock in each session every day, then analysis.` },
 };
 
 export function buildTimetable(s: GovtSettings, date: string, opts: { weak?: string[] } = {}): DayTimetable | null {
@@ -149,10 +151,11 @@ export function buildTimetable(s: GovtSettings, date: string, opts: { weak?: str
   /* ---------------- Prelims session ---------------- */
   const P: Draft[] = [];
   if (day.phase === "mock") {
-    const paper = s.exam === "ibps-so-it" ? prelimsPaper(s, date, `${date}|prelims|full`) : p1.length ? paper1Paper(s, date, `${date}|paper1|full`) : null;
+    const paper = hasPatternPaper(s.exam) ? prelimsPaper(s, date, `${date}|prelims|full`) : p1.length ? paper1Paper(s, date, `${date}|paper1|full`) : null;
+    const neg = paper?.test?.negative ?? 0;
     P.push({ key: "rev", icon: "🔁", title: "Warm-up: formula & mistake notebook", minutes: r, points: [{ text: "Read your formula notebook once (Quant shortcuts, Reasoning rules, grammar rules)" }, { text: "Re-solve 3 questions from your mistake notebook" }] });
     if (paper) {
-      P.push({ key: "mock", icon: "🎯", title: paper.title, minutes: paper.test!.minutes + 5, points: [{ text: "Take it in one sitting, exactly like the exam", href: testHref(paper), sub: s.exam === "ibps-so-it" ? ["Order: English → Reasoning → Quant → Professional Knowledge, about 20 min each", "−0.25 for a wrong answer: skip pure guesses"] : ["One sitting, about 70 seconds a question", "No negative marking — answer every question"] }] });
+      P.push({ key: "mock", icon: "🎯", title: paper.title, minutes: paper.test!.minutes + 5, points: [{ text: "Take it in one sitting, exactly like the exam", href: testHref(paper), sub: s.exam === "ibps-so-it" ? ["Order: English → Reasoning → Quant → Professional Knowledge, about 20 min each", "−0.25 for a wrong answer: skip pure guesses"] : neg ? ["One sitting, section by section, in the real exam order", `${neg === 0.25 ? "−¼" : "−⅓"} of the marks for a wrong answer: skip pure guesses`] : ["One sitting, about 70 seconds a question", "No negative marking — answer every question"] }] });
       P.push({ key: "analysis", icon: "🔍", title: "Analyse the mock section by section", minutes: 0, points: [{ text: "For each section: score, time used, questions left", sub: ["Weakest section gets extra practice tomorrow"] }, { text: "Write every wrong answer's correct method in the mistake notebook" }] });
     } else {
       const k = [quant, reason, eng].filter((x) => x.length).length || 1;
@@ -160,10 +163,11 @@ export function buildTimetable(s: GovtSettings, date: string, opts: { weak?: str
       if (P.length === 1) P.push({ key: "analysis", icon: "🔍", title: "Revise your weakest topics", minutes: 0, points: [{ text: "Re-take the quizzes you scored lowest on" }] });
     }
   } else if (day.phase === "learn" && day.weekly) {
-    const p1Main = s.exam === "ugc-net-cs";
-    const paper = p1Main ? paper1Paper(s, date) : prelimsPaper(s, date);
+    const p1Main = s.exam === "ugc-net-cs" || (!hasPatternPaper(s.exam) && p1.length > 0);
+    // single-stage exams without an aptitude stage (GATE, ISRO): the weekly session-1 test is a core-syllabus paper
+    const paper = p1Main ? paper1Paper(s, date) : hasPatternPaper(s.exam) ? prelimsPaper(s, date) : dailyPaper(s, date);
     P.push({ key: "rev", icon: "🔁", title: "Warm-up revision", minutes: r, points: [{ text: p1Main ? "Read this week's Paper 1 notes (facts, years, names)" : "Read this week's formula-notebook pages for Quant, Reasoning and English" }] });
-    P.push({ key: "weekly", icon: "🏆", title: `Weekly ${labels.prelims.label} test`, minutes: paper.test!.minutes + 5, points: [{ text: paper.title, href: testHref(paper), sub: p1Main ? ["Questions from every Paper 1 unit", "No negative marking"] : ["10 questions from each section", "Timed, with negative marking"] }] });
+    P.push({ key: "weekly", icon: "🏆", title: `Weekly ${labels.prelims.label} test`, minutes: paper.test!.minutes + 5, points: [{ text: paper.title, href: testHref(paper), sub: p1Main ? ["Questions from every Paper 1 unit", "No negative marking"] : [s.exam === "ibps-so-it" ? "10 questions from each section" : hasPatternPaper(s.exam) ? `Questions spread like the real ${aptStageName(s.exam)}` : "Questions from every chapter studied so far", paper.test?.negative ? "Timed, with negative marking" : "Timed, no negative marking"] }] });
     P.push({ key: "analysis", icon: "🔍", title: "Analysis + weakest-section practice", minutes: 0, points: [{ text: "Which section scored lowest? Practise 15 more questions of it", href: opts.weak?.[0] ? topicTest(opts.weak[0]) : undefined }, { text: "Update the mistake notebook" }] });
   } else {
     P.push({
@@ -175,15 +179,15 @@ export function buildTimetable(s: GovtSettings, date: string, opts: { weak?: str
     const k = [quant, reason, eng, p1].filter((x) => x.length).length + 1; // + core-subject speed MCQs
     const m = Math.floor((half - r) / k);
     for (const [kind, ids] of [["eng", eng], ["reason", reason], ["quant", quant], ["p1", p1]] as const) {
-      const b = sectionBlock(kind, ids, n, m, day.phase, aptSectional.filter((t) => (kind === "quant" && t.subject === "quant") || (kind === "reason" && t.subject === "reasoning")));
+      const b = sectionBlock(kind, ids, day.phase === "learn" ? n - Math.floor(n / 7) : n, m, day.phase, aptSectional.filter((t) => (kind === "quant" && t.subject === "quant") || (kind === "reason" && t.subject === "reasoning")));
       if (b) P.push(b);
     }
     const pkTopics = day.phase === "revise" ? revisionChapters(s, day.phaseDay) : [prev?.topicIds[0], learnedBefore[(n * 3) % Math.max(1, learnedBefore.length)]].filter((x, i, a): x is string => !!x && a.indexOf(x) === i);
     const pkList = pkTopics.length ? pkTopics : day.topicIds;
     P.push({
-      key: "pk", icon: "⚡", title: s.exam === "ibps-so-it" ? "Professional Knowledge — Prelims speed" : "Core subject — speed MCQs", minutes: m,
+      key: "pk", icon: "⚡", title: s.exam === "ibps-so-it" ? "Professional Knowledge — Prelims speed" : `${labels.mains.label} chapters — speed MCQs`, minutes: m,
       points: [
-        ...pkList.map((t) => ({ text: `${name(t)} — about 10 MCQs in 8 min`, href: topicTest(t), sub: [pkTopics.length ? "A chapter you already studied — answer fast" : "Today's chapter: do this after the Mains session"] })),
+        ...pkList.map((t) => ({ text: `${name(t)} — about 10 MCQs in 8 min`, href: topicTest(t), sub: [pkTopics.length ? "A chapter you already studied — answer fast" : "Today's chapter: do this after session 2"] })),
         { text: s.exam === "ibps-so-it" ? "In Prelims each PK question is worth 2 marks — accuracy first, then speed" : "Accuracy first, then speed", sub: ["Mark every guessed answer and re-read that lesson tonight"] },
       ],
     });
@@ -360,3 +364,36 @@ export function courseProgress(s: GovtSettings, done: Set<string>, today: string
   const projectedEnd = finished ? today : studyDateFrom(s, from, c.total - n);
   return { n, total: c.total, finished, scheduledDay, behind: finished ? 0 : scheduledDay - n, projectedEnd };
 }
+
+/** Course day of the k-th learning day (weekly test days — every 7th — teach nothing new). */
+const learningDay = (k: number) => k + Math.floor((k - 1) / 6);
+
+export type Coverage = { topicId: string; subject: SubjectId; where: "chapter" | "session"; from: number; to: number; lessons: number };
+
+/**
+ * Where every topic of the chosen exams is taught: as a chapter day (session 2) or lesson by lesson in session 1
+ * (English, Reasoning, Quant, UGC NET Paper 1). Days are course days; all fall inside the learning phase.
+ */
+export function syllabusCoverage(s: GovtSettings): Coverage[] {
+  const order = topicOrderFor(s);
+  const pace = s.pace ?? 1;
+  const out: Coverage[] = [];
+  const seen = new Set<string>();
+  order.forEach((t, i) => {
+    const d = learningDay(Math.floor(i / pace) + 1);
+    out.push({ topicId: t.topicId, subject: t.subject, where: "chapter", from: d, to: d, lessons: LESSON_STEPS[t.topicId]?.length ?? 0 });
+    seen.add(t.topicId);
+  });
+  for (const sub of SESSION_SUBJECTS) {
+    const q = sessionQueue(s, sub);
+    const firstLast = new Map<string, [number, number]>();
+    q.forEach((it, k) => { const d = learningDay(k + 1); const fl = firstLast.get(it.topicId); firstLast.set(it.topicId, fl ? [fl[0], d] : [d, d]); });
+    for (const [topicId, [from, to]] of firstLast) if (!seen.has(topicId)) { out.push({ topicId, subject: sub, where: "session", from, to, lessons: LESSON_STEPS[topicId]?.length ?? 0 }); seen.add(topicId); }
+  }
+  return out;
+}
+
+/** Exams written in two separate stages on different dates (Prelims → Mains, Tier 1 → Tier 2, CBT 1 → CBT 2). */
+export const isTwoStage = (exam: ExamId) => exam !== "ugc-net-cs" && EXAM[exam].stages.filter((x) => x.sections.length).length > 1;
+/** Name of the first written stage ("Prelims", "Tier 1", "CBT 1") or "exam" for single-stage exams. */
+export const firstStageName = (exam: ExamId) => (isTwoStage(exam) ? trackLabels(exam).prelims.label : "exam");

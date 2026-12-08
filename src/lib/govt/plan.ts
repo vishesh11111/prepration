@@ -14,6 +14,7 @@ import { EXAM, examTopicsFor, examTopicsMerged as examTopics, hasAptitude, type 
 import { QUESTIONS_BY_TOPIC, type GovtQuestion } from "@/content/govt/questions";
 import type { QKind } from "@/content/govt/packs/types";
 import { SUBJECT, TOPIC, type SubjectId } from "@/content/govt/topics";
+import { LESSON_STEPS } from "@/content/govt/lessons";
 import { generate, isGenerated, rng, shuffle } from "./aptitude";
 import { addDays, diffDays, parseDate } from "@/lib/schedule/dates";
 import type { Profile } from "./eligibility";
@@ -147,9 +148,19 @@ export const CHAPTERS_PER_REVISION_DAY = 3;
  *   2. Revision days — 3 chapters revised per day + a daily timed paper
  *   3. Mock days     — full-length mocks every day
  */
+/** Subjects taught lesson by lesson in the first daily session (not as chapter days). */
+export const SESSION_SUBJECTS: SubjectId[] = ["english", "reasoning", "quant", "paper1"];
+
+/** Lessons of one session subject in teaching order (every lesson of every plan topic of that subject). */
+export const sessionQueue = (x: ExamSel, subject: SubjectId) =>
+  planTopics(x).filter((t) => t.subject === subject).flatMap((t) => (LESSON_STEPS[t.topicId] ?? []).map((_, li) => ({ topicId: t.topicId, li })));
+
+/** The longest session queue — the learning phase lasts at least this many learning days so every lesson is taught. */
+export const longestSessionQueue = (x: ExamSel) => Math.max(0, ...SESSION_SUBJECTS.map((sub) => sessionQueue(x, sub).length));
+
 export function courseInfo(s: GovtSettings) {
   const topics = topicOrder(s).length;
-  const slots = Math.ceil(topics / (s.pace ?? 1));
+  const slots = Math.max(Math.ceil(topics / (s.pace ?? 1)), longestSessionQueue(s));
   let learnDays = slots;
   while (learnDays - Math.floor(learnDays / 7) < slots) learnDays++;
   const revisionDays = Math.ceil(topics / CHAPTERS_PER_REVISION_DAY);
@@ -190,7 +201,7 @@ export function planDay(s: GovtSettings, date: string): GovtDay | null {
         topicIds: ch, minutes: 60, test: { topics: ch.map((x) => ({ topicId: x, n: 4 })), minutes: 10, negative: EXAM[s.exam].negative } });
       tasks.push(dailyPaper(s, date));
     } else {
-      if (s.exam === "ibps-so-it") tasks.push(prelimsPaper(s, date, `${date}|prelims|full`));
+      if (hasPatternPaper(s.exam)) tasks.push(prelimsPaper(s, date, `${date}|prelims|full`));
       tasks.push(mockTask(s, date, `${date}|mock|`));
     }
     const apt = aptTask(s, date, n);
@@ -278,9 +289,49 @@ function rotating(topics: WeightedTopic[], n: number, date: string) {
   return Array.from({ length: n }, (_, i) => ({ topicId: sorted[(off + i) % sorted.length]!.topicId, n: 1 }));
 }
 
-/** IBPS Prelims-pattern practice paper (daily in the Prelims sprint): 10 Q each of English, Reasoning, Quant and Professional Knowledge. */
+const APTLIKE: SubjectId[] = ["quant", "reasoning", "english", "gs", "ga"];
+
+/**
+ * The aptitude-type stage of an exam (Prelims / Tier 1 / CBT 1 / SBI aptitude section): the weightage stage with the
+ * largest share of aptitude + general-awareness questions. Null when the exam has none (GATE, ISRO) or uses marks.
+ */
+export function aptStage(examId: ExamId) {
+  const e = EXAM[examId];
+  if (e.unit !== "questions" || examId === "ugc-net-cs") return null;
+  let best: (typeof e.weights)[number] | null = null, bestShare = 0;
+  for (const w of e.weights) {
+    const entries = Object.entries(w.topics);
+    const tot = entries.reduce((a, [, n]) => a + n, 0) || 1;
+    const share = entries.filter(([id]) => TOPIC[id] && APTLIKE.includes(TOPIC[id]!.subject)).reduce((a, [, n]) => a + n, 0) / tot;
+    if (share > bestShare + 0.001) { best = w; bestShare = share; }
+  }
+  return best && bestShare >= 0.5 ? best : null;
+}
+/** Short name of that stage, e.g. "Prelims", "Tier 1", "CBT 1", "Aptitude". */
+export const aptStageName = (examId: ExamId) => aptStage(examId)?.stage.split(" — ")[0]?.split(" (")[0] ?? "Prelims";
+
+/**
+ * Exam-pattern practice paper for the first session (daily in sprints, weekly test, mock days).
+ * IBPS SO: 10 Q each of English, Reasoning, Quant and Professional Knowledge (25 each in the full mock).
+ * Other exams: questions spread like their Prelims / Tier 1 / CBT 1 stage, with that stage's negative marking.
+ */
 export function prelimsPaper(s: GovtSettings, date: string, taskId = `${date}|prelims|`): GovtTask {
   const full = taskId.endsWith("|full");
+  const e = EXAM[s.exam];
+  const st = s.exam === "ibps-so-it" ? null : aptStage(s.exam);
+  if (st) {
+    const all = Object.entries(st.topics).filter(([id]) => TOPIC[id]).map(([topicId, weight]) => ({ topicId, weight }));
+    const stageQ = Object.values(st.topics).reduce((a, b) => a + b, 0);
+    const want = full ? Math.min(100, stageQ) : 40;
+    const topics = full ? proportional(all, want) : rotating(all.map((t) => ({ ...t, subject: TOPIC[t.topicId]!.subject, stage: st.stage, priority: "medium" as const })), want, date);
+    const q = topics.reduce((n, t) => n + t.n, 0);
+    const stage0 = e.stages[0];
+    const perQmin = stage0 ? stage0.minutes / Math.max(1, stage0.sections.reduce((a, x) => a + x.questions, 0)) : 0.7;
+    const minutes = Math.max(10, Math.round(q * (perQmin || 0.7)));
+    const nm = aptStageName(s.exam);
+    return { id: taskId, date, kind: "prelims", title: full ? `Full ${e.short} ${nm} mock (${q} Q, ${minutes} min)` : `${nm} practice paper (${q} Q, timed)`, hi: full ? `पूरा ${nm} मॉक (${q} प्रश्न)` : `${nm} अभ्यास पेपर (${q} प्रश्न)`,
+      topicIds: topics.map((t) => t.topicId), minutes: minutes + 5, test: { topics, minutes, negative: st.negative ?? e.negative } };
+  }
   const per = full ? 25 : 10;
   const all = examTopics(s.exam);
   const pick = (subj: SubjectId[]) => all.filter((t) => subj.includes(t.subject));
@@ -288,14 +339,17 @@ export function prelimsPaper(s: GovtSettings, date: string, taskId = `${date}|pr
   const topics = [pick(["english"]), pick(["reasoning"]), pick(["quant"]), core].filter((g) => g.length).flatMap((g) => rotating(g, per, date));
   const q = topics.reduce((n, t) => n + t.n, 0);
   return { id: taskId, date, kind: "prelims", title: full ? `Full Prelims mock (${q} Q, ${Math.round(q * 0.8)} min)` : `Prelims practice paper (${q} Q, timed)`, hi: full ? `पूरा प्रीलिम्स मॉक (${q} प्रश्न)` : `प्रीलिम्स अभ्यास पेपर (${q} प्रश्न)`, topicIds: topics.map((t) => t.topicId),
-    minutes: Math.round(q * 0.8) + 5, test: { topics, minutes: Math.round(q * 0.8), negative: EXAM[s.exam].negative } };
+    minutes: Math.round(q * 0.8) + 5, test: { topics, minutes: Math.round(q * 0.8), negative: e.negative } };
 }
+
+/** Does the main exam have an exam-pattern first-session paper (IBPS SO Prelims or another exam's aptitude stage)? */
+export const hasPatternPaper = (examId: ExamId) => examId === "ibps-so-it" || !!aptStage(examId);
 
 /** Daily timed paper on the core (Professional Knowledge / CS) syllabus — used in the Mains phase and the final sprint. */
 export function dailyPaper(s: GovtSettings, date: string, taskId = `${date}|paper|`): GovtTask {
   const core = planTopics(s).filter((t) => !APT_SUBJECTS.includes(t.subject));
   const topics = rotating(core, 25, date);
-  const label = s.exam === "ibps-so-it" ? "Mains Professional Knowledge paper" : "Core-subject paper";
+  const label = s.exam === "ibps-so-it" ? "Mains Professional Knowledge paper" : "Core-syllabus paper";
   return { id: taskId, date, kind: "paper", title: `${label} (25 Q, 25 min)`, hi: "मुख्य विषय पेपर (25 प्रश्न)", topicIds: topics.map((t) => t.topicId),
     minutes: 30, test: { topics, minutes: 25, negative: EXAM[s.exam].negative } };
 }

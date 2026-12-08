@@ -7,7 +7,7 @@ import { useT } from "@/components/Prefs";
 import { KindBadge, KIND_STYLE, taskHref, useGovt } from "./common";
 import { EXAM } from "@/content/govt/exams";
 import { TOPIC } from "@/content/govt/topics";
-import { planDay, type GovtDay } from "@/lib/govt/plan";
+import { planDay, type GovtDay, planExams } from "@/lib/govt/plan";
 
 type Ctx = { day: (date: string) => GovtDay | null; done: Set<string>; toggle: (id: string, v: boolean) => Promise<void>; exam: string | null };
 const GovtCal = createContext<Ctx>({ day: () => null, done: new Set(), toggle: async () => {}, exam: null });
@@ -22,7 +22,7 @@ export function GovtCalProvider({ children }: { children: ReactNode }) {
       if (!cache.has(date)) cache.set(date, planDay(s, date));
       return cache.get(date)!;
     },
-    done: g.done, toggle: g.toggle, exam: s ? EXAM[s.exam].short : null,
+    done: g.done, toggle: g.toggle, exam: s ? planExams(s).map((e) => EXAM[e].short).join(" + ") : null,
   }), [s, cache, g.data]); // eslint-disable-line react-hooks/exhaustive-deps
   return <GovtCal.Provider value={value}>{children}</GovtCal.Provider>;
 }

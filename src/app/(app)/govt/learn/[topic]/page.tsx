@@ -18,7 +18,7 @@ import { LESSON_STEPS } from "@/content/govt/lessons";
 import { QUESTIONS_BY_TOPIC } from "@/content/govt/questions";
 import { SUBJECT, TOPIC } from "@/content/govt/topics";
 import { isGenerated } from "@/lib/govt/aptitude";
-import { topicOrder } from "@/lib/govt/plan";
+import { topicOrder, planExams } from "@/lib/govt/plan";
 import { topicMarks } from "@/lib/govt/marks";
 
 /** Paragraphs (blank line) + bullet lines ("• …" or "1. …"). */
@@ -105,7 +105,7 @@ export default function LearnTopicPage({ params }: { params: Promise<{ topic: st
   const pos = order.findIndex((x) => x.topicId === topicId);
   const next = pos >= 0 ? order[pos + 1] : undefined;
   const prev = pos > 0 ? order[pos - 1] : undefined;
-  const examName = s ? EXAM[s.exam].short : "IBPS SO IT";
+  const examName = s ? planExams(s).map((e) => EXAM[e].short).join(" + ") : "IBPS SO IT";
   const learnedTask = taskId ? g.done.has(taskId) : false;
   const doubt = () => openAsk(`I am studying "${steps[cur]}" (${topic.name}, ${SUBJECT[topic.subject].name}) for ${examName}. Explain it again in very simple English with a real-life example, then give 3 exam-style MCQs with answers and short explanations.`);
   const understood = () => {

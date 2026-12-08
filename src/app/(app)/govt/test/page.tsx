@@ -11,7 +11,7 @@ import { KindBadge, localToday, useGovt } from "@/components/govt/common";
 import { EXAM } from "@/content/govt/exams";
 import { TOPIC } from "@/content/govt/topics";
 import type { GovtQuestion } from "@/content/govt/questions";
-import { buildTest, findTask, mockTask, scoreTest, type GovtTask } from "@/lib/govt/plan";
+import { buildTest, findTask, mockTask, scoreTest, type GovtTask, planExams } from "@/lib/govt/plan";
 import { seriesTask } from "@/lib/govt/series";
 import { QKIND_LABEL } from "@/content/govt/packs/types";
 
@@ -83,7 +83,7 @@ export default function GovtTestPage() {
   );
 
   const neg = task.test.negative;
-  const examName = s ? EXAM[s.exam].short : "";
+  const examName = s ? planExams(s).map((e) => EXAM[e].short).join(" + ") : "";
   const fmtT = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
   const header = <PageHeader title={t(task.title, task.hi)} subtitle={<span className="flex flex-wrap items-center gap-2"><KindBadge kind={task.kind} />{examName}</span>} actions={<Link href="/govt" className="inline-flex h-9 items-center rounded-md border border-border bg-panel px-3.5 text-sm hover:bg-panel-2">← {t("Dashboard", "डैशबोर्ड")}</Link>} />;
 

@@ -8,11 +8,13 @@ import { MiniPlayer, ReadPageButton } from "./Speak";
 import { SelectionTools, useAskAI } from "./SelectionTools";
 import { AccountMenu, useAccount } from "./AccountMenu";
 import { COURSE, groupVisible } from "@/lib/account";
+import { useApi } from "@/lib/client";
+import { EXAM, type ExamId } from "@/content/govt/exams";
 
 const NAV: { group: string; items: [string, string][] }[] = [
   { group: "Today", items: [["/dashboard", "Dashboard"], ["/calendar", "Study calendar"], ["/flashcards", "Flashcards"], ["/today", "Today's plan"], ["/schedule", "Day-by-day schedule"], ["/timetable", "Weekly timetable"]] },
   { group: "Learn", items: [["/curriculum", "10-month curriculum"], ["/instructor", "AI instructor"], ["/playground", "Code playground"], ["/assignments", "Coding assignments"], ["/code-review", "Code review"], ["/quiz", "Quiz centre"], ["/revision", "Revision centre"], ["/interview-bank", "Interview bank"]] },
-  { group: "Govt exams", items: [["/govt", "Govt exam prep (IBPS SO IT, NET…)"], ["/govt/timetable", "Daily timetable (4–6 h)"], ["/govt/series", "Test series (mocks)"], ["/govt/notebook", "Exam guide & notebook"], ["/govt/roadmap", "My roadmap"], ["/govt/eligibility", "Eligibility & age limit"], ["/govt/syllabus", "Syllabus & weightage"]] },
+  { group: "Govt exams", items: [["/govt", "Today's work"], ["/govt/timetable", "Daily timetable"], ["/govt/roadmap", "Roadmap & chapters"], ["/govt/notebook", "Notebook"], ["/govt/series", "Tests & mocks"], ["/govt/syllabus", "Syllabus & marks"], ["/govt/eligibility", "Job plan & eligibility"]] },
   { group: "Build", items: [["/system-design", "System design academy"], ["/diagrams", "Architecture diagrams"], ["/projects", "Capstone projects"]] },
   { group: "Languages", items: [["/english/course", "English course (Hindi → fluent)"], ["/english/course/plan", "English study plan"], ["/english", "English trainer"], ["/mock-interview", "Mock interviews"]] },
   { group: "Explore", items: [["/earth", "Earth info"], ["/galaxy", "Galaxy & planets"]] },
@@ -25,7 +27,7 @@ const NAV: { group: string; items: [string, string][] }[] = [
 /** Hindi labels for the navigation (technical product names stay in English). */
 const ALL_HREFS = NAV.flatMap((g) => g.items.map(([h]) => h));
 const NAV_HI: Record<string, string> = {
-  Today: "आज", Learn: "सीखें", Build: "बनाएँ", Languages: "भाषाएँ", "English course (Hindi → fluent)": "अंग्रेज़ी कोर्स (हिंदी → धाराप्रवाह)", "English study plan": "अंग्रेज़ी स्टडी प्लान", Progress: "प्रगति", Career: "करियर", Workspace: "वर्कस्पेस", Explore: "खोजें", "Earth info": "पृथ्वी जानकारी", "Galaxy & planets": "आकाशगंगा और ग्रह", Science: "विज्ञान", "Govt exams": "सरकारी परीक्षा", "Govt exam prep (IBPS SO IT, NET…)": "सरकारी परीक्षा तैयारी (IBPS SO IT, GATE…)", "Syllabus & weightage": "सिलेबस और वेटेज", "My roadmap": "मेरा रोडमैप", "Daily timetable (4–6 h)": "रोज़ की समय-सारणी (4–6 घंटे)", "Test series (mocks)": "टेस्ट सीरीज़ (मॉक)", "Exam guide & notebook": "परीक्षा गाइड और नोटबुक", "Eligibility & age limit": "पात्रता और आयु सीमा", "Human body (3D)": "मानव शरीर (3D)",
+  Today: "आज", Learn: "सीखें", Build: "बनाएँ", Languages: "भाषाएँ", "English course (Hindi → fluent)": "अंग्रेज़ी कोर्स (हिंदी → धाराप्रवाह)", "English study plan": "अंग्रेज़ी स्टडी प्लान", Progress: "प्रगति", Career: "करियर", Workspace: "वर्कस्पेस", Explore: "खोजें", "Earth info": "पृथ्वी जानकारी", "Galaxy & planets": "आकाशगंगा और ग्रह", Science: "विज्ञान", "Govt exams": "सरकारी परीक्षा", "Today's work": "आज का काम", "Daily timetable": "रोज़ की समय-सारणी", "Roadmap & chapters": "रोडमैप और अध्याय", Notebook: "नोटबुक", "Tests & mocks": "टेस्ट और मॉक", "Syllabus & marks": "सिलेबस और अंक", "Job plan & eligibility": "जॉब प्लान और पात्रता", "Govt exam prep (IBPS SO IT, NET…)": "सरकारी परीक्षा तैयारी (IBPS SO IT, GATE…)", "Syllabus & weightage": "सिलेबस और वेटेज", "My roadmap": "मेरा रोडमैप", "Daily timetable (4–6 h)": "रोज़ की समय-सारणी (4–6 घंटे)", "Test series (mocks)": "टेस्ट सीरीज़ (मॉक)", "Exam guide & notebook": "परीक्षा गाइड और नोटबुक", "Eligibility & age limit": "पात्रता और आयु सीमा", "Human body (3D)": "मानव शरीर (3D)",
   Dashboard: "डैशबोर्ड", "Study calendar": "पढ़ाई कैलेंडर", Flashcards: "फ़्लैशकार्ड", "Today's plan": "आज का प्लान", "Day-by-day schedule": "दिन-ब-दिन शेड्यूल",
   "Weekly timetable": "साप्ताहिक टाइमटेबल", "10-month curriculum": "10 महीने का सिलेबस", "AI instructor": "AI टीचर", "Code playground": "कोड प्लेग्राउंड",
   "Coding assignments": "कोडिंग असाइनमेंट", "Code review": "कोड रिव्यू", "Quiz centre": "क्विज़", "Revision centre": "रिवीज़न", "Interview bank": "इंटरव्यू सवाल",
@@ -93,6 +95,10 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   // the student's courses first (main course on top), then common tools; other courses only on "show all"
   const groupRank = (g: string) => { const i = course.courses.findIndex((c) => COURSE[c].groups.includes(g)); return i < 0 ? 99 : i; };
   const navGroups = NAV.filter((g) => showAll || groupVisible(g.group, course)).map((g, i) => ({ g, i })).sort((a, b) => groupRank(a.g.group) - groupRank(b.g.group) || a.i - b.i).map((x) => x.g);
+  // the govt exams the student prepares for (shown under the Govt group and as the app subtitle)
+  const govt = useApi<{ settings: { exam: ExamId; also?: ExamId[] } | null }>(course.courses.includes("govt") ? "/api/govt" : null);
+  const gs = govt.data?.settings;
+  const govtExams = gs ? [...new Set([gs.exam, ...(gs.also ?? [])])].filter((e) => EXAM[e]).map((e) => EXAM[e].short) : [];
   const hiddenCount = NAV.filter((g) => !groupVisible(g.group, course)).length;
   useEffect(() => {
     setOpen(false);
@@ -109,12 +115,17 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       <aside className={clsx("no-print fixed inset-y-0 left-0 z-30 w-60 overflow-y-auto border-r border-border bg-panel p-3 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
         <Link href={main.home} className="mb-4 block px-2">
           <div className="text-sm font-semibold">{main.icon} {main.id === "germany-it" ? "Germany IT Career Academy" : t(main.name, main.hi)}</div>
-          <div className="text-xs text-muted">{main.id === "germany-it" ? t("10-month job readiness", "10 महीने में जॉब की तैयारी") : t("Your main course", "आपका मुख्य कोर्स")}</div>
+          <div className="text-xs text-muted">{main.id === "germany-it" ? t("10-month job readiness", "10 महीने में जॉब की तैयारी") : main.id === "govt" && govtExams.length ? `🎯 ${govtExams.join(" + ")}` : t("Your main course", "आपका मुख्य कोर्स")}</div>
         </Link>
         <nav aria-label="Main">
           {navGroups.map((g) => (
             <div key={g.group} className="mb-3">
               <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{hi(g.group)}</div>
+              {g.group === "Govt exams" && (
+                <Link href="/account" title={t("Change exams", "Exams बदलें")} className="mx-2 mb-1 flex flex-wrap gap-1">
+                  {govtExams.length ? govtExams.map((x, i) => <span key={x} className={clsx("rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold", i === 0 ? "bg-accent text-accent-fg" : "bg-panel-2 text-fg ring-1 ring-border")}>{i === 0 ? "★ " : ""}{x}</span>) : <span className="text-[11px] text-accent">{t("Choose your exams →", "अपने exams चुनें →")}</span>}
+                </Link>
+              )}
               {g.items.map(([href, label]) => (
                 <Link key={href} href={href} className={clsx("block rounded-md px-2 py-1.5 text-sm", active(href) ? "bg-accent/10 font-medium text-accent" : "hover:bg-panel-2")}>
                   {hi(label)}
