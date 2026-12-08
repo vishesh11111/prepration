@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { authed, parseBody, HttpError } from "@/lib/api";
 import { hashPassword, verifyPassword } from "@/lib/auth";
 import { ACCOUNT_ITEM, COURSE_IDS, normalisePrefs } from "@/lib/account";
+import { isAdminEmail } from "@/lib/admin";
 
 /**
  * The student's account: name and email (login), password, and the chosen courses.
@@ -29,13 +30,16 @@ export const GET = authed(async ({ userId }) => {
     readPrefs(userId),
   ]);
   if (!user) throw new HttpError(404, "Account not found");
-  return { email: user.email, name: profile?.fullName ?? "", since: user.createdAt, prefs: p.prefs, chosen: p.chosen };
+  return { email: user.email, name: profile?.fullName ?? "", since: user.createdAt, prefs: p.prefs, chosen: p.chosen, admin: isAdminEmail(user.email) };
 });
 
 export const POST = authed(async ({ userId, req }) => {
   const body = await parseBody(req, bodySchema);
   if (body.action === "profile") {
     const email = body.email.toLowerCase();
+    const meNow = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+    // the admin address gives admin rights — nobody can switch to it
+    if (isAdminEmail(email) && !isAdminEmail(meNow?.email)) throw new HttpError(403, "This email is reserved for the admin");
     const other = await prisma.user.findUnique({ where: { email } });
     if (other && other.id !== userId) throw new HttpError(409, "This email is already used by another account");
     await prisma.user.update({ where: { id: userId }, data: { email } });

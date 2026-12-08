@@ -6,7 +6,7 @@ import { api, useApi } from "@/lib/client";
 import { COURSE, DEFAULT_PREFS, type AccountPrefs } from "@/lib/account";
 import { usePrefs, useT } from "./Prefs";
 
-export type Account = { email: string; name: string; since: string; prefs: AccountPrefs; chosen: boolean };
+export type Account = { email: string; name: string; since: string; prefs: AccountPrefs; chosen: boolean; admin?: boolean };
 
 /** The signed-in student's account and course choice (cached; shared by the header, sidebar and Account page). */
 export function useAccount() {
@@ -76,6 +76,7 @@ export function AccountMenu() {
           <div className="p-1.5">
             <Link role="menuitem" href="/account" onClick={() => setOpen(false)} className={item}>👤 {t("My account", "मेरा अकाउंट")}</Link>
             <Link role="menuitem" href="/account#courses" onClick={() => setOpen(false)} className={item}>📚 {t("Choose / change course", "कोर्स चुनें / बदलें")}</Link>
+            {data?.admin && <Link role="menuitem" href="/admin/users" onClick={() => setOpen(false)} className={item}>👥 {t("Manage users", "यूज़र मैनेज करें")}</Link>}
             <Link role="menuitem" href="/settings" onClick={() => setOpen(false)} className={item}>⚙️ {t("Settings", "सेटिंग्स")}</Link>
             <button
               role="menuitem"

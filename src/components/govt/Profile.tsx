@@ -16,8 +16,8 @@ export function useMyExams() {
   return { profile, ids, exams: EXAMS.filter((e) => ids.includes(e.id)) };
 }
 
-/** Defaults = this student's own details (M.Sc. CS, OBC-NCL, marks 55 / 56 / 60 / 70) — editable on the Eligibility page. */
-export const DEFAULT_PROFILE: Profile = { degree: "msc-cs", category: "obc-ncl", tenth: 55, twelfth: 56, grad: 60, percent: 70 };
+/** Starting values for a student who has not filled in the profile yet (every field is editable). */
+export const DEFAULT_PROFILE: Profile = { degree: "msc-cs", category: "general" };
 
 export function ProfileForm({ value, onChange }: { value: Profile; onChange: (p: Profile) => void }) {
   const t = useT();

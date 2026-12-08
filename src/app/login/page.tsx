@@ -52,6 +52,7 @@ export default function LoginPage() {
             <Button type="submit" disabled={busy} className="w-full">{busy ? "Signing in…" : "Sign in"}</Button>
           </form>
         </Card>
+        {!needsSetup && <p className="mt-3 text-center text-sm text-muted">No account yet? Ask the admin to create one for you.</p>}
         {needsSetup && <p className="mt-3 text-sm"><Link className="text-accent underline" href="/setup">First run? Create your account</Link></p>}
       </div>
     </div>

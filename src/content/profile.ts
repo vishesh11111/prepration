@@ -83,3 +83,10 @@ export const DEFAULT_PROFILE = {
 };
 
 export type ProfileData = typeof DEFAULT_PROFILE;
+
+/** Empty profile for accounts created by the admin (the student fills it in later). */
+export const blankProfile = (fullName: string, email: string, phone = "") => ({
+  fullName, email, phone, location: "", goal: "", headline: "", linkedin: "", github: "",
+  education: [], experience: [], skills: [], projects: [], achievements: [], certifications: [], languages: [],
+  introEn: "", introDe: "",
+});
