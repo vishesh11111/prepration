@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Button, Card, ErrorText, Loading, PageHeader } from "@/components/ui";
 import { useT } from "@/components/Prefs";
+import { useL } from "@/components/govt/GovtLang";
 import { localToday, useGovt } from "@/components/govt/common";
 import { DEFAULT_PROFILE, EligibilityCards, ProfileForm, RecommendedPath } from "@/components/govt/Profile";
 import { OTHER_OPTIONS, eligibleExamIds, marksAdvice, type Profile } from "@/lib/govt/eligibility";
@@ -9,6 +10,7 @@ import { EXAMS } from "@/content/govt/exams";
 
 export default function EligibilityPage() {
   const t = useT();
+  const L = useL();
   const g = useGovt();
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
   const [saved, setSaved] = useState(false);
@@ -28,7 +30,7 @@ export default function EligibilityPage() {
         {!s && <p className="mt-3 text-xs text-muted">{t("Create your plan on the Govt exam prep page to save these details.", "इन्हें सेव करने के लिए सरकारी परीक्षा पेज पर प्लान बनाएँ।")}</p>}
       </Card>
       <Card title={t("Your marks — what they mean", "आपके अंक — इनका मतलब")}>
-        <ul className="space-y-1.5 text-[13.5px]">{marksAdvice(profile).map((m, i) => <li key={i} className="flex gap-2"><span>{m.ok ? "✅" : "⚠️"}</span><span>{m.text}</span></li>)}</ul>
+        <ul className="space-y-1.5 text-[13.5px]">{marksAdvice(profile).map((m, i) => <li key={i} className="flex gap-2"><span>{m.ok ? "✅" : "⚠️"}</span><span>{L(m.text)}</span></li>)}</ul>
       </Card>
       <Card title={t("Exams you can take", "जो परीक्षाएँ आप दे सकते हैं")}><EligibilityCards profile={profile} today={localToday()} /></Card>
       <Card title={t("Recommended path for you", "आपके लिए सुझाया गया रास्ता")}><RecommendedPath profile={profile} /></Card>
@@ -43,7 +45,7 @@ export default function EligibilityPage() {
         </ul>
       </Card>
       <Card title={t("Other government options with an M.Sc. CS", "M.Sc. CS के साथ अन्य सरकारी विकल्प")}>
-        <ul className="space-y-2 text-[13px]">{OTHER_OPTIONS.map((o) => <li key={o.name}><b>{o.name}</b><div className="text-muted">{o.note}</div></li>)}</ul>
+        <ul className="space-y-2 text-[13px]">{OTHER_OPTIONS.map((o) => <li key={o.name}><b>{o.name}</b><div className="text-muted">{L(o.note)}</div></li>)}</ul>
         <p className="mt-3 text-xs text-muted">{t("Rules change with every notification — always read the official one before applying:", "नियम हर अधिसूचना के साथ बदलते हैं — आवेदन से पहले आधिकारिक अधिसूचना पढ़ें:")} {EXAMS.filter((e) => eligibleExamIds(profile, localToday()).includes(e.id)).map((e) => e.short).join(", ")} — {t("links on the Syllabus page.", "लिंक सिलेबस पेज पर।")}</p>
       </Card>
     </div>

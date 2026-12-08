@@ -45,7 +45,21 @@ describe("govt Hinglish content", () => {
   });
 
   it("fills templates and translates their parts", () => {
-    expect(toHinglish("Day 3 of 49")).toBe("Din 3 / 49");
+    expect(toHinglish("Day 3 of 49")).toBe("दिन 3 / 49");
     expect(toHinglish("not a known string")).toBe("not a known string");
+  });
+});
+
+describe("हिंदी + English style", () => {
+  const all = () => [...Object.values(HINGLISH_TOPICS).flatMap((h) => [...h.notes, ...h.simple, ...h.remember]), ...Object.values(UI_HINGLISH)];
+  it("explains in Devanagari (no Roman-Hindi words left)", () => {
+    const roman = /\b(hai|hain|karo|karta|karte|mein|nahi|aur|ke liye|hota|chahiye|sakte|wala|wale|pehle|sirf)\b/;
+    const bad = all().filter((s) => roman.test(s));
+    expect(bad.slice(0, 5)).toEqual([]);
+  });
+  it("keeps technical terms in English", () => {
+    const sync = HINGLISH_TOPICS["os-sync"]!.simple.join(" ");
+    for (const term of ["Deadlock", "Mutual exclusion", "semaphore", "Banker's algorithm"]) expect(sync.toLowerCase()).toContain(term.toLowerCase());
+    expect(sync).toMatch(/[\u0900-\u097F]/);
   });
 });

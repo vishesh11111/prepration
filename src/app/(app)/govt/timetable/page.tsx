@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import { Button, Card, ErrorText, Loading, PageHeader, ProgressBar } from "@/components/ui";
 import { useT } from "@/components/Prefs";
+import { useL } from "@/components/govt/GovtLang";
 import { localToday, useGovt } from "@/components/govt/common";
 import { EXAM } from "@/content/govt/exams";
 import { courseInfo, dateOfStudyDay, topicStats, type CoursePhase, type GovtSettings } from "@/lib/govt/plan";
@@ -21,13 +22,15 @@ const PHASE_STYLE: Record<CoursePhase, { bar: string; chip: string; label: strin
 };
 
 function PointText({ p }: { p: TTPoint }) {
-  if (!p.href) return <span>{p.text}</span>;
-  if (p.href.startsWith("http")) return <a href={p.href} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">{p.text} ↗</a>;
-  return <Link href={p.href} className="text-accent hover:underline">{p.text} →</Link>;
+  const L = useL();
+  if (!p.href) return <span>{L(p.text)}</span>;
+  if (p.href.startsWith("http")) return <a href={p.href} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">{L(p.text)} ↗</a>;
+  return <Link href={p.href} className="text-accent hover:underline">{L(p.text)} →</Link>;
 }
 
 function SessionView({ session, date, done, toggle }: { session: Session; date: string; done: Set<string>; toggle: (id: string, v: boolean) => void }) {
   const t = useT();
+  const L = useL();
   return (
     <ol className="space-y-3">
       {session.rows.map((r, i) => {
@@ -40,12 +43,12 @@ function SessionView({ session, date, done, toggle }: { session: Session; date: 
               <span className={clsx("grid h-10 w-10 shrink-0 place-items-center rounded-full text-base font-bold", isDone ? "bg-ok text-white" : "bg-accent text-accent-fg")}>{isDone ? "✓" : r.n}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-xs"><span className="font-mono font-semibold tabular-nums">{r.start} – {r.end}</span><span className="rounded-md bg-panel-2 px-1.5 py-0.5">{hm(r.minutes)}</span></div>
-                <h3 className="mt-1 text-[16px] font-semibold leading-snug">{r.icon} {r.title}</h3>
+                <h3 className="mt-1 text-[16px] font-semibold leading-snug">{r.icon} {L(r.title)}</h3>
                 <ol className="mt-2 space-y-2">
                   {r.points.map((p, j) => (
                     <li key={j} className="text-[14.5px] leading-6">
                       <div className="flex gap-2"><span className="w-8 shrink-0 font-semibold tabular-nums text-muted">{r.n}.{j + 1}</span><PointText p={p} /></div>
-                      {p.sub && p.sub.length > 0 && <ul className="ml-10 mt-1 space-y-0.5">{p.sub.map((x, k) => <li key={k} className="flex gap-2 text-[13.5px] leading-6 text-fg/85"><span className="shrink-0 text-muted">{LETTERS[k]})</span><span>{x}</span></li>)}</ul>}
+                      {p.sub && p.sub.length > 0 && <ul className="ml-10 mt-1 space-y-0.5">{p.sub.map((x, k) => <li key={k} className="flex gap-2 text-[13.5px] leading-6 text-fg/85"><span className="shrink-0 text-muted">{LETTERS[k]})</span><span>{L(x)}</span></li>)}</ul>}
                     </li>
                   ))}
                 </ol>
@@ -61,6 +64,7 @@ function SessionView({ session, date, done, toggle }: { session: Session; date: 
 
 export default function TimetablePage() {
   const t = useT();
+  const L = useL();
   const g = useGovt();
   const today = localToday();
   const s = g.data?.settings ?? null;
@@ -180,10 +184,10 @@ export default function TimetablePage() {
           <div className="rounded-2xl border border-border bg-gradient-to-br from-accent/10 to-transparent p-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-fg">{t(`Day ${tt.n} of ${course.total}`, `दिन ${tt.n}/${course.total}`)}</span>
-              <span className={clsx("rounded-full px-2 py-0.5 text-xs font-medium ring-1", PHASE_STYLE[tt.phase].chip)}>{tt.phaseTitle}</span>
+              <span className={clsx("rounded-full px-2 py-0.5 text-xs font-medium ring-1", PHASE_STYLE[tt.phase].chip)}>{L(tt.phaseTitle)}</span>
               <span className="text-sm font-medium">{pretty(tt.date)}{tt.date === today && <span className="ml-1.5 text-accent">· {t("today", "आज")}</span>}</span>
             </div>
-            <p className="mt-1.5 text-sm leading-6">{tt.phaseNote}</p>
+            <p className="mt-1.5 text-sm leading-6">{L(tt.phaseNote)}</p>
             <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
               {[tt.prelims, tt.mains].map((ss) => (
                 <div key={ss.track} className="flex items-center gap-2"><span className="w-20 font-semibold">{ss.label}</span><div className="flex-1"><ProgressBar value={(doneIn(ss) / ss.blocks.length) * 100} tone="ok" /></div><span className="tabular-nums">{doneIn(ss)}/{ss.blocks.length}</span></div>
@@ -196,7 +200,7 @@ export default function TimetablePage() {
             {[tt.prelims, tt.mains].map((ss) => (
               <button key={ss.track} onClick={() => setTab(ss.track)} className={clsx("rounded-xl border-2 p-3 text-left transition", tab === ss.track ? "border-accent bg-accent/10" : "border-border bg-panel hover:border-accent/40")}>
                 <div className="flex items-center justify-between"><span className="text-[15px] font-bold">{ss.track === "prelims" ? "🅿️" : "🅼"} {ss.label}</span><span className="text-xs tabular-nums text-muted">{ss.start}–{ss.end}</span></div>
-                <div className="mt-0.5 text-xs text-muted">{hm(ss.minutes)} · {ss.covers}</div>
+                <div className="mt-0.5 text-xs text-muted">{hm(ss.minutes)} · {L(ss.covers)}</div>
               </button>
             ))}
           </div>
@@ -224,7 +228,7 @@ export default function TimetablePage() {
               <span className="w-16 shrink-0 font-semibold tabular-nums">{t(`Day ${d.n}`, `दिन ${d.n}`)}</span>
               <span className="w-16 shrink-0 text-xs text-muted">{short(d.date)}</span>
               <span className={clsx("shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ring-1", PHASE_STYLE[d.phase].chip)}>{d.weekly && d.phase === "learn" ? t("Test", "टेस्ट") : t(PHASE_STYLE[d.phase].label, PHASE_STYLE[d.phase].hi)}</span>
-              <span className="min-w-0 truncate">{d.headline}</span>
+              <span className="min-w-0 truncate">{L(d.headline)}</span>
               {d.n === todayN && <span className="ml-auto shrink-0 text-xs text-accent">{t("today", "आज")}</span>}
             </button>
           ))}

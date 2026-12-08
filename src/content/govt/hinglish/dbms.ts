@@ -1,85 +1,86 @@
 import type { HinglishTopic } from "./types";
 
+/** हिंदी + English (technical terms English में). */
 export const HL_DBMS: Record<string, HinglishTopic> = {
   "dbms-er": {
-    notes: [
-      "Entity = real-world object; attribute types: simple/composite, single/multi-valued (double ellipse), derived (dashed ellipse), key (underlined). Weak entity = double rectangle, jo identifying relationship (double diamond) + partial key (dashed underline) se pehchaani jaati hai.",
-      "Super key: koi bhi attribute set jo tuple ko uniquely identify kare. Candidate key: minimal super key. Primary key: chuni hui candidate key (NULL nahi ho sakti). Alternate keys: baaki candidate keys. Foreign key: dusri (ya usi) relation ki primary key ko refer karti hai.",
-      "Cardinality ratios: 1:1, 1:N, M:N. Participation: total (double line) ya partial. Relations mein convert karte waqt M:N relationship ki apni alag table banti hai; 1:N ko N side mein merge kar dete hain.",
-      "Integrity constraints: domain, entity integrity (PK NULL nahi), referential integrity (FK value exist kare ya NULL ho), key constraints.",
-      "n attributes wali R jisme k attributes ki ek hi candidate key ho, uski super keys = 2^(n−k).",
-      "Degree = attributes (columns) ki sankhya; cardinality = tuples (rows) ki sankhya.",
+    "notes": [
+      "Entity = real-world object; attribute types: simple/composite, single/multi-valued (double ellipse), derived (dashed ellipse), key (underlined). Weak entity = double rectangle, जो identifying relationship (double diamond) + partial key (dashed underline) से पहचानी जाती है।",
+      "Super key: कोई भी attribute set जो tuple को uniquely identify करे। Candidate key: minimal super key. Primary key: चुनी हुई candidate key (NULL नहीं हो सकती). Alternate keys: बाक़ी candidate keys. Foreign key: दूसरी (या उसी) relation की primary key को refer करती है।",
+      "Cardinality ratios: 1:1, 1:N, M:N. Participation: total (double line) या partial. Relations में convert करते वक़्त M:N relationship की अपनी अलग table बनती है; 1:N को N side में merge कर देते हैं।",
+      "Integrity constraints: domain, entity integrity (PK NULL नहीं), referential integrity (FK value exist करे या NULL हो), key constraints.",
+      "n attributes वाली R जिसमें k attributes की एक ही candidate key हो, उसकी super keys = 2^(n−k).",
+      "Degree = attributes (columns) की sankhya; cardinality = tuples (rows) की sankhya."
     ],
-    simple: [
-      "School ke ek bade register ko socho jo ek clerk sambhalta hai. Register = database (data). Clerk jo use saaf rakhta hai, decide karta hai kaun padh ya badal sakta hai, aur do teachers ko ek dusre ka likha overwrite karne se rokta hai = DBMS (software).\n\nWahi data teen tarah se dikhta hai: student sirf apne marks dekhta hai (external view), principal saare registers ka poora design dekhta hai (conceptual view), aur storeroom mein asli files rakhi hoti hain (internal view). Ye views alag hain, isliye storeroom ko rearrange karne se principal ya students ko kuch badla hua nahi dikhta — isi ko data independence kehte hain.",
-      "Entity koi bhi 'cheez' hai jiske baare mein info rakhni hai — customer, account, branch. Attributes us cheez ki details hain — naam, age, phone.\n\nKuch details ke hisse hote hain (Name = first name + last name → composite). Kuch ki kai values hoti hain (ek insaan ke 2–3 phone numbers → multi-valued). Kuch calculate hoti hain (date of birth se age → derived). Ek detail sabke liye unique hoti hai (customer ID → key attribute).",
-      "Relationship cheezon ke beech ka 'link' hai: customer account HOLD karta hai, branch ke paas accounts HAIN.\n\nCardinality batati hai 'kitne?'. Ek branch ke kai accounts (1:N). Ek insaan ke kai accounts aur ek joint account ke kai holders (M:N).\n\nParticipation batata hai 'kya sabko judna zaroori hai?'. Har account kisi branch ka hona chahiye (total — double line), par har customer loan nahi leta (partial — single line).\n\nWeak entity train ki seat number jaisi hai — 'seat 23' ka koi matlab nahi jab tak train na batao. Use pehchaan ke liye owner chahiye.",
-      "Key wo cheez hai jisse database ek row ko dusri se alag pehchaanta hai — jaise aapka Aadhaar number aapko har dusre Indian se alag karta hai.\n\n• Super key: columns ka koi bhi group jo unique ho (extra columns ho sakte hain).\n• Candidate key: sabse chhote unique groups — kuch extra nahi.\n• Primary key: wo ek candidate key jo aap chunte ho (kabhi khaali nahi).\n• Alternate key: jo candidate keys nahi chuni.\n• Foreign key: aisa column jo dusri table ki primary key ko point kare — tables ke beech ka 'link'.",
-      "Relational model mein table ko relation, row ko tuple aur column ko attribute kehte hain. Degree = kitne columns; cardinality = kitni rows.\n\nIntegrity constraints galat data rokne wale rules hain: sahi type ki value (domain), duplicate key nahi (key), key kabhi khaali nahi (entity integrity), aur jo exist nahi karta use point nahi kar sakte (referential integrity).",
-      "ER drawing ko asli tables mein badalna ek recipe follow karta hai — recipe seekh lo, questions aasaan ho jaayenge:\n• Har strong entity → apni table.\n• Multi-valued attribute → ek chhoti alag table.\n• 1:N link → '1' side ki key ko 'N' side ki table mein daalo.\n• M:N link → dono keys wali ek nayi 'bridge' table.\n• Weak entity → table jisme owner ki key bhi ho.",
+    "simple": [
+      "School के एक बड़े register को सोचो जो एक clerk सँभालता है। Register = database (data). Clerk जो use साफ़ रखता है, decide करता है कौन पढ़ या बदल सकता है, और दो teachers को एक दूसरे का लिखा overwrite करने से रोकता है = DBMS (software).\n\nवही data तीन तरह से दिखता है: student सिर्फ़ अपने marks देखता है (external view), principal सारे registers का पूरा design देखता है (conceptual view), और storeroom में असली files रखी होती हैं (internal view). ये views अलग हैं, इसलिए storeroom को rearrange करने से principal या students को कुछ बदला हुआ नहीं दिखता — इसी को data independence कहते हैं।",
+      "Entity कोई भी 'चीज़' है जिसके बारे में info रखनी है — customer, account, branch. Attributes उस चीज़ की details हैं — नाम, age, phone.\n\nकुछ details के हिस्से होते हैं (Name = first name + last name → composite). कुछ की कई values होती हैं (एक इंसान के 2–3 phone numbers → multi-valued). कुछ calculate होती हैं (date of birth से age → derived). एक detail सबके लिए unique होती है (customer ID → key attribute).",
+      "Relationship चीज़ों के बीच का 'link' है: customer account HOLD करता है, branch के पास accounts हैं।\n\nCardinality बताती है 'कितने?'. एक branch के कई accounts (1:N). एक इंसान के कई accounts और एक joint account के कई holders (M:N).\n\nParticipation बताता है 'क्या सबको जुड़ना ज़रूरी है?'. हर account किसी branch का होना चाहिए (total — double line), पर हर customer loan नहीं लेता (partial — single line).\n\nWeak entity train की seat number जैसी है — 'seat 23' का कोई मतलब नहीं जब तक train न बताओ। Use पहचान के लिए owner चाहिए।",
+      "Key वो चीज़ है जिससे database एक row को दूसरी से अलग पहचानता है — जैसे आपका Aadhaar number आपको हर दूसरे Indian से अलग करता है।\n\n• Super key: columns का कोई भी group जो unique हो (extra columns हो सकते हैं).\n• Candidate key: सबसे छोटे unique groups — कुछ extra नहीं।\n• Primary key: वो एक candidate key जो आप चुनते हो (कभी ख़ाली नहीं).\n• Alternate key: जो candidate keys नहीं चुनी।\n• Foreign key: ऐसा column जो दूसरी table की primary key को point करे — tables के बीच का 'link'.",
+      "Relational model में table को relation, row को tuple और column को attribute कहते हैं। Degree = कितने columns; cardinality = कितनी rows.\n\nIntegrity constraints ग़लत data रोकने वाले rules हैं: सही type की value (domain), duplicate key नहीं (key), key कभी ख़ाली नहीं (entity integrity), और जो exist नहीं करता उसे point नहीं कर सकते (referential integrity).",
+      "ER drawing को असली tables में बदलना एक recipe follow करता है — recipe सीख लो, questions आसान हो जाएँगे:\n• हर strong entity → अपनी table.\n• Multi-valued attribute → एक छोटी अलग table.\n• 1:N link → '1' side की key को 'N' side की table में डालो।\n• M:N link → दोनों keys वाली एक नई 'bridge' table.\n• Weak entity → table जिसमें owner की key भी हो।"
     ],
-    remember: [
-      "3 levels: External (user ka view) → Conceptual (poora design) → Internal (storage). Physical independence logical se AASAAN hai.",
+    "remember": [
+      "3 levels: External (user का view) → Conceptual (पूरा design) → Internal (storage). Physical independence logical से आसान है।",
       "Shapes: entity = rectangle, attribute = ellipse, multi-valued = double ellipse, derived = dashed ellipse, key = underlined.",
-      "Weak entity = double rectangle + double diamond + dashed-underlined partial key, aur iska participation hamesha TOTAL hota hai.",
-      "Har candidate key super key hai, par har super key candidate key nahi. n attributes mein k size ki ek candidate key ho to super keys = 2^(n−k).",
-      "Degree = columns, Cardinality = rows. Entity integrity → PK NULL nahi. Referential integrity → FK kisi PK se match kare ya NULL ho.",
-      "1:N → foreign key N side par. M:N → nayi table. Multi-valued → nayi table. 1:1 → foreign key kisi bhi side (total-participation side behtar).",
-    ],
+      "Weak entity = double rectangle + double diamond + dashed-underlined partial key, और इसका participation हमेशा TOTAL होता है।",
+      "हर candidate key super key है, पर हर super key candidate key नहीं। n attributes में k size की एक candidate key हो तो super keys = 2^(n−k).",
+      "Degree = columns, Cardinality = rows. Entity integrity → PK NULL नहीं। Referential integrity → FK किसी PK से match करे या NULL हो।",
+      "1:N → foreign key N side पर। M:N → नई table. Multi-valued → नई table. 1:1 → foreign key किसी भी side (total-participation side बेहतर)."
+    ]
   },
   "dbms-normal": {
-    notes: [
-      "Functional dependency X → Y: X ki same values ho to Y ki values bhi same. Armstrong's axioms: reflexivity, augmentation, transitivity (sound aur complete); derived rules: union, decomposition, pseudo-transitivity.",
-      "Attribute closure X⁺ se candidate keys milti hain: agar X⁺ mein saare attributes hain to X super key hai.",
-      "1NF: atomic values. 2NF: 1NF + koi partial dependency nahi (non-prime attribute candidate key ke sirf hisse par depend na kare). 3NF: 2NF + koi transitive dependency nahi — har X → A mein X super key ho ya A prime ho. BCNF: har non-trivial X → A mein X super key ho.",
-      "4NF multivalued dependencies hataata hai; 5NF (PJNF) join dependencies hataata hai.",
-      "Decomposition ke goals: lossless join (R1 ∩ R2, R1 ya R2 ki key ho) aur dependency preservation. 3NF dono hamesha deta hai; BCNF hamesha lossless hai par dependency preservation kho sakta hai.",
-      "Har BCNF relation 3NF mein hai; sirf do attributes wali har relation BCNF mein hai.",
+    "notes": [
+      "Functional dependency X → Y: X की same values हो तो Y की values भी same. Armstrong's axioms: reflexivity, augmentation, transitivity (sound और complete); derived rules: union, decomposition, pseudo-transitivity.",
+      "Attribute closure X⁺ से candidate keys मिलती हैं: अगर X⁺ में सारे attributes हैं तो X super key है।",
+      "1NF: atomic values. 2NF: 1NF + कोई partial dependency नहीं (non-prime attribute candidate key के सिर्फ़ हिस्से पर depend न करे). 3NF: 2NF + कोई transitive dependency नहीं — हर X → A में X super key हो या A prime हो। BCNF: हर non-trivial X → A में X super key हो।",
+      "4NF multivalued dependencies हटाता है; 5NF (PJNF) join dependencies हटाता है।",
+      "Decomposition के goals: lossless join (R1 ∩ R2, R1 या R2 की key हो) और dependency preservation. 3NF दोनों हमेशा देता है; BCNF हमेशा lossless है पर dependency preservation खो सकता है।",
+      "हर BCNF relation 3NF में है; सिर्फ़ दो attributes वाली हर relation BCNF में है।"
     ],
-    simple: [
-      "Functional dependency X → Y ka matlab: 'X pata ho to Y pakka pata chal jaata hai'. Account number pata ho to uska balance pata — acc_no → balance.\n\nData se FD ko galat saabit kar sakte ho: do rows mein X same aur Y alag ho to X → Y galat hai. Par sirf sample rows se FD ko poori tarah saabit nahi kar sakte — ye real world ka rule hota hai.",
-      "Armstrong's axioms diye hue FDs se naye FDs nikalne ke teen basic 'game ke rules' hain:\n• Reflexivity: group hamesha apna hissa decide karta hai (AB → A).\n• Augmentation: dono taraf same cheez jod sakte ho (A → B se AC → BC).\n• Transitivity: chain jaisa — A → B aur B → C se A → C.\n\nInse shortcuts bante hain: Union (A → B, A → C ⇒ A → BC), Decomposition (A → BC ⇒ A → B aur A → C), Pseudo-transitivity (A → B, CB → D ⇒ AC → D).",
-      "Closure X⁺ matlab 'X kya-kya pata kar sakta hai'. X se shuru karo, phir FDs lagate jao: left side pata hai to right side jod do. Agar X⁺ mein saare columns aa gaye to X super key hai; agar wo minimal bhi hai to candidate key.\n\nKeys dhoondhne ka shortcut: jo attribute kisi bhi RIGHT side mein nahi aata, wo har candidate key mein hona chahiye.",
-      "Normal forms table ki 'safai' ke levels hain.\n\n1NF: har cell mein EK value (list nahi jaise 'phone: 98…, 97…').\n\n2NF: 1NF + koi non-key column composite key ke sirf HISSE par depend na kare. Example: (student, course, student_name) mein student_name sirf student par depend karta hai — aadhi key par — ye partial dependency hai.\n\nTip: agar candidate key ek hi attribute ki hai, to table apne aap 2NF mein hai.",
-      "3NF: koi non-key column dusre non-key column par depend na kare (koi 'transitive' chain nahi jaise emp → dept → dept_location).\n\nHar FD X → Y ka aasaan test — 3NF theek hai agar X super key hai YA Y prime attribute hai.\n\nBCNF zyada strict hai: har FD X → Y mein X super key HONA hi chahiye. Koi exception nahi. Har BCNF table 3NF mein hai, ulta nahi.",
-      "Table todte waqt do baatein zaroori hain:\n• Lossless join: tukdon ko wapas join karne par bilkul original rows milein — koi fake extra row nahi.\n• Dependency preservation: har rule (FD) bina join kiye kisi ek tukde mein check ho sake.\n\nDo tukdon R1 aur R2 ka lossless test: common columns kam se kam ek tukde ki key honi chahiye.",
-      "4NF ek table mein 'independent lists' ko handle karta hai. Agar teacher kai subjects padhata hai AUR kai languages bolta hai, aur dono ek table mein hain, to har subject × har language combination banta hai — bahut repeat. Ye multivalued dependency hai (teacher →→ subject, teacher →→ language). 4NF kehta hai: aisi independent lists ko alag tables mein todo.\n\n5NF (project-join normal form) join dependencies hataata hai — wo tables jo sirf teen ya zyada tukdon se sahi rebuild hoti hain. Exam ke liye definitions kaafi hain.",
+    "simple": [
+      "Functional dependency X → Y का मतलब: 'X पता हो तो Y पक्का पता चल जाता है'. Account number पता हो तो उसका balance पता — acc_no → balance.\n\nData से FD को ग़लत साबित कर सकते हो: दो rows में X same और Y अलग हो तो X → Y ग़लत है। पर सिर्फ़ sample rows से FD को पूरी तरह साबित नहीं कर सकते — ये real world का rule होता है।",
+      "Armstrong's axioms दिए हुए FDs से नए FDs निकलने के तीन basic 'game के rules' हैं:\n• Reflexivity: group हमेशा अपना हिस्सा decide करता है (AB → A).\n• Augmentation: दोनों तरफ़ same चीज़ जोड़ सकते हो (A → B से AC → BC).\n• Transitivity: chain जैसा — A → B और B → C से A → C.\n\nइनसे shortcuts बनते हैं: Union (A → B, A → C ⇒ A → BC), Decomposition (A → BC ⇒ A → B और A → C), Pseudo-transitivity (A → B, CB → D ⇒ AC → D).",
+      "Closure X⁺ मतलब 'X क्या-क्या पता कर सकता है'. X से शुरू करो, फिर FDs लगाते जाओ: left side पता है तो right side जोड़ दो। अगर X⁺ में सारे columns aa गए तो X super key है; अगर वो minimal भी है तो candidate key.\n\nKeys ढूँढने का shortcut: जो attribute किसी भी RIGHT side में नहीं आता, वो हर candidate key में होना चाहिए।",
+      "Normal forms table की 'सफ़ाई' के levels हैं।\n\n1NF: हर cell में एक value (list नहीं जैसे 'phone: 98…, 97…').\n\n2NF: 1NF + कोई non-key column composite key के सिर्फ़ हिस्से पर depend न करे। Example: (student, course, student_name) में student_name सिर्फ़ student पर depend करता है — आधी key पर — ये partial dependency है।\n\nTip: अगर candidate key एक ही attribute की है, तो table अपने आप 2NF में है।",
+      "3NF: कोई non-key column दूसरे non-key column पर depend न करे (कोई 'transitive' chain नहीं जैसे emp → dept → dept_location).\n\nहर FD X → Y का आसान test — 3NF ठीक है अगर X super key है या Y prime attribute है।\n\nBCNF ज़्यादा strict है: हर FD X → Y में X super key होना ही चाहिए। कोई exception नहीं। हर BCNF table 3NF में है, उल्टा नहीं।",
+      "Table तोड़ते वक़्त दो बातें ज़रूरी हैं:\n• Lossless join: टुकड़ों को वापस join करने पर बिल्कुल original rows मिलें — कोई fake extra row नहीं।\n• Dependency preservation: हर rule (FD) बिना join किए किसी एक टुकड़े में check हो सके।\n\nदो टुकड़ों R1 और R2 का lossless test: common columns कम से कम एक टुकड़े की key होनी चाहिए।",
+      "4NF एक table में 'independent lists' को handle करता है। अगर teacher कई subjects पढ़ाता है और कई languages बोलता है, और दोनों एक table में हैं, तो हर subject × हर language combination बनता है — बहुत repeat. ये multivalued dependency है (teacher →→ subject, teacher →→ language). 4NF कहता है: ऐसी independent lists को अलग tables में तोड़ो।\n\n5NF (project-join normal form) join dependencies हटाता है — वो tables जो सिर्फ़ तीन या ज़्यादा टुकड़ों से सही rebuild होती हैं। Exam के लिए definitions काफ़ी हैं।"
     ],
-    remember: [
-      "Same LEFT side se same RIGHT side milna chahiye. Trivial FD: right side left ka hissa hai (AB → A).",
+    "remember": [
+      "Same LEFT side से same RIGHT side मिलना चाहिए। Trivial FD: right side left का हिस्सा है (AB → A).",
       "R-A-T: Reflexive, Augment, Transitive. Derived: Union, Decomposition, Pseudo-transitivity.",
-      "Right side mein kabhi nahi → key mein hona hi chahiye. Prime attribute = KISI bhi candidate key ka hissa.",
-      "2NF tabhi tootta hai jab: composite key + koi NON-prime attribute uske HISSE par depend kare.",
-      "3NF: left side super key YA right side prime. BCNF: left side hamesha super key.",
-      "Lossless agar (R1 ∩ R2) → R1 ya (R1 ∩ R2) → R2.",
-      "Order: 1NF ⊃ 2NF ⊃ 3NF ⊃ BCNF ⊃ 4NF ⊃ 5NF. MVD ka symbol double arrow →→ hai.",
-    ],
+      "Right side में कभी नहीं → key में होना ही चाहिए। Prime attribute = किसी भी candidate key का हिस्सा।",
+      "2NF तभी टूटता है जब: composite key + कोई NON-prime attribute उसके हिस्से पर depend करे।",
+      "3NF: left side super key या right side prime. BCNF: left side हमेशा super key.",
+      "Lossless अगर (R1 ∩ R2) → R1 या (R1 ∩ R2) → R2.",
+      "Order: 1NF ⊃ 2NF ⊃ 3NF ⊃ BCNF ⊃ 4NF ⊃ 5NF. MVD का symbol double arrow →→ है।"
+    ]
   },
   "dbms-sql": {
-    notes: [
+    "notes": [
       "DDL: CREATE, ALTER, DROP, TRUNCATE, RENAME. DML: SELECT, INSERT, UPDATE, DELETE. DCL: GRANT, REVOKE. TCL: COMMIT, ROLLBACK, SAVEPOINT.",
-      "DELETE rows hataata hai (WHERE laga sakte ho, rollback ho sakta hai); TRUNCATE saari rows jaldi hataata hai (DDL, storage reset); DROP poori table hi hata deta hai.",
-      "Evaluation ka order: FROM → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY. WHERE rows filter karta hai, HAVING groups.",
-      "Aggregates COUNT, SUM, AVG, MIN, MAX NULLs ko ignore karte hain, sirf COUNT(*) nahi. NULL ke saath koi bhi comparison UNKNOWN deta hai — IS NULL use karo.",
-      "Joins: INNER, LEFT/RIGHT/FULL OUTER, CROSS (Cartesian product, m×n rows), NATURAL (common attribute names par), SELF join.",
-      "Relational algebra: σ selection (rows), π projection (columns, duplicates hataata hai), ⨯ product, ⋈ join, ∪, −, ∩, ρ rename, ÷ division ('for all' queries). Basic set: σ, π, ∪, −, ⨯, ρ.",
-      "Views virtual tables hain; GROUP BY, DISTINCT ya aggregates wala view aam taur par updatable nahi hota.",
+      "DELETE rows हटाता है (WHERE लगा सकते हो, rollback हो सकता है); TRUNCATE सारी rows जल्दी हटाता है (DDL, storage reset); DROP पूरी table ही हटा देता है।",
+      "Evaluation का order: FROM → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY. WHERE rows filter करता है, HAVING groups.",
+      "Aggregates COUNT, SUM, AVG, MIN, MAX NULLs को ignore करते हैं, सिर्फ़ COUNT(*) नहीं। NULL के साथ कोई भी comparison UNKNOWN देता है — IS NULL use करो।",
+      "Joins: INNER, LEFT/RIGHT/FULL OUTER, CROSS (Cartesian product, m×n rows), NATURAL (common attribute names पर), SELF join.",
+      "Relational algebra: σ selection (rows), π projection (columns, duplicates हटाता है), ⨯ product, ⋈ join, ∪, −, ∩, ρ rename, ÷ division ('for all' queries). Basic set: σ, π, ∪, −, ⨯, ρ.",
+      "Views virtual tables हैं; GROUP BY, DISTINCT या aggregates वाला view आम तौर पर updatable नहीं होता।"
     ],
-    simple: [
-      "SQL commands chaar families mein aate hain — dekho wo kis cheez ko chhoote hain:\n• DDL (Definition) almaari banata hai: CREATE, ALTER, DROP, TRUNCATE, RENAME.\n• DML (Manipulation) almaari mein saamaan rakhta hai: SELECT, INSERT, UPDATE, DELETE.\n• DCL (Control) logon ko chaabi deta hai: GRANT, REVOKE.\n• TCL (Transaction) kaam save ya undo karta hai: COMMIT, ROLLBACK, SAVEPOINT.",
-      "SELECT table se ek sawaal hai: 'ye columns dikhao, is table se, jahan ye condition sach ho, is order mein'.\n• WHERE rows filter karta hai. LIKE patterns match karta hai: % = kitne bhi characters, _ = bilkul ek.\n• IN (list) membership check karta hai; BETWEEN a AND b dono ends include karta hai.\n• DISTINCT duplicates hataata hai; ORDER BY sort karta hai (default ASC).\n• NULL matlab 'pata nahi' — ise IS NULL se test karo, kabhi = NULL se nahi.",
-      "GROUP BY same value wali rows ke dher banata hai (ek branch ke saare accounts ek dher mein), phir aggregate functions har dher ka summary dete hain: COUNT, SUM, AVG, MIN, MAX.\n\nWHERE dher banane SE PEHLE rows filter karta hai; HAVING grouping ke BAAD dheron ko filter karta hai.\n\nSQL asal mein is order mein chalta hai: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY.",
-      "Join common column se do tables ko jodta hai.\n• INNER JOIN: sirf wo rows jo dono taraf match hon.\n• LEFT JOIN: left table ki saari rows, jahan right side ka match nahi wahan NULL (RIGHT iska ulta).\n• FULL OUTER: dono taraf ka sab kuch.\n• CROSS JOIN: har row har row ke saath (m × n rows).\n• NATURAL JOIN: same naam wale saare columns par automatic inner join.\n• SELF JOIN: table apne aap se join (employee aur uska manager).",
-      "Sub-query sawaal ke andar sawaal hai: 'wo customers dhoondo jinka balance (average balance) se zyada hai'.\n• IN: value andar wali list mein hai. EXISTS: andar wali query kam se kam ek row deti hai.\n• > ALL: har value se bada (yaani maximum se). > ANY: kam se kam ek se bada (yaani minimum se).\n\nView ek saved query hai jo virtual table ki tarah behave karti hai.\n\nDELETE chuni hui rows hataata hai (rollback ho sakta hai). TRUNCATE saari rows jaldi hataata hai (DDL, structure rehta hai). DROP poori table hataata hai.",
-      "Relational algebra SQL ke peeche ka 'maths' hai — operators jo tables lete hain aur table dete hain:\n• σ (sigma) = ROWS chuno (WHERE jaisa).\n• π (pi) = COLUMNS chuno (SELECT col jaisa) aur duplicates hataao.\n• ∪, −, ∩ = set operations (tables ke same columns hone chahiye).\n• × = cross product; ⋈ = join; ρ = rename.\n• ÷ (division) 'SAARE' wale sawaalon ka jawab deta hai: wo students jinhone SAARE courses liye.",
+    "simple": [
+      "SQL commands चार families में आते हैं — देखो वो किस चीज़ को छूते हैं:\n• DDL (Definition) अलमारी बनाता है: CREATE, ALTER, DROP, TRUNCATE, RENAME.\n• DML (Manipulation) अलमारी में सामान रखता है: SELECT, INSERT, UPDATE, DELETE.\n• DCL (Control) लोगों को चाबी देता है: GRANT, REVOKE.\n• TCL (Transaction) काम save या undo करता है: COMMIT, ROLLBACK, SAVEPOINT.",
+      "SELECT table से एक सवाल है: 'ये columns दिखाओ, इस table से, जहाँ ये condition सच हो, इस order में'.\n• WHERE rows filter करता है। LIKE patterns match करता है: % = कितने भी characters, _ = बिल्कुल एक।\n• IN (list) membership check करता है; BETWEEN a AND b दोनों ends include करता है।\n• DISTINCT duplicates हटाता है; ORDER BY sort करता है (default ASC).\n• NULL मतलब 'पता नहीं' — इसे IS NULL से test करो, कभी = NULL से नहीं।",
+      "GROUP BY same value वाली rows के ढेर बनाता है (एक branch के सारे accounts एक ढेर में), फिर aggregate functions हर ढेर का summary देते हैं: COUNT, SUM, AVG, MIN, MAX.\n\nWHERE ढेर बनाने से पहले rows filter करता है; HAVING grouping के बाद ढेरों को filter करता है।\n\nSQL असल में इस order में चलता है: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY.",
+      "Join common column से दो tables को जोड़ता है।\n• INNER JOIN: सिर्फ़ वो rows जो दोनों तरफ़ match हों।\n• LEFT JOIN: left table की सारी rows, जहाँ right side का match नहीं वहाँ NULL (RIGHT इसका उल्टा).\n• FULL OUTER: दोनों तरफ़ का सब कुछ।\n• CROSS JOIN: हर row हर row के साथ (m × n rows).\n• NATURAL JOIN: same नाम वाले सारे columns पर automatic inner join.\n• SELF JOIN: table अपने आप से join (employee और उसका manager).",
+      "Sub-query सवाल के अंदर सवाल है: 'वो customers ढूँढो जिनका balance (average balance) से ज़्यादा है'.\n• IN: value अंदर वाली list में है। EXISTS: अंदर वाली query कम से कम एक row देती है।\n• > ALL: हर value से बड़ा (यानी maximum से). > ANY: कम से कम एक से बड़ा (यानी minimum से).\n\nView एक saved query है जो virtual table की तरह behave करती है।\n\nDELETE चुनी हुई rows हटाता है (rollback हो सकता है). TRUNCATE सारी rows जल्दी हटाता है (DDL, structure रहता है). DROP पूरी table हटाता है।",
+      "Relational algebra SQL के पीछे का 'maths' है — operators जो tables लेते हैं और table देते हैं:\n• σ (sigma) = ROWS चुनो (WHERE जैसा).\n• π (pi) = COLUMNS चुनो (SELECT col जैसा) और duplicates हटाओ।\n• ∪, −, ∩ = set operations (tables के same columns होने चाहिए).\n• × = cross product; ⋈ = join; ρ = rename.\n• ÷ (division) 'सारे' वाले सवालों का जवाब देता है: वो students जिन्होंने सारे courses लिए।"
     ],
-    remember: [
-      "DDL = structure, DML = data, DCL = permission, TCL = commit/rollback. TRUNCATE DDL hai (classic trick question).",
-      "% = kai characters, _ = ek character. NULL = NULL TRUE nahi hai (UNKNOWN hai) — IS NULL use karo.",
-      "F-W-G-H-S-O: From, Where, Group, Having, Select, Order. WHERE mein aggregates nahi chalte; HAVING mein chalte hain.",
-      "LEFT saari LEFT rows rakhta hai. CROSS = m × n. Natural join = duplicate column ke bina equi-join.",
-      "> ALL = > MAX, > ANY = > MIN. DELETE (DML, rows) < TRUNCATE (DDL, saari rows) < DROP (table hi gayab).",
-      "σ = rows (Sigma = Select rows), π = columns (Pi = Pick columns). Sawaal mein '∀ / all' ⇒ division ÷.",
-    ],
-  },
+    "remember": [
+      "DDL = structure, DML = data, DCL = permission, TCL = commit/rollback. TRUNCATE DDL है (classic trick question).",
+      "% = कई characters, _ = एक character. NULL = NULL TRUE नहीं है (UNKNOWN है) — IS NULL use करो।",
+      "F-W-G-H-S-O: From, Where, Group, Having, Select, Order. WHERE में aggregates नहीं चलते; HAVING में चलते हैं।",
+      "LEFT सारी LEFT rows रखता है। CROSS = m × n. Natural join = duplicate column के बिना equi-join.",
+      "> ALL = > MAX, > ANY = > MIN. DELETE (DML, rows) < TRUNCATE (DDL, सारी rows) < DROP (table ही ग़ायब).",
+      "σ = rows (Sigma = Select rows), π = columns (Pi = Pick columns). सवाल में '∀ / all' ⇒ division ÷."
+    ]
+  }
 };

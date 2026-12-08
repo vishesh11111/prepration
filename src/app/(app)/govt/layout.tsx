@@ -1,11 +1,14 @@
-import { GovtLangProvider, GovtLangSwitch } from "@/components/govt/GovtLang";
+import { GovtLangProvider } from "@/components/govt/GovtLang";
+import { GovtNav } from "@/components/govt/GovtNav";
 
-/** Govt exam section: Hinglish by default, with a switch to English / हिंदी on every page. */
+/** Govt exam section: हिंदी + English by default, one numbered menu and a "what this page is for" line on every page. */
 export default function GovtLayout({ children }: { children: React.ReactNode }) {
   return (
     <GovtLangProvider>
-      <div className="mb-3 flex justify-end print:hidden"><GovtLangSwitch /></div>
-      {children}
+      <div className="govt-ui">
+        <GovtNav />
+        {children}
+      </div>
     </GovtLangProvider>
   );
 }

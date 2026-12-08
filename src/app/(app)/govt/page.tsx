@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import clsx from "clsx";
-import { Badge, Button, Card, ErrorText, Field, Input, Loading, PageHeader, ProgressBar, Select, Stat } from "@/components/ui";
+import { Badge, Button, Card, ErrorText, Field, Input, Loading, PageHeader, ProgressBar, Select, Tabs } from "@/components/ui";
 import { useT } from "@/components/Prefs";
+import { useL } from "@/components/govt/GovtLang";
 import { KindBadge, SubjectDot, localToday, taskHref, useGovt } from "@/components/govt/common";
 import { EXAM, EXAMS, type ExamId } from "@/content/govt/exams";
 import { SUBJECT, TOPIC } from "@/content/govt/topics";
@@ -93,10 +94,24 @@ function Setup({ initial, onSave, onCancel }: { initial?: GovtSettings | null; o
   );
 }
 
+/** A numbered section heading — the page reads top to bottom as 1, 2, 3. */
+function Sec({ n, title, right, children }: { n: number; title: ReactNode; right?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-border bg-panel p-4 sm:p-5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="sec-title !mb-0"><span className="num">{n}</span>{title}</h2>{right}</div>
+      {children}
+    </section>
+  );
+}
+
+type MoreTab = "next" | "weak" | "subjects" | "recent" | "tips";
+
 export default function GovtDashboard() {
   const t = useT();
+  const L = useL();
   const g = useGovt();
   const [editing, setEditing] = useState(false);
+  const [more, setMore] = useState<MoreTab>("next");
   const today = localToday();
   const s = g.data?.settings ?? null;
 
@@ -115,10 +130,14 @@ export default function GovtDashboard() {
   if (g.error) return <ErrorText error={g.error} />;
   if (!g.data) return <Loading />;
 
-  const header = <PageHeader title={t("Government exam preparation", "सरकारी परीक्षा की तैयारी")} subtitle={t("Your personal plan for the exams you are eligible for — daily lessons like a book, quizzes, a test for each subject every 3 days and a weekly exam every 7 days.", "जिन परीक्षाओं के लिए आप पात्र हैं, उनका आपका व्यक्तिगत प्लान — किताब जैसे रोज़ के पाठ, क्विज़, हर 3 दिन पर हर विषय का अलग टेस्ट और हर 7 दिन पर साप्ताहिक परीक्षा।")}
-    actions={<><Link className="inline-flex h-9 items-center rounded-md border border-border bg-panel px-3.5 text-sm font-medium hover:bg-panel-2" href="/govt/syllabus">{t("Syllabus & weightage", "सिलेबस और वेटेज")}</Link>{s && <Button variant="secondary" onClick={() => setEditing(true)}>{t("Change plan", "प्लान बदलें")}</Button>}</>} />;
-
-  if (!s || editing) return <div>{header}<Setup initial={s} onSave={async (x) => { await g.saveSettings(x); setEditing(false); }} onCancel={s ? () => setEditing(false) : undefined} /></div>;
+  if (!s || editing) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title={t("Build your preparation plan", "अपना तैयारी प्लान बनाएँ")} subtitle={t("Three short steps: your details → which exam → dates and daily hours. You can change it any time.", "तीन छोटे चरण: आपकी जानकारी → कौन-सी परीक्षा → तारीख और रोज़ के घंटे। कभी भी बदल सकते हैं।")} />
+        <Setup initial={s} onSave={async (x) => { await g.saveSettings(x); setEditing(false); }} onCancel={s ? () => setEditing(false) : undefined} />
+      </div>
+    );
+  }
 
   const exam = EXAM[s.exam];
   const v = view!;
@@ -134,165 +153,200 @@ export default function GovtDashboard() {
   const notes = coachNotes(s, today, g.done, attempts);
   const ready = readiness(s, today, g.done, attempts);
   const NOTE_TONE = { info: "border-accent/30 bg-accent/5", ok: "border-ok/40 bg-ok/5", warn: "border-warn/40 bg-warn/5", bad: "border-bad/40 bg-bad/5" } as const;
+  const todayTasks = v.todayPlan?.tasks ?? [];
+  const todayDone = todayTasks.filter((x) => g.done.has(x.id)).length;
+  const nextTask = todayTasks.find((x) => !g.done.has(x.id));
 
   return (
-    <div className="space-y-4">
-      {header}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <Card title={<>👩‍🏫 {t("Your teacher says", "आपके शिक्षक की सलाह")}</>} listen={false}>
-          <ul className="space-y-2">
-            {notes.map((n, i) => (
-              <li key={i} className={clsx("rounded-lg border p-2.5 text-[13.5px] leading-relaxed", NOTE_TONE[n.tone])}>
-                {t(n.en, n.hi)} {n.href && <Link href={n.href} className="font-medium text-accent underline">{t("Open", "खोलें")} →</Link>}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-3 flex flex-wrap gap-2 text-sm">
-            <Link href="/govt/roadmap" className="rounded-md border border-border px-3 py-1.5 hover:bg-panel-2">🗺 {t("My roadmap", "मेरा रोडमैप")}</Link>
-            <Link href="/govt/eligibility" className="rounded-md border border-border px-3 py-1.5 hover:bg-panel-2">🪪 {t("Eligibility & age", "पात्रता और आयु")}</Link>
+    <div className="space-y-5">
+      {/* hero: where am I today */}
+      <div className="overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/12 via-accent/5 to-transparent p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="text-[13px] font-semibold text-accent">{exam.name}</div>
+            <h1 className="mt-0.5 text-2xl font-bold sm:text-3xl">{v.todayPlan ? t(`Day ${v.todayPlan.n} of ${v.round.total}`, `दिन ${v.todayPlan.n} / ${v.round.total}`) : today < s.start ? t("Your plan has not started yet", "आपका प्लान अभी शुरू नहीं हुआ") : t("Rest day", "छुट्टी का दिन")}</h1>
+            <div className="mt-1 text-[15px] text-fg/80">{prettyDate(today)}{daysLeft !== null && daysLeft >= 0 && <> · <b>{t(`${daysLeft} days left`, `${daysLeft} दिन बाकी`)}</b> {t("to the exam", "परीक्षा में")}</>}</div>
           </div>
-        </Card>
-        <Card title={t("Selection readiness", "चयन की तैयारी")} listen={false}>
-          <div className="flex items-end gap-2"><span className="text-4xl font-bold tabular-nums">{ready.score}</span><span className="pb-1 text-sm text-muted">/ 100</span><Badge tone={ready.level.tone} className="mb-1.5 ml-auto">{t(ready.level.en, ready.level.hi)}</Badge></div>
-          <div className="mt-2"><ProgressBar value={ready.score} tone={ready.score >= 60 ? "ok" : ready.score >= 40 ? "accent" : "warn"} /></div>
-          <dl className="mt-3 space-y-1 text-xs">
-            <div className="flex justify-between"><dt className="text-muted">{t("Syllabus covered (by weightage)", "सिलेबस पूरा (वेटेज अनुसार)")}</dt><dd className="tabular-nums">{ready.coverage}%</dd></div>
-            <div className="flex justify-between"><dt className="text-muted">{t(`Test accuracy (last ${ready.testsTaken} tests)`, `टेस्ट सटीकता (पिछले ${ready.testsTaken})`)}</dt><dd className="tabular-nums">{ready.accuracy}%</dd></div>
-            <div className="flex justify-between"><dt className="text-muted">{t("Consistency (last 14 days)", "नियमितता (पिछले 14 दिन)")}</dt><dd className="tabular-nums">{ready.consistency}%</dd></div>
-          </dl>
-          <p className="mt-2 text-[11px] leading-snug text-muted">{t("Built only from your own progress. Aim for 75+: full syllabus done and 65–70%+ in timed mocks. No app can guarantee selection — cut-offs change every year — but this level puts you in the safe zone.", "सिर्फ़ आपकी प्रगति से बना। 75+ का लक्ष्य रखें: पूरा सिलेबस और समयबद्ध मॉक में 65–70%+। कोई ऐप चयन की गारंटी नहीं दे सकता — कट-ऑफ़ हर साल बदलते हैं — पर यह स्तर आपको सुरक्षित क्षेत्र में रखता है।")}</p>
-        </Card>
-      </div>
-      <div className="grid grid-cols-2 gap-2 @3xl:grid-cols-4">
-        <Stat label={t("Target exam", "लक्ष्य परीक्षा")} value={exam.short} hint={daysLeft !== null ? (daysLeft >= 0 ? t(`${daysLeft} days left`, `${daysLeft} दिन बाकी`) : t("Exam date passed", "परीक्षा की तारीख निकल गई")) : t("Add an exam date for a countdown", "उल्टी गिनती के लिए परीक्षा तारीख जोड़ें")} />
-        <Stat label={t("Day of plan", "प्लान का दिन")} value={v.todayPlan ? `${v.todayPlan.n} / ${v.round.total}` : "—"} hint={t(`Course: ${v.round.total} study days — ${v.round.learnDays} learning, ${v.round.revisionDays} revision, ${v.round.mockDays} mocks (till ${prettyDate(v.round.ends)})`, `कोर्स: ${v.round.total} दिन (${prettyDate(v.round.ends)} तक)`)} />
-        <div className="rounded-lg border border-border bg-panel p-3">
-          <div className="text-xs text-muted">{t("Tasks completed so far", "अब तक पूरे काम")}</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums">{v.doneCount} / {v.totalSoFar}</div>
-          <div className="mt-1.5"><ProgressBar value={pct} tone={pct >= 80 ? "ok" : "accent"} /></div>
+          <Button variant="secondary" onClick={() => setEditing(true)}>⚙ {t("Change plan", "प्लान बदलें")}</Button>
         </div>
-        <Stat label={t("Average test score", "टेस्ट का औसत स्कोर")} value={avg === null ? "—" : `${avg}%`} hint={t(`${tests.length} subject/weekly tests taken`, `${tests.length} विषय/साप्ताहिक टेस्ट दिए`)} />
+        {todayTasks.length > 0 && (
+          <div className="mt-4">
+            <div className="mb-1 flex justify-between text-[14px]"><span>{t("Today's work done", "आज का काम पूरा")}</span><b className="tabular-nums">{todayDone} / {todayTasks.length}</b></div>
+            <ProgressBar value={(todayDone / todayTasks.length) * 100} tone="ok" />
+          </div>
+        )}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link href="/govt/timetable" className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-5 text-[15px] font-semibold text-accent-fg shadow hover:opacity-90">🗓️ {t(`Open today's timetable (${s.hours ?? 5} hours)`, `आज की समय-सारणी खोलें (${s.hours ?? 5} घंटे)`)} →</Link>
+          {nextTask && <Link href={taskHref(nextTask)} className="inline-flex h-11 max-w-full items-center gap-2 rounded-xl border-2 border-accent/40 bg-panel px-4 text-[15px] font-semibold hover:border-accent">▶ <span className="shrink-0">{t("Next:", "अगला:")}</span> <span className="min-w-0 max-w-[16rem] truncate font-normal">{t(nextTask.title, nextTask.hi)}</span></Link>}
+        </div>
       </div>
 
-      <Link href="/govt/timetable" className="flex items-center gap-4 rounded-2xl border-2 border-accent/40 bg-gradient-to-r from-accent/10 to-transparent p-4 transition hover:border-accent">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent text-2xl text-accent-fg">🗓️</span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold">{t(`Open today's timetable — ${s.hours ?? 5} hours: Prelims + Mains, step by step`, `आज की समय-सारणी खोलें — ${s.hours ?? 5} घंटे: प्रीलिम्स + मेन्स`)}</span>
-          <span className="block text-sm text-muted">{t("Half the time for Prelims (revision, English, Reasoning, Quant, PK speed), half for Mains (revision, the new chapter lesson by lesson, quiz, tests). Numbered steps with clock times.", "आधा समय प्रीलिम्स (दोहराव, अंग्रेज़ी, रीज़निंग, क्वांट, PK), आधा मेन्स (दोहराव, नया अध्याय, क्विज़, टेस्ट)।")}</span>
-        </span>
-        <span className="text-xl text-accent">→</span>
-      </Link>
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-4">
-          <Card title={<>{t("Today", "आज")} · {prettyDate(today)} {v.todayPlan?.weekly && <Badge tone="bad">{t("Weekly exam day", "साप्ताहिक परीक्षा दिवस")}</Badge>} {v.todayPlan?.sectional && <Badge tone="warn">{t("Subject tests today", "आज विषय टेस्ट")}</Badge>}</>} listen={false}>
-            {!v.todayPlan ? (
-              <p className="text-sm text-muted">{today < s.start ? t(`Your plan starts on ${prettyDate(s.start)}.`, `आपका प्लान ${prettyDate(s.start)} से शुरू होगा।`) : t("Rest day — relax, or clear any backlog below.", "छुट्टी का दिन — आराम करें, या नीचे का बचा काम पूरा करें।")}</p>
-            ) : (
-              <ul className="space-y-2">
-                {v.todayPlan.tasks.map((x) => {
-                  const done = g.done.has(x.id);
-                  return (
-                    <li key={x.id} className={clsx("flex flex-wrap items-center gap-2 rounded-lg border p-2.5", done ? "border-ok/40 bg-ok/5" : "border-border")}>
-                      <input type="checkbox" className="h-4 w-4" checked={done} onChange={(e) => g.toggle(x.id, e.target.checked)} aria-label={t("Mark done", "पूरा हुआ")} />
-                      <KindBadge kind={x.kind} />
-                      {x.subject && <SubjectDot id={x.subject} />}
-                      <span className={clsx("min-w-0 flex-1 text-sm", done && "text-muted line-through")}>{t(x.title, x.hi)}</span>
-                      <span className="text-xs text-muted">~{x.minutes} min{x.test ? ` · ${x.test.topics.reduce((n, q) => n + q.n, 0)} Q` : ""}</span>
-                      <Link href={taskHref(x)} className="rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-accent-fg hover:opacity-90">{x.kind === "learn" ? t("Open notes", "नोट्स खोलें") : t("Start", "शुरू करें")}</Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
-
-          {v.backlog.length > 0 && (
-            <Card title={<>{t("Pending from earlier days", "पिछले दिनों का बचा काम")} <Badge tone="warn">{v.backlog.length}</Badge></>} listen={false}>
-              <ul className="max-h-64 space-y-1 overflow-y-auto">
-                {v.backlog.slice(-20).reverse().map((x) => (
-                  <li key={x.id} className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" className="h-4 w-4" checked={false} onChange={() => g.toggle(x.id, true)} aria-label={t("Mark done", "पूरा हुआ")} />
-                    <span className="w-20 shrink-0 text-xs text-muted">{prettyDate(x.date)}</span>
-                    <KindBadge kind={x.kind} />
-                    <Link href={taskHref(x)} className="min-w-0 flex-1 truncate hover:text-accent hover:underline">{t(x.title, x.hi)}</Link>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-
-          <Card title={t("Next 14 days", "अगले 14 दिन")} listen={false}>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {v.upcoming.map((d) => (
-                <div key={d.date} className={clsx("rounded-lg border p-2.5", d.weekly ? "border-rose-400/50 bg-rose-500/5" : d.sectional ? "border-amber-400/50 bg-amber-500/5" : "border-border")}>
-                  <div className="flex items-center justify-between text-xs text-muted"><span>{prettyDate(d.date)}</span><span>{t(`Day ${d.n}`, `दिन ${d.n}`)}</span></div>
-                  {d.topicId && <div className="mt-1 flex items-center gap-1.5 text-sm font-medium"><SubjectDot id={TOPIC[d.topicId]!.subject} />{TOPIC[d.topicId]!.name}</div>}
-                  <div className="mt-1.5 flex flex-wrap gap-1">
-                    {d.tasks.filter((x) => x.kind === "sectional" || x.kind === "weekly" || x.kind === "mock").map((x) => <Link key={x.id} href={taskHref(x)}><KindBadge kind={x.kind} />{x.subject && <span className="ml-1 text-[11px] text-muted">{SUBJECT[x.subject].name}</span>}</Link>)}
+      {/* 1. today's work */}
+      <Sec n={1} title={<>{t("Today's work — do it in this order", "आज का काम — इसी क्रम में करें")} {v.todayPlan?.weekly && <Badge tone="bad">{t("Weekly exam day", "साप्ताहिक परीक्षा दिवस")}</Badge>} {v.todayPlan?.sectional && <Badge tone="warn">{t("Subject tests today", "आज विषय टेस्ट")}</Badge>}</>}>
+        {!v.todayPlan ? (
+          <p className="text-[15px] text-muted">{today < s.start ? t(`Your plan starts on ${prettyDate(s.start)}.`, `आपका प्लान ${prettyDate(s.start)} से शुरू होगा।`) : t("Rest day — relax, or clear any backlog below.", "छुट्टी का दिन — आराम करें, या नीचे का बचा काम पूरा करें।")}</p>
+        ) : (
+          <ol className="space-y-2.5">
+            {todayTasks.map((x, i) => {
+              const done = g.done.has(x.id);
+              return (
+                <li key={x.id} className={clsx("flex flex-wrap items-start gap-3 rounded-xl border p-3 sm:flex-nowrap sm:items-center", done ? "border-ok/40 bg-ok/5" : "border-border")}>
+                  <span className={clsx("grid h-9 w-9 shrink-0 place-items-center rounded-full text-[15px] font-bold", done ? "bg-ok text-white" : "bg-accent/10 text-accent")}>{done ? "✓" : i + 1}</span>
+                  <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-auto">
+                    <div className={clsx("text-[15.5px] font-medium leading-snug", done && "text-muted line-through")}>{t(x.title, x.hi)}</div>
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted"><KindBadge kind={x.kind} />{x.subject && <span className="inline-flex items-center gap-1"><SubjectDot id={x.subject} />{SUBJECT[x.subject].name}</span>}<span>⏱ ~{x.minutes} min{x.test ? ` · ${x.test.topics.reduce((n, q) => n + q.n, 0)} Q` : ""}</span></div>
                   </div>
-                </div>
+                  <div className="flex w-full shrink-0 items-center justify-end gap-3 sm:w-auto">
+                    <label className="flex cursor-pointer items-center gap-1.5 text-[13px] text-muted"><input type="checkbox" className="h-4 w-4" checked={done} onChange={(e) => g.toggle(x.id, e.target.checked)} />{t("Done", "पूरा")}</label>
+                    <Link href={taskHref(x)} className="inline-flex h-9 items-center rounded-lg bg-accent px-3.5 text-[14px] font-semibold text-accent-fg hover:opacity-90">{x.kind === "learn" ? t("Read", "पढ़ें") : t("Start", "शुरू करें")} →</Link>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        {v.backlog.length > 0 && (
+          <details className="mt-3 rounded-xl border border-warn/40 bg-warn/5 p-3">
+            <summary className="cursor-pointer text-[15px] font-semibold">⏳ {t("Pending from earlier days", "पिछले दिनों का बचा काम")} <Badge tone="warn">{v.backlog.length}</Badge> <span className="text-[13px] font-normal text-muted">— {t("finish today's work first, then 2–3 of these", "पहले आज का काम, फिर इनमें से 2–3")}</span></summary>
+            <ul className="mt-2 max-h-64 space-y-1.5 overflow-y-auto">
+              {v.backlog.slice(-20).reverse().map((x) => (
+                <li key={x.id} className="flex items-center gap-2 text-[14px]">
+                  <input type="checkbox" className="h-4 w-4" checked={false} onChange={() => g.toggle(x.id, true)} aria-label={t("Mark done", "पूरा हुआ")} />
+                  <span className="w-20 shrink-0 text-[13px] text-muted">{prettyDate(x.date)}</span>
+                  <KindBadge kind={x.kind} />
+                  <Link href={taskHref(x)} className="min-w-0 flex-1 truncate hover:text-accent hover:underline">{t(x.title, x.hi)}</Link>
+                </li>
               ))}
-            </div>
-          </Card>
+            </ul>
+          </details>
+        )}
+      </Sec>
+
+      {/* 2. teacher's advice */}
+      <Sec n={2} title={<>👩‍🏫 {t("Your teacher says", "आपके शिक्षक की सलाह")}</>}>
+        <ul className="space-y-2">
+          {notes.slice(0, 3).map((n, i) => (
+            <li key={i} className={clsx("rounded-xl border p-3 text-[15px] leading-relaxed", NOTE_TONE[n.tone])}>
+              {t(n.en, n.hi)} {n.href && <Link href={n.href} className="font-semibold text-accent underline">{t("Open", "खोलें")} →</Link>}
+            </li>
+          ))}
+        </ul>
+      </Sec>
+
+      {/* 3. progress */}
+      <Sec n={3} title={t("Your progress", "आपकी प्रगति")}>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="rounded-xl bg-panel-2 p-3">
+            <div className="text-[13px] text-muted">{t("Selection readiness", "चयन की तैयारी")}</div>
+            <div className="mt-1 flex items-end gap-1"><span className="text-3xl font-bold tabular-nums">{ready.score}</span><span className="pb-1 text-[13px] text-muted">/ 100</span></div>
+            <div className="mt-1.5"><ProgressBar value={ready.score} tone={ready.score >= 60 ? "ok" : ready.score >= 40 ? "accent" : "warn"} /></div>
+            <div className="mt-1 text-[12px]"><Badge tone={ready.level.tone}>{t(ready.level.en, ready.level.hi)}</Badge></div>
+          </div>
+          <div className="rounded-xl bg-panel-2 p-3">
+            <div className="text-[13px] text-muted">{t("Tasks completed so far", "अब तक पूरे काम")}</div>
+            <div className="mt-1 text-3xl font-bold tabular-nums">{v.doneCount}<span className="text-base font-normal text-muted"> / {v.totalSoFar}</span></div>
+            <div className="mt-1.5"><ProgressBar value={pct} tone={pct >= 80 ? "ok" : "accent"} /></div>
+          </div>
+          <div className="rounded-xl bg-panel-2 p-3">
+            <div className="text-[13px] text-muted">{t("Average test score", "टेस्ट का औसत स्कोर")}</div>
+            <div className="mt-1 text-3xl font-bold tabular-nums">{avg === null ? "—" : `${avg}%`}</div>
+            <div className="mt-1 text-[13px] text-muted">{t(`${tests.length} subject/weekly tests taken`, `${tests.length} विषय/साप्ताहिक टेस्ट दिए`)}</div>
+          </div>
+          <div className="rounded-xl bg-panel-2 p-3">
+            <div className="text-[13px] text-muted">{t("Course", "कोर्स")}</div>
+            <div className="mt-1 text-3xl font-bold tabular-nums">{v.round.total}<span className="text-base font-normal text-muted"> {t("days", "दिन")}</span></div>
+            <div className="mt-1 text-[13px] text-muted">{t(`${v.round.learnDays} learning · ${v.round.revisionDays} revision · ${v.round.mockDays} mocks`, `${v.round.learnDays} सीखना · ${v.round.revisionDays} दोहराव · ${v.round.mockDays} मॉक`)}</div>
+          </div>
         </div>
+        <details className="mt-3 text-[14px]">
+          <summary className="cursor-pointer text-accent">{t("How is readiness calculated?", "तैयारी स्कोर कैसे बनता है?")}</summary>
+          <div className="table-wrap mt-2">
+            <table>
+              <thead><tr><th>{t("Part", "हिस्सा")}</th><th className="text-right">{t("You", "आप")}</th></tr></thead>
+              <tbody>
+                <tr><td>{t("Syllabus covered (by weightage)", "सिलेबस पूरा (वेटेज अनुसार)")}</td><td className="text-right tabular-nums">{ready.coverage}%</td></tr>
+                <tr><td>{t(`Test accuracy (last ${ready.testsTaken} tests)`, `टेस्ट सटीकता (पिछले ${ready.testsTaken})`)}</td><td className="text-right tabular-nums">{ready.accuracy}%</td></tr>
+                <tr><td>{t("Consistency (last 14 days)", "नियमितता (पिछले 14 दिन)")}</td><td className="text-right tabular-nums">{ready.consistency}%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-[13px] text-muted">{t("Built only from your own progress. Aim for 75+: full syllabus done and 65–70%+ in timed mocks. No app can guarantee selection — cut-offs change every year — but this level puts you in the safe zone.", "सिर्फ़ आपकी प्रगति से बना। 75+ का लक्ष्य रखें: पूरा सिलेबस और समयबद्ध मॉक में 65–70%+। कोई ऐप चयन की गारंटी नहीं दे सकता — कट-ऑफ़ हर साल बदलते हैं — पर यह स्तर आपको सुरक्षित क्षेत्र में रखता है।")}</p>
+        </details>
+      </Sec>
 
-        <div className="space-y-4">
-          <Card title={t("Practice anytime", "कभी भी अभ्यास करें")} listen={false}>
-            <div className="grid gap-2">
-              <Link href="/govt/test?mock=1" className="rounded-lg border border-rose-400/50 bg-rose-500/5 p-3 text-sm hover:bg-rose-500/10">🎯 <b>{t("Full-length mock test", "पूरा मॉक टेस्ट")}</b><div className="text-xs text-muted">{t("All topics in exam proportion, timed, with negative marking", "सभी टॉपिक परीक्षा के अनुपात में, समयबद्ध, नेगेटिव मार्किंग के साथ")}</div></Link>
-              <Link href="/govt/syllabus" className="rounded-lg border border-border p-3 text-sm hover:bg-panel-2">📚 <b>{t("Practise any topic", "कोई भी टॉपिक अभ्यास करें")}</b><div className="text-xs text-muted">{t("Open the syllabus and pick a topic", "सिलेबस खोलें और टॉपिक चुनें")}</div></Link>
-            </div>
-          </Card>
-
-          <Card title={t("Weak topics (below 60%)", "कमज़ोर टॉपिक (60% से कम)")} listen={false}>
-            {!weak.length ? <p className="text-sm text-muted">{t("No weak topics yet — take some tests and they will appear here.", "अभी कोई कमज़ोर टॉपिक नहीं — टेस्ट दें, यहाँ दिखेंगे।")}</p> : (
-              <ul className="space-y-1.5">
-                {weak.slice(0, 8).map((w) => (
-                  <li key={w.topicId} className="flex items-center gap-2 text-sm">
-                    <SubjectDot id={TOPIC[w.topicId]!.subject} />
-                    <Link href={`/govt/learn/${w.topicId}`} className="min-w-0 flex-1 truncate hover:text-accent hover:underline">{TOPIC[w.topicId]!.name}</Link>
-                    <Badge tone="bad">{w.percent}%</Badge>
-                  </li>
+      {/* 4. more */}
+      <Sec n={4} title={t("More details", "और जानकारी")} right={<Link href="/govt/test?mock=1" className="inline-flex h-9 items-center rounded-lg border border-rose-400/50 bg-rose-500/5 px-3 text-[14px] font-semibold hover:bg-rose-500/10">🎯 {t("Full-length mock test", "पूरा मॉक टेस्ट")}</Link>}>
+        <Tabs value={more} onChange={setMore} options={[
+          { value: "next", label: t("Next 14 days", "अगले 14 दिन") },
+          { value: "weak", label: <>{t("Weak topics", "कमज़ोर टॉपिक")}{weak.length > 0 && <Badge tone="bad" className="ml-1">{weak.length}</Badge>}</> },
+          { value: "subjects", label: t("Accuracy by subject", "विषय अनुसार सटीकता") },
+          { value: "recent", label: t("Recent tests", "हाल के टेस्ट") },
+          { value: "tips", label: t("Exam tips", "परीक्षा सुझाव") },
+        ]} />
+        {more === "next" && (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>{t("Date", "तारीख")}</th><th>{t("Day", "दिन")}</th><th>{t("Chapter", "अध्याय")}</th><th>{t("Tests", "टेस्ट")}</th></tr></thead>
+              <tbody>
+                {v.upcoming.map((d) => (
+                  <tr key={d.date}>
+                    <td className="whitespace-nowrap">{new Date(d.date + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</td>
+                    <td className="tabular-nums">{d.n}</td>
+                    <td>{d.topicId ? <Link href={`/govt/learn/${d.topicId}`} className="inline-flex items-center gap-1.5 hover:text-accent hover:underline"><SubjectDot id={TOPIC[d.topicId]!.subject} />{TOPIC[d.topicId]!.name}</Link> : <span className="text-muted">—</span>}</td>
+                    <td><div className="flex flex-wrap gap-1">{[...new Set(d.tasks.filter((x) => x.kind === "sectional" || x.kind === "weekly" || x.kind === "mock").map((x) => x.kind))].map((k) => { const list = d.tasks.filter((x) => x.kind === k); return <span key={k} className="inline-flex items-center gap-1"><KindBadge kind={k} />{list.length > 1 && <span className="text-[12px] text-muted">×{list.length}</span>}</span>; })}</div></td>
+                  </tr>
                 ))}
-              </ul>
-            )}
-          </Card>
-
-          <Card title={t("Accuracy by subject", "विषय अनुसार सटीकता")} listen={false}>
-            {!subjAcc.size ? <p className="text-sm text-muted">{t("Appears after your first quiz.", "पहली क्विज़ के बाद दिखेगा।")}</p> : (
-              <ul className="space-y-2">
-                {[...subjAcc.entries()].sort((a, b) => a[1].c / a[1].t - b[1].c / b[1].t).map(([subj, m]) => {
-                  const p = Math.round((m.c / m.t) * 100);
-                  return (
-                    <li key={subj}>
-                      <div className="flex justify-between text-xs"><span className="flex items-center gap-1.5"><SubjectDot id={subj as never} />{SUBJECT[subj as keyof typeof SUBJECT].name}</span><span className="tabular-nums text-muted">{m.c}/{m.t} · {p}%</span></div>
-                      <div className="mt-1"><ProgressBar value={p} tone={p >= 70 ? "ok" : p >= 50 ? "accent" : "warn"} /></div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
-
-          <Card title={t("Recent tests", "हाल के टेस्ट")} listen={false}>
-            {!attempts.length ? <p className="text-sm text-muted">{t("No attempts yet.", "अभी तक कोई प्रयास नहीं।")}</p> : (
-              <ul className="space-y-1.5 text-sm">
+              </tbody>
+            </table>
+          </div>
+        )}
+        {more === "weak" && (!weak.length ? <p className="text-muted">{t("No weak topics yet — take some tests and they will appear here.", "अभी कोई कमज़ोर टॉपिक नहीं — टेस्ट दें, यहाँ दिखेंगे।")}</p> : (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>{t("Topic", "टॉपिक")}</th><th className="text-right">{t("Score", "स्कोर")}</th><th /></tr></thead>
+              <tbody>
+                {weak.slice(0, 10).map((w) => (
+                  <tr key={w.topicId}>
+                    <td><span className="inline-flex items-center gap-1.5"><SubjectDot id={TOPIC[w.topicId]!.subject} />{TOPIC[w.topicId]!.name}</span></td>
+                    <td className="text-right"><Badge tone="bad">{w.percent}%</Badge></td>
+                    <td className="text-right"><Link href={`/govt/learn/${w.topicId}`} className="text-accent hover:underline">{t("Revise", "दोहराएँ")} →</Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+        {more === "subjects" && (!subjAcc.size ? <p className="text-muted">{t("Appears after your first quiz.", "पहली क्विज़ के बाद दिखेगा।")}</p> : (
+          <ul className="space-y-3">
+            {[...subjAcc.entries()].sort((a, b) => a[1].c / a[1].t - b[1].c / b[1].t).map(([subj, m]) => {
+              const p = Math.round((m.c / m.t) * 100);
+              return (
+                <li key={subj}>
+                  <div className="flex justify-between text-[14px]"><span className="flex items-center gap-1.5"><SubjectDot id={subj as never} />{SUBJECT[subj as keyof typeof SUBJECT].name}</span><span className="tabular-nums text-muted">{m.c}/{m.t} · {p}%</span></div>
+                  <div className="mt-1"><ProgressBar value={p} tone={p >= 70 ? "ok" : p >= 50 ? "accent" : "warn"} /></div>
+                </li>
+              );
+            })}
+          </ul>
+        ))}
+        {more === "recent" && (!attempts.length ? <p className="text-muted">{t("No attempts yet.", "अभी तक कोई प्रयास नहीं।")}</p> : (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>{t("Test", "टेस्ट")}</th><th>{t("Date", "तारीख")}</th><th className="text-right">{t("Score", "स्कोर")}</th></tr></thead>
+              <tbody>
                 {attempts.slice(0, 10).map((a, i) => (
-                  <li key={i} className="flex items-center justify-between gap-2">
-                    <span className="truncate">{a.kind.replace("govt-", "")} · <span className="text-muted">{new Date(a.createdAt).toLocaleDateString()}</span></span>
-                    <span className="tabular-nums">{a.answers?.marks !== undefined ? `${a.answers.marks}/${a.total}` : `${a.score}/${a.total}`} <Badge tone={a.percent >= 70 ? "ok" : a.percent >= 50 ? "warn" : "bad"}>{a.percent}%</Badge></span>
-                  </li>
+                  <tr key={i}>
+                    <td>{a.kind.replace("govt-", "")}</td>
+                    <td className="whitespace-nowrap text-muted">{new Date(a.createdAt).toLocaleDateString()}</td>
+                    <td className="text-right tabular-nums">{a.answers?.marks !== undefined ? `${a.answers.marks}/${a.total}` : `${a.score}/${a.total}`} <Badge tone={a.percent >= 70 ? "ok" : a.percent >= 50 ? "warn" : "bad"}>{a.percent}%</Badge></td>
+                  </tr>
                 ))}
-              </ul>
-            )}
-          </Card>
-
-          <Card title={t(`${exam.short}: what to focus on`, `${exam.short}: किस पर ध्यान दें`)} listen={false}>
-            <ul className="space-y-1.5 text-[13px]">{exam.tips.map((x, i) => <li key={i} className="flex gap-2"><span className="text-accent">▸</span>{x}</li>)}</ul>
-          </Card>
-        </div>
-      </div>
+              </tbody>
+            </table>
+          </div>
+        ))}
+        {more === "tips" && <ol className="space-y-2">{exam.tips.map((x, i) => <li key={i} className="flex gap-3 text-[15px]"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent/10 text-[12px] font-bold text-accent">{i + 1}</span><span>{L(x)}</span></li>)}</ol>}
+      </Sec>
     </div>
   );
 }

@@ -32,13 +32,17 @@ export const useGovtLang = () => useContext(Ctx).mode;
 export function GovtLangSwitch() {
   const { prefs, setPrefs } = usePrefs();
   const mode: GovtLang = prefs.govtLang ?? "hinglish";
-  const opts: { v: GovtLang; label: string }[] = [{ v: "hinglish", label: "Hinglish" }, { v: "en", label: "English" }, { v: "hi", label: "हिंदी" }];
+  const opts: { v: GovtLang; label: string; title: string }[] = [
+    { v: "hinglish", label: "हिंदी + English", title: "हिंदी में समझाना, technical terms English में" },
+    { v: "en", label: "English", title: "Everything in English" },
+    { v: "hi", label: "पूरी हिंदी", title: "सब कुछ हिंदी में" },
+  ];
   return (
-    <div className="inline-flex items-center gap-2 text-xs print:hidden">
-      <span className="text-muted">{mode === "hinglish" ? "Bhasha" : mode === "hi" ? "भाषा" : "Language"}:</span>
+    <div className="inline-flex items-center gap-2 text-[13px] print:hidden">
+      <span className="text-muted">{mode === "en" ? "Language" : "भाषा"}:</span>
       <div className="inline-flex overflow-hidden rounded-lg ring-1 ring-border">
         {opts.map((o) => (
-          <button key={o.v} onClick={() => setPrefs({ govtLang: o.v })} aria-pressed={mode === o.v} className={clsx("px-2.5 py-1 font-medium", mode === o.v ? "bg-accent text-accent-fg" : "hover:bg-panel-2")}>{o.label}</button>
+          <button key={o.v} title={o.title} onClick={() => setPrefs({ govtLang: o.v })} aria-pressed={mode === o.v} className={clsx("px-2.5 py-1.5 font-medium", mode === o.v ? "bg-accent text-accent-fg" : "hover:bg-panel-2")}>{o.label}</button>
         ))}
       </div>
     </div>

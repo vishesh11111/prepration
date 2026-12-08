@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { Card, PageHeader, Tabs } from "@/components/ui";
 import { useT } from "@/components/Prefs";
+import { useL } from "@/components/govt/GovtLang";
 import { PRIORITY_STYLE, SubjectDot, useGovt } from "@/components/govt/common";
 import { EXAM, examTopics, type ExamId } from "@/content/govt/exams";
 import { useMyExams } from "@/components/govt/Profile";
@@ -11,6 +12,7 @@ import { SUBJECT, TOPIC, type SubjectId } from "@/content/govt/topics";
 
 export default function SyllabusPage() {
   const t = useT();
+  const L = useL();
   const g = useGovt();
   const mine = useMyExams();
   const [examId, setExamId] = useState<ExamId>("ibps-so-it");
@@ -33,25 +35,25 @@ export default function SyllabusPage() {
             <div key={st.name} className="mt-3">
               <div className="text-sm font-semibold">{st.name}{st.minutes ? ` · ${st.minutes} min` : ""}</div>
               {st.sections.length > 0 && (
-                <table className="mt-1 w-full text-sm">
+                <div className="table-wrap mt-1.5"><table className="w-full text-sm">
                   <thead className="text-left text-xs text-muted"><tr><th className="py-1 font-medium">{t("Section", "खंड")}</th><th className="py-1 text-right font-medium">{t("Questions", "प्रश्न")}</th><th className="py-1 text-right font-medium">{t("Marks", "अंक")}</th></tr></thead>
                   <tbody>{st.sections.map((x) => <tr key={x.name} className="border-t border-border"><td className="py-1">{x.name}{x.minutes ? <span className="text-xs text-muted"> ({x.minutes} min)</span> : null}</td><td className="py-1 text-right tabular-nums">{x.questions}</td><td className="py-1 text-right tabular-nums">{x.marks}</td></tr>)}</tbody>
-                </table>
+                </table></div>
               )}
-              {st.note && <p className="mt-1 text-xs text-muted">{st.note}</p>}
+              {st.note && <p className="mt-1 text-xs text-muted">{L(st.note)}</p>}
             </div>
           ))}
           <p className="mt-3 text-xs"><b>{t("Negative marking", "नेगेटिव मार्किंग")}:</b> {exam.negative ? t(`−${exam.negative === 0.25 ? "¼" : "⅓"} of the question's marks for each wrong answer`, `हर गलत उत्तर पर प्रश्न के अंकों का −${exam.negative === 0.25 ? "¼" : "⅓"}`) : t("None", "नहीं")}</p>
-          <p className="mt-1 text-xs"><b>{t("When", "कब")}:</b> {exam.timeline}</p>
+          <p className="mt-1 text-xs"><b>{t("When", "कब")}:</b> {L(exam.timeline)}</p>
         </Card>
 
         <Card title={t("For you as an OBC candidate", "OBC उम्मीदवार के रूप में आपके लिए")} className="border-accent/40">
-          <ul className="space-y-1.5 text-[13px]">{exam.obc.map((x, i) => <li key={i} className="flex gap-2"><span className="text-accent">▸</span>{x}</li>)}</ul>
+          <ul className="space-y-1.5 text-[13px]">{exam.obc.map((x, i) => <li key={i} className="flex gap-2"><span className="text-accent">▸</span>{L(x)}</li>)}</ul>
           <div className="mt-3 rounded-lg bg-panel-2 p-2.5 text-xs leading-relaxed">
             <b>{t("Keep ready", "तैयार रखें")}:</b> {t("OBC-NCL certificate in the central government format with a recent issue date, Aadhaar, degree certificates and mark sheets, photo and signature in the size the notification asks for. Apply as OBC only if you are Non-Creamy Layer.", "केंद्र सरकार प्रारूप में हाल का OBC-NCL प्रमाणपत्र, आधार, डिग्री व अंकपत्र, अधिसूचना के अनुसार फ़ोटो और हस्ताक्षर। OBC में आवेदन तभी करें जब आप नॉन-क्रीमी लेयर में हों।")}
           </div>
           <div className="mt-3 text-sm font-semibold">{t("Eligibility", "पात्रता")}</div>
-          <ul className="mt-1 space-y-1 text-[13px]">{exam.eligibility.map((x, i) => <li key={i} className="flex gap-2"><span className="text-muted">•</span>{x}</li>)}</ul>
+          <ul className="mt-1 space-y-1 text-[13px]">{exam.eligibility.map((x, i) => <li key={i} className="flex gap-2"><span className="text-muted">•</span>{L(x)}</li>)}</ul>
         </Card>
       </div>
 
@@ -102,7 +104,7 @@ export default function SyllabusPage() {
       ))}
 
       <Card title={t("Strategy tips", "रणनीति सुझाव")}>
-        <ul className="space-y-1.5 text-[13px]">{exam.tips.map((x, i) => <li key={i} className="flex gap-2"><span className="text-accent">▸</span>{x}</li>)}</ul>
+        <ul className="space-y-1.5 text-[13px]">{exam.tips.map((x, i) => <li key={i} className="flex gap-2"><span className="text-accent">▸</span>{L(x)}</li>)}</ul>
         <p className="mt-3 text-xs text-muted">{t("Weightage figures are estimates from recent papers to help you prioritise; actual papers vary every year.", "वेटेज के आँकड़े प्राथमिकता तय करने के लिए हाल के पेपर से अनुमान हैं; असली पेपर हर साल बदलते हैं।")}</p>
       </Card>
     </div>

@@ -5,6 +5,7 @@ import { useT } from "@/components/Prefs";
 import { EXAM, EXAMS, examTopicsMerged as examTopics, type ExamId } from "@/content/govt/exams";
 import { CATEGORIES, DEGREES, checkEligibility, eligibleExamIds, type Profile } from "@/lib/govt/eligibility";
 import { localToday, useGovt } from "./common";
+import { useL } from "./GovtLang";
 
 /** The student's profile (saved, or the built-in defaults) and the exams they are eligible for. */
 export function useMyExams() {
@@ -50,6 +51,7 @@ const ICON = { eligible: "✅", check: "⚠️", "not-eligible": "❌" } as cons
 
 export function EligibilityCards({ profile, today, compact }: { profile: Profile; today: string; compact?: boolean }) {
   const t = useT();
+  const L = useL();
   const all = checkEligibility(profile, today);
   const res = all.filter((r) => r.status !== "not-eligible");
   const hidden = all.length - res.length;
@@ -59,11 +61,11 @@ export function EligibilityCards({ profile, today, compact }: { profile: Profile
         <div key={r.examId} className={clsx("rounded-xl border p-3", TONE[r.status])}>
           <div className="flex items-start justify-between gap-2">
             <div className="font-semibold">{EXAM[r.examId].name}</div>
-            <span className="shrink-0 text-sm">{ICON[r.status]} {r.headline}</span>
+            <span className="shrink-0 text-sm">{ICON[r.status]} {L(r.headline)}</span>
           </div>
           {r.lastYear && <div className="mt-1 text-xs font-medium">{t(`Age-eligible until the ${r.lastYear} cycle`, `${r.lastYear} चक्र तक आयु-पात्र`)}</div>}
-          <ul className="mt-1.5 space-y-1 text-[13px]">{r.reasons.map((x, i) => <li key={i} className="flex gap-1.5"><span className="text-muted">•</span>{x}</li>)}</ul>
-          {!compact && r.ageRule && <div className="mt-1.5 text-xs text-muted">{t("Age rule", "आयु नियम")}: {r.ageRule}</div>}
+          <ul className="mt-1.5 space-y-1 text-[13px]">{r.reasons.map((x, i) => <li key={i} className="flex gap-1.5"><span className="text-muted">•</span>{L(x)}</li>)}</ul>
+          {!compact && r.ageRule && <div className="mt-1.5 text-xs text-muted">{t("Age rule", "आयु नियम")}: {L(r.ageRule)}</div>}
         </div>
       ))}
       {hidden > 0 && <p className="text-xs text-muted md:col-span-2">{t(`${hidden} exam(s) you are not eligible for are hidden from the whole app.`, `${hidden} परीक्षा(एँ) जिनके लिए आप पात्र नहीं हैं, पूरे ऐप से हटा दी गई हैं।`)}</p>}

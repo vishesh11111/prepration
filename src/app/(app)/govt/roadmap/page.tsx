@@ -3,6 +3,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { Badge, Card, ErrorText, Loading, PageHeader, ProgressBar } from "@/components/ui";
 import { useT } from "@/components/Prefs";
+import { useL } from "@/components/govt/GovtLang";
 import { SubjectDot, localToday, useGovt } from "@/components/govt/common";
 import { EXAM } from "@/content/govt/exams";
 import { LESSON_STEPS } from "@/content/govt/lessons";
@@ -13,6 +14,7 @@ import { prettyDate } from "@/lib/schedule/dates";
 
 export default function RoadmapPage() {
   const t = useT();
+  const L = useL();
   const g = useGovt();
   if (!g.data) return g.error ? <ErrorText error={g.error} /> : <Loading />;
   const s = g.data.settings;
@@ -33,7 +35,7 @@ export default function RoadmapPage() {
             <Card className={clsx(p.status === "current" && "border-accent/50 shadow-md")} listen={false}
               title={<span className="flex flex-wrap items-center gap-2">{t(p.title, p.hi)} {p.status === "current" && <Badge tone="accent">{t("You are here", "आप यहाँ हैं")}</Badge>}</span>}
               actions={<span className="text-xs text-muted">{prettyDate(p.from)}{p.to !== p.from ? ` → ${prettyDate(p.to)}` : ""}</span>}>
-              <p className="text-sm text-muted">{p.goal}</p>
+              <p className="text-sm text-muted">{L(p.goal)}</p>
               {p.subjects.length > 0 && (
                 <>
                   <div className="mt-2 flex items-center gap-2 text-xs"><span className="text-muted">{t("Topics learned", "पढ़े गए टॉपिक")}</span><div className="flex-1"><ProgressBar value={p.progress} tone="ok" /></div><span className="tabular-nums">{p.progress}%</span></div>
@@ -58,7 +60,7 @@ export default function RoadmapPage() {
                   </div>
                 </>
               )}
-              <ul className="mt-3 space-y-1 text-[13px]">{p.checklist.map((x, i) => <li key={i} className="flex gap-2"><span className="text-accent">✔</span>{x}</li>)}</ul>
+              <ul className="mt-3 space-y-1 text-[13px]">{p.checklist.map((x, i) => <li key={i} className="flex gap-2"><span className="text-accent">✔</span>{L(x)}</li>)}</ul>
             </Card>
           </li>
         ))}

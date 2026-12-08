@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import clsx from "clsx";
 import { Card, ErrorText, Loading, PageHeader, ProgressBar } from "@/components/ui";
 import { useT } from "@/components/Prefs";
+import { useL } from "@/components/govt/GovtLang";
 import { useGovt } from "@/components/govt/common";
 import { EXAM } from "@/content/govt/exams";
 import { GOVT_QUESTIONS } from "@/content/govt/questions";
@@ -11,6 +12,7 @@ import { testSeries, type SeriesTest } from "@/lib/govt/series";
 
 export default function SeriesPage() {
   const t = useT();
+  const L = useL();
   const g = useGovt();
   const s = g.data?.settings;
   const [open, setOpen] = useState<string | null>(null);
@@ -42,7 +44,7 @@ export default function SeriesPage() {
       <li className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-panel px-3 py-2.5">
         <span className={clsx("grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold", b ? (b.best >= 60 ? "bg-ok text-white" : "bg-warn/80 text-white") : "bg-panel-2")}>{b ? "✓" : x.n}</span>
         <div className="min-w-0 flex-1">
-          <div className="text-[14.5px] font-medium">{x.title}</div>
+          <div className="text-[14.5px] font-medium">{L(x.title)}</div>
           <div className="text-xs text-muted">{x.questions} {t("questions", "प्रश्न")} · {x.minutes} {t("min", "मिनट")} · {x.negative ? t(`−${Math.round(x.negative * 100) / 100} per wrong`, `ग़लत पर −${Math.round(x.negative * 100) / 100}`) : t("no negative marking", "कोई नेगेटिव मार्किंग नहीं")}</div>
         </div>
         {b && <span className={clsx("rounded-md px-2 py-0.5 text-xs font-semibold", b.best >= 60 ? "bg-ok/10 text-ok" : "bg-warn/15 text-warn")}>{t("Best", "सर्वश्रेष्ठ")} {b.best}% · {b.tries}×</span>}
@@ -58,7 +60,7 @@ export default function SeriesPage() {
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-border bg-panel p-4"><div className="text-xs text-muted">{t("Tests taken", "दिए गए टेस्ट")}</div><div className="text-2xl font-bold">{taken.length} / {all.length}</div><ProgressBar value={(taken.length / Math.max(1, all.length)) * 100} tone="ok" /></div>
         <div className="rounded-2xl border border-border bg-panel p-4"><div className="text-xs text-muted">{t("Average best score", "औसत सर्वश्रेष्ठ स्कोर")}</div><div className="text-2xl font-bold">{avg === null ? "—" : `${avg}%`}</div><div className="text-xs text-muted">{t("Aim for 70%+ consistently", "लगातार 70%+ का लक्ष्य")}</div></div>
-        <div className="rounded-2xl border border-accent/40 bg-accent/5 p-4"><div className="text-xs text-muted">{t("Next test", "अगला टेस्ट")}</div>{next ? <Link href={`/govt/test?id=${encodeURIComponent(next.id)}`} className="mt-1 block text-[15px] font-semibold text-accent hover:underline">{next.title} →</Link> : <div className="text-sm">{t("All tests taken — retake your weakest ones.", "सभी टेस्ट हो गए — कमज़ोर वाले दोबारा दें।")}</div>}</div>
+        <div className="rounded-2xl border border-accent/40 bg-accent/5 p-4"><div className="text-xs text-muted">{t("Next test", "अगला टेस्ट")}</div>{next ? <Link href={`/govt/test?id=${encodeURIComponent(next.id)}`} className="mt-1 block text-[15px] font-semibold text-accent hover:underline">{L(next.title)} →</Link> : <div className="text-sm">{t("All tests taken — retake your weakest ones.", "सभी टेस्ट हो गए — कमज़ोर वाले दोबारा दें।")}</div>}</div>
       </div>
 
       <Card title={t("How to use the test series", "टेस्ट सीरीज़ कैसे इस्तेमाल करें")} listen={false}>
@@ -81,7 +83,7 @@ export default function SeriesPage() {
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent/10 text-sm font-bold text-accent">{gi + 1}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[16px] font-semibold">{t(grp.title, grp.hi)}</span>
-                <span className="block text-xs text-muted">{grp.desc}</span>
+                <span className="block text-xs text-muted">{L(grp.desc)}</span>
               </span>
               {grp.tests.length > 0 && <span className="shrink-0 text-xs tabular-nums text-muted">{done}/{grp.tests.length}</span>}
               <span className="text-muted">{isOpen ? "▾" : "▸"}</span>

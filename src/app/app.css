@@ -200,3 +200,27 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
   body.print-notebook .print-area { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; }
   body.print-notebook .print-hide { display: none !important; }
 }
+
+/* ---------- Govt exam section: bigger, calmer text and clear tables ---------- */
+.govt-ui { font-size: 15px; line-height: 1.65; }
+.govt-ui .text-\[10px\], .govt-ui .text-\[11px\] { font-size: 12px; }
+.govt-ui .text-xs { font-size: 13px; line-height: 1.5; }
+.govt-ui .text-\[13px\], .govt-ui .text-\[13\.5px\] { font-size: 14.5px; line-height: 1.6; }
+.govt-ui .text-sm { font-size: 15px; line-height: 1.6; }
+.govt-ui :is(p, li) { overflow-wrap: anywhere; }
+.govt-ui table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--panel); }
+.govt-ui thead th { background: var(--panel-2); color: var(--fg); font-weight: 600; font-size: 13.5px; padding: 9px 12px; text-align: left; }
+.govt-ui tbody td { padding: 9px 12px; border-top: 1px solid var(--border); vertical-align: top; }
+.govt-ui tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--panel-2) 55%, transparent); }
+.govt-ui tbody tr:hover td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.govt-ui .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* section headings inside cards read as headings, not as small grey labels */
+.govt-ui .sec-title { display: flex; align-items: center; gap: 0.5rem; font-size: 17px; font-weight: 700; margin-bottom: 0.6rem; }
+.govt-ui .sec-title .num { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 9999px; background: var(--accent); color: var(--accent-fg); font-size: 13px; }
+@media print { .govt-ui { font-size: 13px; } }
+.govt-ui section.rounded-lg { border-radius: 16px; }
+.govt-ui section.rounded-lg > div > h2.text-sm { font-size: 17px; font-weight: 700; }
+@media (max-width: 640px) {
+  .govt-ui .table-wrap > table { min-width: 520px; }
+  .govt-ui thead th, .govt-ui tbody td { padding: 8px 9px; }
+}

@@ -1,130 +1,131 @@
 import type { HinglishTopic } from "./types";
 
+/** हिंदी + English (technical terms English में). */
 export const HL_THEORY: Record<string, HinglishTopic> = {
-  dwdm: {
-    notes: [
-      "Data warehouse (Bill Inmon) subject-oriented, integrated, time-variant aur non-volatile hota hai. Data ETL se aata hai: Extract, Transform, Load.",
-      "OLTP: roz ke transactions, normalised, bahut chhote updates. OLAP: analysis, denormalised, zyada reads, multidimensional. OLAP operations: roll-up, drill-down, slice, dice, pivot.",
-      "Schemas: star (ek fact table + denormalised dimension tables), snowflake (normalised dimensions), fact constellation / galaxy (kai fact tables). Data mart warehouse ka ek subject wala hissa hai.",
+  "dwdm": {
+    "notes": [
+      "Data warehouse (Bill Inmon) subject-oriented, integrated, time-variant और non-volatile होता है। Data ETL से आता है: Extract, Transform, Load.",
+      "OLTP: रोज़ के transactions, normalised, बहुत छोटे updates. OLAP: analysis, denormalised, ज़्यादा reads, multidimensional. OLAP operations: roll-up, drill-down, slice, dice, pivot.",
+      "Schemas: star (एक fact table + denormalised dimension tables), snowflake (normalised dimensions), fact constellation / galaxy (कई fact tables). Data mart warehouse का एक subject वाला हिस्सा है।",
       "KDD process: data cleaning → integration → selection → transformation → data mining → pattern evaluation → knowledge presentation.",
-      "Mining tasks: classification (supervised — decision tree ID3/C4.5, Naive Bayes, SVM, k-NN), clustering (unsupervised — k-means, hierarchical, DBSCAN), association rules (Apriori, FP-growth; support aur confidence), regression, outlier detection.",
-      "Support(A → B) = P(A ∪ B); confidence(A → B) = support(A ∪ B) / support(A). Big data ko Vs se describe karte hain: volume, velocity, variety (veracity, value). Hadoop = HDFS + MapReduce (+ YARN).",
+      "Mining tasks: classification (supervised — decision tree ID3/C4.5, Naive Bayes, SVM, k-NN), clustering (unsupervised — k-means, hierarchical, DBSCAN), association rules (Apriori, FP-growth; support और confidence), regression, outlier detection.",
+      "Support(A → B) = P(A ∪ B); confidence(A → B) = support(A ∪ B) / support(A). Big data को Vs से describe करते हैं: volume, velocity, variety (veracity, value). Hadoop = HDFS + MapReduce (+ YARN)."
     ],
-    simple: [
-      "Data warehouse ANALYSIS ke liye bana ek bada, alag database hai, jo kai systems (loans, cards, branches) ki history ek jagah jama karta hai. Bill Inmon ki definition: subject-oriented, integrated, time-variant, non-volatile (data load aur read hota hai, update nahi).\n\nETL ise bharta hai: Extract (sources se data kheencho), Transform (saaf karo, badlo, jodo), Load (warehouse mein daalo).",
-      "OLTP (Online Transaction Processing) roz ka business chalata hai: bahut chhote, fast inserts aur updates — ATM withdrawals. Abhi ka data, normalised tables.\n\nOLAP (Online Analytical Processing) bade analysis sawaal ka jawab deta hai — 'region aur saal ke hisaab se total loans' — purane data par, zyadatar padhkar.\n\nData cube par OLAP operations: roll-up (upar summarise: city → state), drill-down (detail mein jao: year → month), slice (EK dimension fix karo: year = 2025), dice (do ya zyada dimensions par conditions se sub-cube chuno), pivot (view ghumao).",
-      "Warehouse schemas:\n• Star: ek central FACT table (numbers, jaise sales amount) jo DIMENSION tables (time, product, branch) se judi — star jaisi dikhti hai; simple aur fast.\n• Snowflake: dimensions sub-tables mein normalised (product → category) — kam redundancy, zyada joins.\n• Fact constellation (galaxy): kai fact tables dimensions share karti hain.\n\nData mart ek department ke liye chhota warehouse hai (jaise sirf loans).",
-      "KDD (Knowledge Discovery in Databases) useful knowledge dhoondhne ka poora process hai: Data cleaning → Integration → Selection → Transformation → DATA MINING → Pattern evaluation → Knowledge presentation. Data mining sirf EK step hai.\n\nPre-processing raw data ko use layak banata hai: missing values bharo, noise aur outliers hatao, normalise karo (jaise min-max se 0–1), dimensions kam karo, discretise karo.",
-      "Mining techniques:\n• Classification (supervised): labelled examples se seekhkar naye items ko jaani-pehchaani classes mein daalo — fraud / not fraud. Decision trees, Naive Bayes, k-NN, SVM.\n• Clustering (unsupervised): bina labels ke milte-julte items group karo — customer segments. k-means, hierarchical, DBSCAN.\n• Association rules: 'jo customers X khareedte hain wo Y bhi khareedte hain' — Apriori algorithm.\n  Support = X aur Y kitni baar saath aate hain; Confidence = X walon mein se kitno ke paas Y bhi hai.",
-      "Big data = normal databases ke liye bahut bada ya bahut tez data. V's: Volume, Velocity, Variety (+ Veracity, Value).\n\nHadoop bahut saare saste computers par big data store aur process karne ka free framework hai:\n• HDFS: badi files blocks mein (default 128 MB) baant kar alag machines par 3 baar copy karta hai (NameNode = index, DataNodes = storage).\n• MapReduce: Map (tukde parallel process karo) → Shuffle → Reduce (results jodo).\n• YARN: cluster resources manage karta hai. Spark: tez in-memory processing.",
+    "simple": [
+      "Data warehouse ANALYSIS के लिए बना एक बड़ा, अलग database है, जो कई systems (loans, cards, branches) की history एक जगह जमा करता है। Bill Inmon की definition: subject-oriented, integrated, time-variant, non-volatile (data load और read होता है, update नहीं).\n\nETL इसे भरता है: Extract (sources से data खींचो), Transform (साफ़ करो, बदलो, जोड़ो), Load (warehouse में डालो).",
+      "OLTP (Online Transaction Processing) रोज़ का business चलाता है: बहुत छोटे, fast inserts और updates — ATM withdrawals. अभी का data, normalised tables.\n\nOLAP (Online Analytical Processing) बड़े analysis सवाल का जवाब देता है — 'region और साल के हिसाब से total loans' — पुराने data पर, ज़्यादातर पढ़कर।\n\nData cube पर OLAP operations: roll-up (ऊपर summarise: city → state), drill-down (detail में जाओ: year → month), slice (एक dimension fix करो: year = 2025), dice (दो या ज़्यादा dimensions पर conditions से sub-cube चुनो), pivot (view घुमाओ).",
+      "Warehouse schemas:\n• Star: एक central FACT table (numbers, जैसे sales amount) जो DIMENSION tables (time, product, branch) से जुड़ी — star जैसी दिखती है; simple और fast.\n• Snowflake: dimensions sub-tables में normalised (product → category) — कम redundancy, ज़्यादा joins.\n• Fact constellation (galaxy): कई fact tables dimensions share करती हैं।\n\nData mart एक department के लिए छोटा warehouse है (जैसे सिर्फ़ loans).",
+      "KDD (Knowledge Discovery in Databases) useful knowledge ढूँढने का पूरा process है: Data cleaning → Integration → Selection → Transformation → DATA MINING → Pattern evaluation → Knowledge presentation. Data mining सिर्फ़ एक step है।\n\nPre-processing raw data को use लायक़ बनाता है: missing values भरो, noise और outliers हटाओ, normalise करो (जैसे min-max से 0–1), dimensions कम करो, discretise करो।",
+      "Mining techniques:\n• Classification (supervised): labelled examples से सीखकर नए items को जानी-पहचानी classes में डालो — fraud / not fraud. Decision trees, Naive Bayes, k-NN, SVM.\n• Clustering (unsupervised): बिना labels के मिलते-जुलते items group करो — customer segments. k-means, hierarchical, DBSCAN.\n• Association rules: 'जो customers X ख़रीदते हैं वो Y भी ख़रीदते हैं' — Apriori algorithm.\n  Support = X और Y कितनी बार साथ आते हैं; Confidence = X वालों में से कितनों के पास Y भी है।",
+      "Big data = normal databases के लिए बहुत बड़ा या बहुत तेज़ data. V's: Volume, Velocity, Variety (+ Veracity, Value).\n\nHadoop बहुत सारे सस्ते computers पर big data store और process करने का free framework है:\n• HDFS: बड़ी files blocks में (default 128 MB) बाँट कर अलग machines पर 3 बार copy करता है (NameNode = index, DataNodes = storage).\n• MapReduce: Map (टुकड़े parallel process करो) → Shuffle → Reduce (results जोड़ो).\n• YARN: cluster resources manage करता है। Spark: तेज़ in-memory processing."
     ],
-    remember: [
+    "remember": [
       "Data warehouse = Subject-oriented, Integrated, Time-variant, Non-volatile (Inmon).",
-      "OLTP = operations, current, normalised, bahut writes. OLAP = analysis, historical, denormalised, zyadatar reads.",
+      "OLTP = operations, current, normalised, बहुत writes. OLAP = analysis, historical, denormalised, ज़्यादातर reads.",
       "Fact table = measures + foreign keys. Star = denormalised dimensions; snowflake = normalised dimensions.",
-      "KDD: Clean → Integrate → Select → Transform → Mine → Evaluate → Present. Mining KDD ka ek step hai.",
-      "Classification = supervised (labels). Clustering = unsupervised. Apriori: frequent itemset ka har subset frequent hota hai.",
-      "HDFS block 128 MB, replication 3. NameNode = metadata, DataNode = data. Map → Shuffle → Reduce.",
-    ],
+      "KDD: Clean → Integrate → Select → Transform → Mine → Evaluate → Present. Mining KDD का एक step है।",
+      "Classification = supervised (labels). Clustering = unsupervised. Apriori: frequent itemset का हर subset frequent होता है।",
+      "HDFS block 128 MB, replication 3. NameNode = metadata, DataNode = data. Map → Shuffle → Reduce."
+    ]
   },
-  cloud: {
-    notes: [
+  "cloud": {
+    "notes": [
       "NIST cloud characteristics: on-demand self-service, broad network access, resource pooling, rapid elasticity, measured service.",
-      "Service models: IaaS (virtual machines — AWS EC2), PaaS (platforms — Google App Engine, Heroku), SaaS (applications — Gmail, Office 365). Deployment: public, private, community, hybrid.",
-      "Virtualisation: hypervisor virtual machines chalata hai — Type 1 bare-metal (VMware ESXi, Hyper-V, Xen) vs Type 2 hosted (VirtualBox, VMware Workstation). Containers (Docker) host OS kernel share karte hain aur VMs se halke hain.",
-      "IoT: sensors + connectivity + processing; protocols MQTT, CoAP, Zigbee, RFID/NFC, LoRaWAN. Edge/fog computing data ko source ke paas process karta hai.",
-      "AI ⊃ machine learning ⊃ deep learning. ML types: supervised, unsupervised, reinforcement. Blockchain: hash se jude blocks ka distributed, immutable ledger — Bitcoin proof-of-work use karta hai.",
-      "India mein banking IT: UPI aur IMPS (NPCI ke), NEFT aur RTGS (RBI ke), Aadhaar-based e-KYC, Core Banking Solution (CBS), digital rupee (e₹, CBDC).",
+      "Service models: IaaS (virtual machines — AWS EC2), पास (platforms — Google App Engine, Heroku), SaaS (applications — Gmail, Office 365). Deployment: public, private, community, hybrid.",
+      "Virtualisation: hypervisor virtual machines चलाता है — Type 1 bare-metal (VMware ESXi, Hyper-V, Xen) vs Type 2 hosted (VirtualBox, VMware Workstation). Containers (Docker) host OS kernel share करते हैं और VMs से हल्के हैं।",
+      "IoT: sensors + connectivity + processing; protocols MQTT, CoAP, Zigbee, RFID/NFC, LoRaWAN. Edge/fog computing data को source के पास process करता है।",
+      "AI ⊃ machine learning ⊃ deep learning. ML types: supervised, unsupervised, reinforcement. Blockchain: hash से जुड़े blocks का distributed, immutable ledger — Bitcoin proof-of-work use करता है।",
+      "India में banking IT: UPI और IMPS (NPCI के), NEFT और RTGS (RBI के), Aadhaar-based e-KYC, Core Banking Solution (CBS), digital rupee (e₹, CBDC)."
     ],
-    simple: [
-      "Cloud computing = internet par computing power, storage aur software kiraye par lena, sirf jitna use karo utna paisa — jaise apna generator chalane ki jagah grid ki bijli.\n\nNIST ke 5 zaroori characteristics: on-demand self-service, broad network access, resource pooling (bahut customers share karte hain), rapid elasticity (minutes mein badhao ya ghatao), measured service (jitna use utna pay).",
-      "Service models — pizza socho:\n• IaaS (Infrastructure): kitchen kiraye par lo (servers, storage, network) aur khud pakao — AWS EC2, Azure VMs.\n• PaaS (Platform): kitchen + saaman ready, bas apni recipe (code) banao — Google App Engine, Heroku.\n• SaaS (Software): pizza deliver ho gaya — bas use karo — Gmail, Microsoft 365, Salesforce.\n\nDeployment models: Public (shared, jaise AWS), Private (ek organisation — banks aksar yahi use karte hain), Hybrid (mix), Community (ek jaisi zaroorat wali organisations share karti hain, jaise sarkari cloud MeghRaj).",
-      "Virtualisation ek physical server par bahut saari virtual machines (VMs) chalata hai, har ek ka apna OS. Ye karne wala software hypervisor hai:\n• Type 1 (bare-metal): seedha hardware par chalta hai — VMware ESXi, Microsoft Hyper-V, Xen. Data centres mein use.\n• Type 2 (hosted): normal OS ke upar chalta hai — VirtualBox, VMware Workstation.\n\nContainers (Docker) host OS kernel share karte hain aur sirf app + uski libraries pack karte hain → VMs se bahut halke aur jaldi start. Kubernetes bahut saare containers manage karta hai.",
-      "• IoT (Internet of Things): sensors wale roz ke devices jo internet se jude hain — smart meters, FASTag, wearables. Aam protocols: MQTT, CoAP, Zigbee.\n• Edge computing: data wahi PAAS process karo jahan bana (device ya local gateway par), door cloud ki jagah — kam delay.\n• Blockchain: bahut computers par copy kiya shared ledger; har block mein transactions aur pichhle block ka hash hota hai, isliye history badalna lagbhag impossible. Trade finance, digital identity, crypto-currency mein use.",
-      "AI terms: AI (machines ka intelligent kaam karna) ⊃ Machine Learning (data se seekhna) ⊃ Deep Learning (bahut layers wale neural networks). Generative AI naya text ya images banata hai.\n\nIndian banking technology (IBPS SO mein bahut poochha jaata hai):\n• UPI (NPCI, 2016): instant 24×7 mobile payments.\n• IMPS: instant transfer, 24×7.\n• NEFT: Dec 2019 se 24×7, aadhe-aadhe ghante ke batches mein settle, koi minimum amount nahi.\n• RTGS: real-time, gross settlement, minimum ₹2 lakh, Dec 2020 se 24×7.\n• CBS (Core Banking Solution): saari branches ek central system share karti hain (jaise Finacle, BaNCS).",
+    "simple": [
+      "Cloud computing = internet पर computing power, storage और software किराए पर लेना, सिर्फ़ जितना use करो उतना पैसा — जैसे अपना generator चलाने की जगह grid की बिजली।\n\nNIST के 5 ज़रूरी characteristics: on-demand self-service, broad network access, resource pooling (बहुत customers share करते हैं), rapid elasticity (minutes में बढ़ाओ या घटाओ), measured service (जितना use उतना pay).",
+      "Service models — pizza सोचो:\n• IaaS (Infrastructure): kitchen किराए पर लो (servers, storage, network) और ख़ुद पकाओ — AWS EC2, Azure VMs.\n• पास (Platform): kitchen + सामान ready, बस अपनी recipe (code) बनाओ — Google App Engine, Heroku.\n• SaaS (Software): pizza deliver हो गया — बस use करो — Gmail, Microsoft 365, Salesforce.\n\nDeployment models: Public (shared, जैसे AWS), Private (एक organisation — banks अक्सर यही use करते हैं), Hybrid (mix), Community (एक जैसी ज़रूरत वाली organisations share करती हैं, जैसे सरकारी cloud MeghRaj).",
+      "Virtualisation एक physical server पर बहुत सारी virtual machines (VMs) चलाता है, हर एक का अपना OS. ये करने वाला software hypervisor है:\n• Type 1 (bare-metal): सीधा hardware पर चलता है — VMware ESXi, Microsoft Hyper-V, Xen. Data centres में use.\n• Type 2 (hosted): normal OS के ऊपर चलता है — VirtualBox, VMware Workstation.\n\nContainers (Docker) host OS kernel share करते हैं और सिर्फ़ app + उसकी libraries pack करते हैं → VMs से बहुत हल्के और जल्दी start. Kubernetes बहुत सारे containers manage करता है।",
+      "• IoT (Internet of Things): sensors वाले रोज़ के devices जो internet से जुड़े हैं — smart meters, FASTag, wearables. आम protocols: MQTT, CoAP, Zigbee.\n• Edge computing: data वही पास process करो जहाँ बना (device या local gateway पर), दूर cloud की जगह — कम delay.\n• Blockchain: बहुत computers पर copy किया shared ledger; हर block में transactions और पिछले block का hash होता है, इसलिए history बदलना लगभग impossible. Trade finance, digital identity, crypto-currency में use.",
+      "AI terms: AI (machines का intelligent काम करना) ⊃ Machine Learning (data से सीखना) ⊃ Deep Learning (बहुत layers वाले neural networks). Generative AI नया text या images बनाता है।\n\nIndian banking technology (IBPS SO में बहुत पूछा जाता है):\n• UPI (NPCI, 2016): instant 24×7 mobile payments.\n• IMPS: instant transfer, 24×7.\n• NEFT: Dec 2019 से 24×7, आधे-आधे घंटे के batches में settle, कोई minimum amount नहीं।\n• RTGS: real-time, gross settlement, minimum ₹2 lakh, Dec 2020 से 24×7.\n• CBS (Core Banking Solution): सारी branches एक central system share करती हैं (जैसे Finacle, BaNCS)."
     ],
-    remember: [
+    "remember": [
       "NIST: 5 characteristics, 3 service models, 4 deployment models.",
-      "Customer control: IaaS > PaaS > SaaS. India ka sarkari cloud initiative = MeghRaj.",
-      "VM = har VM ka poora OS (bhaari). Container = host kernel share karta hai (halka). Docker banata hai, Kubernetes orchestrate karta hai.",
-      "IoT protocol MQTT = publish/subscribe, lightweight. Edge = source ke paas; fog = edge aur cloud ke beech.",
-      "RTGS min ₹2 lakh, real-time gross. NEFT batches, koi minimum nahi. UPI aur IMPS NPCI ke.",
-    ],
+      "Customer control: IaaS > पास > SaaS. India का सरकारी cloud initiative = MeghRaj.",
+      "VM = हर VM का पूरा OS (भारी). Container = host kernel share करता है (हल्का). Docker बनाता है, Kubernetes orchestrate करता है।",
+      "IoT protocol MQTT = publish/subscribe, lightweight. Edge = source के पास; fog = edge और cloud के बीच।",
+      "RTGS min ₹2 lakh, real-time gross. NEFT batches, कोई minimum नहीं। UPI और IMPS NPCI के।"
+    ]
   },
-  toc: {
-    notes: [
+  "toc": {
+    "notes": [
       "Chomsky hierarchy: Type 3 regular (finite automata) ⊂ Type 2 context-free (pushdown automata) ⊂ Type 1 context-sensitive (linear bounded automata) ⊂ Type 0 recursively enumerable (Turing machines).",
-      "DFA aur NFA barabar powerful hain (subset construction mein 2^n DFA states tak lag sakti hain). Minimal DFA unique hota hai. Regular languages union, concatenation, star, complement, intersection aur reversal ke under closed hain.",
-      "Pumping lemmas non-regularity (jaise aⁿbⁿ regular nahi) aur non-context-freeness (aⁿbⁿcⁿ CFL nahi) prove karte hain.",
-      "CFLs union, concatenation aur star ke under closed hain, par intersection ya complement ke under NAHI. DCFLs complement ke under closed hain. Deterministic PDAs non-deterministic PDAs se kam powerful hain.",
-      "Regular languages ke liye decidable: emptiness, finiteness, membership, equivalence. CFLs ke liye equivalence aur ambiguity undecidable hain. Turing machines ka halting problem undecidable hai.",
-      "Recursive languages complement ke under closed hain; agar L aur L' dono recursively enumerable hain to L recursive hai.",
+      "DFA और NFA बराबर powerful हैं (subset construction में 2^n DFA states तक लग सकती हैं). Minimal DFA unique होता है। Regular languages union, concatenation, star, complement, intersection और reversal के under closed हैं।",
+      "Pumping lemmas non-regularity (जैसे aⁿbⁿ regular नहीं) और non-context-freeness (aⁿbⁿcⁿ CFL नहीं) prove करते हैं।",
+      "CFLs union, concatenation और star के under closed हैं, पर intersection या complement के under नहीं। DCFLs complement के under closed हैं। Deterministic PDAs non-deterministic PDAs से कम powerful हैं।",
+      "Regular languages के लिए decidable: emptiness, finiteness, membership, equivalence. CFLs के लिए equivalence और ambiguity undecidable हैं। Turing machines का halting problem undecidable है।",
+      "Recursive languages complement के under closed हैं; अगर L और L' दोनों recursively enumerable हैं तो L recursive है।"
     ],
-    simple: [
-      "Alphabet Σ symbols ka set hai, jaise {a, b}. String unka finite sequence hai ('abba'); ε empty string hai. Language strings ka koi bhi set hai — jaise 'b par khatam hone wali saari strings'.\n\nRegular expression language describe karne wala chhota pattern hai:\n• a + b (ya a | b): a YA b\n• ab: a ke baad b\n• a*: zero ya zyada a's (a⁺ = ek ya zyada)\nExample: (a + b)*b = {a, b} par b se khatam hone wali saari strings.",
-      "DFA (Deterministic Finite Automaton) kuch states wali machine hai jo string ko letter by letter padhti hai; har state se har letter EXACTLY EK agli state par le jaata hai. Agar accepting (final) state mein khatam ho to string accept. Iski koi memory nahi, sivaay is ke ki wo kis state mein hai.\n\nNFA mein har letter par zero, ek ya kai choices ho sakti hain (aur ε-moves). NFA aur DFA bilkul same languages accept karte hain; koi bhi NFA subset construction se DFA mein badal sakta hai (n-state NFA ko 2ⁿ DFA states tak lag sakti hain). Minimisation same behave karne wali states ko merge karta hai.",
-      "Regular languages union, intersection, complement, concatenation, star aur reversal ke under 'closed' hain — regular languages par ye operations karne se phir regular language milti hai.\n\nPumping lemma prove karta hai ki language regular NAHI hai: regular language ki koi bhi kaafi lambi string xyz mein aise todi ja sakti hai ki y ko dohrane ('pumping') se wo language mein hi rahe. Pump na kar sako to language regular nahi.\n\nSamajh: finite automaton ke paas bina limit GINNE ki memory nahi — isliye aⁿbⁿ (barabar a's aur b's) regular nahi.",
-      "Context-free grammar (CFG) mein S → aSb | ε jaise rules hote hain jo variables replace karke strings banate hain. Ye pairs mein gin sakta hai, isliye S → aSb | ε aⁿbⁿ banata hai.\n\nDerivation replacements ka sequence hai; leftmost derivation hamesha sabse left variable replace karta hai. Grammar ambiguous hai agar kisi string ke DO alag parse trees (ya do leftmost derivations) hon.\n\nPDA (Pushdown Automaton) = finite automaton + STACK — context-free languages ki exactly yahi machine hai.",
-      "Chomsky hierarchy grammars ko simple se sabse powerful tak rank karti hai:\n• Type 3: Regular → finite automaton.\n• Type 2: Context-free → pushdown automaton.\n• Type 1: Context-sensitive → linear bounded automaton.\n• Type 0: Unrestricted (recursively enumerable) → Turing machine.\nHar type apne neeche wale saare types ko include karta hai.\n\nTuring machine ke paas infinite tape hai jise wo padh, likh aur uspar chal sakti hai — kisi bhi computer program ka model.",
-      "Kuch problems KOI bhi program KABHI solve nahi kar sakta. Problem decidable hai agar Turing machine hamesha yes/no ke saath ruk jaaye.\n\nHalting problem (Turing, 1936): koi bhi program KISI bhi program + input ko dekhkar hamesha sahi nahi bata sakta ki wo rukega ya hamesha chalega. Ye undecidable hai (par semi-decidable — ruk jaaye to 'yes' keh sakte ho).\n\nDusre undecidable problems: CFG ambiguous hai ya nahi, do CFGs same language banate hain ya nahi, Post Correspondence Problem.",
+    "simple": [
+      "Alphabet Σ symbols का set है, जैसे {a, b}. String उनका finite sequence है ('abba'); ε empty string है। Language strings का कोई भी set है — जैसे 'b पर ख़त्म होने वाली सारी strings'.\n\nRegular expression language describe करने वाला छोटा pattern है:\n• a + b (या a | b): a या b\n• ab: a के बाद b\n• a*: zero या ज़्यादा a's (a⁺ = एक या ज़्यादा)\nExample: (a + b)*b = {a, b} पर b से ख़त्म होने वाली सारी strings.",
+      "DFA (Deterministic Finite Automaton) कुछ states वाली machine है जो string को letter by letter पढ़ती है; हर state से हर letter EXACTLY एक अगली state पर ले जाता है। अगर accepting (final) state में ख़त्म हो तो string accept. इसकी कोई memory नहीं, सिवाय इस के की वो किस state में है।\n\nNFA में हर letter पर zero, एक या कई choices हो सकती हैं (और ε-moves). NFA और DFA बिल्कुल same languages accept करते हैं; कोई भी NFA subset construction से DFA में बदल सकता है (n-state NFA को 2ⁿ DFA states तक लग सकती हैं). Minimisation same behave करने वाली states को merge करता है।",
+      "Regular languages union, intersection, complement, concatenation, star और reversal के under 'closed' हैं — regular languages पर ये operations करने से फिर regular language मिलती है।\n\nPumping lemma prove करता है कि language regular नहीं है: regular language की कोई भी काफ़ी लंबी string xyz में ऐसे तोड़ी जा सकती है कि y को दोहराने ('pumping') से वो language में ही रहे। Pump न कर सको तो language regular नहीं।\n\nसमझ: finite automaton के पास बिना limit गिनने की memory नहीं — इसलिए aⁿbⁿ (बराबर a's और b's) regular नहीं।",
+      "Context-free grammar (CFG) में S → aSb | ε जैसे rules होते हैं जो variables replace करके strings बनाते हैं। ये pairs में गिन सकता है, इसलिए S → aSb | ε aⁿbⁿ बनाता है।\n\nDerivation replacements का sequence है; leftmost derivation हमेशा सबसे left variable replace करता है। Grammar ambiguous है अगर किसी string के DO अलग parse trees (या दो leftmost derivations) हों।\n\nPDA (Pushdown Automaton) = finite automaton + STACK — context-free languages की exactly यही machine है।",
+      "Chomsky hierarchy grammars को simple से सबसे powerful तक rank करती है:\n• Type 3: Regular → finite automaton.\n• Type 2: Context-free → pushdown automaton.\n• Type 1: Context-sensitive → linear bounded automaton.\n• Type 0: Unrestricted (recursively enumerable) → Turing machine.\nहर type अपने नीचे वाले सारे types को include करता है।\n\nTuring machine के पास infinite tape है जिसे वो पढ़, लिख और उसपर चल सकती है — किसी भी computer program का model.",
+      "कुछ problems कोई भी program कभी solve नहीं कर सकता। Problem decidable है अगर Turing machine हमेशा yes/no के साथ रुक जाए।\n\nHalting problem (Turing, 1936): कोई भी program किसी भी program + input को देखकर हमेशा सही नहीं बता सकता की वो रुकेगा या हमेशा चलेगा। ये undecidable है (पर semi-decidable — रुक जाए तो 'yes' कह सकते हो).\n\nदूसरे undecidable problems: CFG ambiguous है या नहीं, दो CFGs same language बनाते हैं या नहीं, Post Correspondence Problem."
     ],
-    remember: [
-      "k symbols par length n ki strings ki ginti = kⁿ. ε* = ε. (a + b)* = har string, ε samet.",
-      "'Length mod n' ya 'number mod n' → n states. 'Length k ki string se khatam' → k + 1 states (simple patterns ke minimal DFA mein).",
-      "Finite automata bina limit gin nahi sakte. aⁿbⁿ, palindromes, ww → regular nahi.",
-      "CFL ↔ PDA. Deterministic PDA non-deterministic PDA se kamzor. CFLs intersection ya complement ke under closed NAHI.",
+    "remember": [
+      "k symbols पर length n की strings की गिनती = kⁿ. ε* = ε. (a + b)* = हर string, ε समेत।",
+      "'Length mod n' या 'number mod n' → n states. 'Length k की string से ख़त्म' → k + 1 states (simple patterns के minimal DFA में).",
+      "Finite automata बिना limit गिन नहीं सकते। aⁿbⁿ, palindromes, ww → regular नहीं।",
+      "CFL ↔ PDA. Deterministic PDA non-deterministic PDA से कमज़ोर। CFLs intersection या complement के under closed नहीं।",
       "3 → FA, 2 → PDA, 1 → LBA, 0 → TM. Regular ⊂ CFL ⊂ CSL ⊂ REL.",
-      "Recursive = decidable (hamesha rukta hai). RE = semi-decidable. Halting problem: RE hai par recursive nahi.",
-    ],
+      "Recursive = decidable (हमेशा रुकता है). RE = semi-decidable. Halting problem: RE है पर recursive नहीं।"
+    ]
   },
-  compiler: {
-    notes: [
-      "Phases: lexical analysis (tokens, regular expressions/DFA) → syntax analysis (parse tree, CFG) → semantic analysis (type checking) → intermediate code (three-address code) → optimisation → code generation. Symbol table saare phases use karte hain.",
-      "Top-down parsing: recursive descent, LL(1) (left recursion aur ambiguity nahi honi chahiye — FIRST aur FOLLOW sets use karta hai). Bottom-up (shift-reduce): power mein LR(0) ⊂ SLR(1) ⊂ LALR(1) ⊂ CLR(1); LALR YACC/Bison use karte hain.",
-      "Left recursion A → Aα | β ko A → βA', A' → αA' | ε se hataate hain. Left factoring predictive parsers ke liye common prefixes hataata hai.",
-      "Syntax-directed translation: S-attributed definitions sirf synthesised attributes use karti hain (bottom-up evaluate); L-attributed left se inherited attributes allow karti hain.",
+  "compiler": {
+    "notes": [
+      "Phases: lexical analysis (tokens, regular expressions/DFA) → syntax analysis (parse tree, CFG) → semantic analysis (type checking) → intermediate code (three-address code) → optimisation → code generation. Symbol table सारे phases use करते हैं।",
+      "Top-down parsing: recursive descent, LL(1) (left recursion और ambiguity नहीं होनी चाहिए — FIRST और FOLLOW sets use करता है). Bottom-up (shift-reduce): power में LR(0) ⊂ SLR(1) ⊂ LALR(1) ⊂ CLR(1); LALR YACC/Bison use करते हैं।",
+      "Left recursion A → Aα | β को A → βA', A' → αA' | ε से हटाते हैं। Left factoring predictive parsers के लिए common prefixes हटाता है।",
+      "Syntax-directed translation: S-attributed definitions सिर्फ़ synthesised attributes use करती हैं (bottom-up evaluate); L-attributed left से inherited attributes allow करती हैं।",
       "Optimisations: constant folding, constant propagation, common sub-expression elimination, dead code elimination, loop-invariant code motion, strength reduction, loop unrolling, peephole optimisation.",
-      "Translators: compiler (poora program → machine code), interpreter (line by line), assembler (assembly → machine code), linker (object files jodta hai), loader (memory mein load karta hai).",
+      "Translators: compiler (पूरा program → machine code), interpreter (line by line), assembler (assembly → machine code), linker (object files जोड़ता है), loader (memory में load करता है)."
     ],
-    simple: [
-      "Compiler aapke poore program ko phases mein machine code mein translate karta hai, jaise translator jo pehle words padhta hai, grammar check karta hai, matlab samajhta hai, phir likhta hai:\n1. Lexical analysis — words (tokens)\n2. Syntax analysis — grammar (parse tree)\n3. Semantic analysis — matlab (type checks)\n4. Intermediate code generation\n5. Code optimisation\n6. Code generation\nSymbol table (names, types, scopes) saare phases share karte hain; error handler bhi.\n\nFront end (phases 1–4) language par depend karta hai; back end machine par.",
-      "Lexical analysis characters padhkar unhe tokens mein group karta hai, jaise sentence ko words mein alag karna. Source text ka har tukda (lexeme) ek token class (keyword, identifier, number, operator, punctuation) ka hota hai, jise pattern (regular expression) describe karta hai. Lexer spaces aur comments hata deta hai. Tools: Lex / Flex.",
-      "Parser token sequence ko grammar se check karta hai. Top-down parsers (LL) tree root se banate hain; bottom-up parsers (LR) leaves se.\n\nLL(1) parser ke liye calculate karte ho:\n• FIRST(X): wo terminals jo X se bani strings shuru kar sakte hain (X gayab ho sake to ε bhi).\n• FOLLOW(A): wo terminals jo A ke turant baad aa sakte hain (start symbol ke liye $).\nLL(1) table entry M[A, a] batati hai kaunsa rule use karna hai. Grammar LL(1) tabhi hai jab kisi cell mein do rules na aayein — left recursion nahi honi chahiye aur left-factored honi chahiye.",
-      "LR parsers bottom-up shift–reduce parsers hain: agla token stack par SHIFT karo, ya REDUCE karo jab stack ka top kisi rule ki right side se match kare. Ye LL se zyada powerful hain.\n\nPower order: LR(0) < SLR(1) < LALR(1) < CLR(1) = LR(1).\n• SLR reductions ke liye FOLLOW sets use karta hai.\n• CLR har item mein look-ahead use karta hai — sabse powerful, bahut states.\n• LALR same core wali CLR states merge karta hai — states SLR jitni; YACC/Bison use karte hain.",
-      "Syntax-directed translation (SDT) grammar productions se rules jodkar parsing ke dauraan values calculate karta hai — jaise grammar mein bana calculator. Synthesized attributes children se upar aate hain; inherited attributes parent/siblings se aate hain. S-attributed = sirf synthesized (bottom-up parsing ke liye fit).\n\nPhir compiler intermediate code banata hai, aksar three-address code: har instruction mein max ek operator, jaise t1 = b * c.",
-      "Code optimisation program ko tez ya chhota banata hai BINA uska kaam badle:\n• Constant folding: 2 * 3 compile time par calculate → 6.\n• Constant propagation: constant pata ho to variable ko replace karo.\n• Common sub-expression elimination: a*b ek baar calculate karke dobara use karo.\n• Dead code elimination: jo code kabhi nahi chalta ya jiska result use nahi hota use hatao.\n• Loop optimisations: na badalne wala code loops se bahar nikalo (code motion), strength reduction (i*4 ki jagah baar-baar +4), loop unrolling.\n• Peephole optimisation: ek baar mein kuch instructions dekho.",
+    "simple": [
+      "Compiler आपके पूरे program को phases में machine code में translate करता है, जैसे translator जो पहले words पढ़ता है, grammar check करता है, मतलब समझता है, फिर लिखता है:\n1. Lexical analysis — words (tokens)\n2. Syntax analysis — grammar (parse tree)\n3. Semantic analysis — मतलब (type checks)\n4. Intermediate code generation\n5. Code optimisation\n6. Code generation\nSymbol table (names, types, scopes) सारे phases share करते हैं; error handler भी।\n\nFront end (phases 1–4) language पर depend करता है; back end machine पर।",
+      "Lexical analysis characters पढ़कर उन्हें tokens में group करता है, जैसे sentence को words में अलग करना। Source text का हर टुकड़ा (lexeme) एक token class (keyword, identifier, number, operator, punctuation) का होता है, जिसे pattern (regular expression) describe करता है। Lexer spaces और comments हटा देता है। Tools: Lex / Flex.",
+      "Parser token sequence को grammar से check करता है। Top-down parsers (LL) tree root से बनाते हैं; bottom-up parsers (LR) leaves से।\n\nLL(1) parser के लिए calculate करते हो:\n• FIRST(X): वो terminals जो X से बनी strings शुरू कर सकते हैं (X ग़ायब हो सके तो ε भी).\n• FOLLOW(A): वो terminals जो A के तुरंत बाद aa सकते हैं (start symbol के लिए $).\nLL(1) table entry M[A, a] बताती है कौन-सा rule use करना है। Grammar LL(1) तभी है जब किसी cell में दो rules न आएँ — left recursion नहीं होनी चाहिए और left-factored होनी चाहिए।",
+      "LR parsers bottom-up shift–reduce parsers हैं: अगला token stack पर SHIFT करो, या REDUCE करो जब stack का top किसी rule की right side से match करे। ये LL से ज़्यादा powerful हैं।\n\nPower order: LR(0) < SLR(1) < LALR(1) < CLR(1) = LR(1).\n• SLR reductions के लिए FOLLOW sets use करता है।\n• CLR हर item में look-ahead use करता है — सबसे powerful, बहुत states.\n• LALR same core वाली CLR states merge करता है — states SLR जितनी; YACC/Bison use करते हैं।",
+      "Syntax-directed translation (SDT) grammar productions से rules जोड़कर parsing के दौरान values calculate करता है — जैसे grammar में बना calculator. Synthesized attributes children से ऊपर आते हैं; inherited attributes parent/siblings से आते हैं। S-attributed = सिर्फ़ synthesized (bottom-up parsing के लिए fit).\n\nफिर compiler intermediate code बनाता है, अक्सर three-address code: हर instruction में max एक operator, जैसे t1 = b * c.",
+      "Code optimisation program को तेज़ या छोटा बनाता है बिना उसका काम बदले:\n• Constant folding: 2 * 3 compile time पर calculate → 6.\n• Constant propagation: constant पता हो तो variable को replace करो।\n• Common sub-expression elimination: a*b एक बार calculate करके दोबारा use करो।\n• Dead code elimination: जो code कभी नहीं चलता या जिसका result use नहीं होता use हटाओ।\n• Loop optimisations: न बदलने वाला code loops से बाहर निकालो (code motion), strength reduction (i*4 की जगह बार-बार +4), loop unrolling.\n• Peephole optimisation: एक बार में कुछ instructions देखो।"
     ],
-    remember: [
-      "Lexer → tokens. Parser → parse tree. Semantic → type checking. Interpreter line by line chalata hai; compiler pehle poora program translate karta hai.",
-      "Lexeme = asli text; token = uski category; pattern = rule. Lexers finite automata se bante hain.",
-      "FOLLOW mein kabhi ε nahi hota. Top-down parsing ke liye left recursion (A → Aα) hatani padti hai.",
-      "CLR states ko LALR mein merge karne se reduce–reduce conflicts ban sakte hain par naye shift–reduce conflicts kabhi nahi.",
-      "Three-address code forms: quadruples (op, arg1, arg2, result), triples (result field nahi), indirect triples.",
-      "Basic block = seedha code, ek entry aur ek exit. Leaders: pehla statement, jump ka target, jump ke baad ka statement.",
-    ],
+    "remember": [
+      "Lexer → tokens. Parser → parse tree. Semantic → type checking. Interpreter line by line चलाता है; compiler पहले पूरा program translate करता है।",
+      "Lexeme = असली text; token = उसकी category; pattern = rule. Lexers finite automata से बनते हैं।",
+      "FOLLOW में कभी ε नहीं होता। Top-down parsing के लिए left recursion (A → Aα) हटानी पड़ती है।",
+      "CLR states को LALR में merge करने से reduce–reduce conflicts बन सकते हैं पर नए shift–reduce conflicts कभी नहीं।",
+      "Three-address code forms: quadruples (op, arg1, arg2, result), triples (result field नहीं), indirect triples.",
+      "Basic block = सीधा code, एक entry और एक exit. Leaders: पहला statement, jump का target, jump के बाद का statement."
+    ]
   },
-  discrete: {
-    notes: [
-      "Propositional logic: p → q ≡ ¬p ∨ q; contrapositive ¬q → ¬p equivalent hai; converse aur inverse nahi. Tautology: hamesha true; contradiction: hamesha false.",
-      "n elements ke set par relations: 2^(n²) relations, 2^(n(n−1)) reflexive, 2^(n(n+1)/2) symmetric. Equivalence relation = reflexive + symmetric + transitive (partition deta hai); partial order = reflexive + antisymmetric + transitive.",
-      "A (m elements) se B (n elements) tak functions: kul n^m; one-to-one sirf tab possible jab m ≤ n, ginti n!/(n−m)!.",
+  "discrete": {
+    "notes": [
+      "Propositional logic: p → q ≡ ¬p ∨ q; contrapositive ¬q → ¬p equivalent है; converse और inverse नहीं। Tautology: हमेशा true; contradiction: हमेशा false.",
+      "n elements के set पर relations: 2^(n²) relations, 2^(n(n−1)) reflexive, 2^(n(n+1)/2) symmetric. Equivalence relation = reflexive + symmetric + transitive (partition देता है); partial order = reflexive + antisymmetric + transitive.",
+      "A (m elements) से B (n elements) तक functions: कुल n^m; one-to-one सिर्फ़ तब possible जब m ≤ n, गिनती n!/(n−m)!.",
       "Counting: permutations nPr = n!/(n−r)!, combinations nCr = n!/(r!(n−r)!), pigeonhole principle, inclusion–exclusion |A ∪ B| = |A| + |B| − |A ∩ B|.",
-      "Graph theory: Euler circuit ⇔ connected aur har vertex ki even degree; planar graph V − E + F = 2 satisfy karta hai; planar graph ka chromatic number ≤ 4; n vertices ke tree mein n − 1 edges.",
-      "Group theory: closure, associativity, identity, inverse (+ abelian groups ke liye commutativity). Lagrange: subgroup ka order group ke order ko divide karta hai.",
+      "Graph theory: Euler circuit ⇔ connected और हर vertex की even degree; planar graph V − E + F = 2 satisfy करता है; planar graph का chromatic number ≤ 4; n vertices के tree में n − 1 edges.",
+      "Group theory: closure, associativity, identity, inverse (+ abelian groups के लिए commutativity). Lagrange: subgroup का order group के order को divide करता है।"
     ],
-    simple: [
-      "Propositional logic true ya false statements ke saath kaam karta hai, jo connectives se jude hote hain: ¬ (not), ∧ (and), ∨ (or), → (if-then), ↔ (if and only if).\n\nMushkil wala: p → q sirf tab FALSE hai jab p true aur q false ho ('vaada kiya aur nibhaya nahi'). p → q ¬p ∨ q ke aur apne contrapositive ¬q → ¬p ke equivalent hai.\n\nTautology = hamesha true; contradiction = hamesha false.\n\nPredicate logic quantifiers jodta hai: ∀ (sabke liye) aur ∃ (koi hai). ¬∀x P(x) ≡ ∃x ¬P(x).",
-      "Set A par relation pairs (a, b) ka set hai. Properties:\n• Reflexive: har a khud se related.\n• Symmetric: (a, b) hai to (b, a) bhi.\n• Antisymmetric: (a, b) aur (b, a) sirf tab jab a = b.\n• Transitive: (a, b) aur (b, c) ⇒ (a, c).\nEquivalence relation = reflexive + symmetric + transitive. Partial order = reflexive + antisymmetric + transitive.\n\nFunction har input ko exactly EK output par map karta hai. One-one (injective), onto (surjective), bijective (dono).",
-      "Counting:\n• Permutation (order matter karta hai): nPr = n! / (n − r)!.\n• Combination (order matter nahi karta): nCr = n! / (r!(n − r)!).\n• Pigeonhole principle: n + 1 kabootar n gharon mein baithein to kisi ghar mein kam se kam 2. General: ek ghar mein kam se kam ⌈N/k⌉.\n• Inclusion–exclusion: |A ∪ B| = |A| + |B| − |A ∩ B|.",
-      "Graph theory:\n• Euler circuit (har EDGE ek baar use karke wapas aao): tab hai jab graph connected ho aur har vertex ki EVEN degree ho. Euler path: exactly 0 ya 2 odd-degree vertices.\n• Hamiltonian cycle: har VERTEX ek baar visit — koi simple test nahi (NP-complete).\n• Planar graph: bina crossing draw ho sakta hai; Euler's formula V − E + F = 2. K₅ aur K₃,₃ planar nahi.\n• Chromatic number: sabse kam colours taaki padosi alag hon. Koi bhi planar graph max 4 chahta hai (four-colour theorem).",
-      "Group ek set aur operation hai (jaise integers par +) jo ye satisfy kare: closure, associativity, identity element (+ ke liye 0), aur har element ka inverse (−a). Agar operation commutative bhi ho (a·b = b·a), to abelian group.\n\nLagrange's theorem: finite group mein kisi bhi subgroup ka order (size) group ke order ko divide karta hai.\n\nLattice aisa partially ordered set hai jisme har pair ka least upper bound (join) aur greatest lower bound (meet) ho — jaise 'divides' se ordered 12 ke divisors.",
+    "simple": [
+      "Propositional logic true या false statements के साथ काम करता है, जो connectives से जुड़े होते हैं: ¬ (not), ∧ (and), ∨ (or), → (if-then), ↔ (if and only if).\n\nमुश्किल वाला: p → q सिर्फ़ तब FALSE है जब p true और q false हो ('वादा किया और निभाया नहीं'). p → q ¬p ∨ q के और अपने contrapositive ¬q → ¬p के equivalent है।\n\nTautology = हमेशा true; contradiction = हमेशा false.\n\nPredicate logic quantifiers जोड़ता है: ∀ (सबके लिए) और ∃ (कोई है). ¬∀x P(x) ≡ ∃x ¬P(x).",
+      "Set A पर relation pairs (a, b) का set है। Properties:\n• Reflexive: हर a ख़ुद से related.\n• Symmetric: (a, b) है तो (b, a) भी।\n• Antisymmetric: (a, b) और (b, a) सिर्फ़ तब जब a = b.\n• Transitive: (a, b) और (b, c) ⇒ (a, c).\nEquivalence relation = reflexive + symmetric + transitive. Partial order = reflexive + antisymmetric + transitive.\n\nFunction हर input को exactly एक output पर map करता है। One-one (injective), onto (surjective), bijective (दोनों).",
+      "Counting:\n• Permutation (order matter करता है): nPr = n! / (n − r)!.\n• Combination (order matter नहीं करता): nCr = n! / (r!(n − r)!).\n• Pigeonhole principle: n + 1 कबूतर n घरों में बैठें तो किसी घर में कम से कम 2. General: एक घर में कम से कम ⌈N/k⌉.\n• Inclusion–exclusion: |A ∪ B| = |A| + |B| − |A ∩ B|.",
+      "Graph theory:\n• Euler circuit (हर EDGE एक बार use करके वापस आओ): तब है जब graph connected हो और हर vertex की EVEN degree हो। Euler path: exactly 0 या 2 odd-degree vertices.\n• Hamiltonian cycle: हर VERTEX एक बार visit — कोई simple test नहीं (NP-complete).\n• Planar graph: बिना crossing draw हो सकता है; Euler's formula V − E + F = 2. K₅ और K₃,₃ planar नहीं।\n• Chromatic number: सबसे कम colours ताकि पड़ोसी अलग हों। कोई भी planar graph max 4 चाहता है (four-colour theorem).",
+      "Group एक set और operation है (जैसे integers पर +) जो ये satisfy करे: closure, associativity, identity element (+ के लिए 0), और हर element का inverse (−a). अगर operation commutative भी हो (a·b = b·a), तो abelian group.\n\nLagrange's theorem: finite group में किसी भी subgroup का order (size) group के order को divide करता है।\n\nLattice ऐसा partially ordered set है जिसमें हर pair का least upper bound (join) और greatest lower bound (meet) हो — जैसे 'divides' से ordered 12 के divisors."
     ],
-    remember: [
-      "p → q ≡ ¬p ∨ q ≡ ¬q → ¬p. Converse (q → p) aur inverse (¬p → ¬q) p → q ke equivalent NAHI.",
-      "n elements par relations = 2^(n²). Reflexive = 2^(n²−n). Symmetric = 2^(n(n+1)/2). Functions A→B = |B|^|A|.",
-      "n alag items arrange karna: n!. Circle mein: (n − 1)!. Committee chunna = combination; arrange karna = permutation.",
-      "Euler = Edges (saari even degrees). Hamilton = vertices. V − E + F = 2. Planar simple graph: E ≤ 3V − 6.",
-      "Group = Closure, Associative, Identity, Inverse (CAII). Abelian commutative jodta hai. Prime order ka har group cyclic hota hai.",
-    ],
-  },
+    "remember": [
+      "p → q ≡ ¬p ∨ q ≡ ¬q → ¬p. Converse (q → p) और inverse (¬p → ¬q) p → q के equivalent नहीं।",
+      "n elements पर relations = 2^(n²). Reflexive = 2^(n²−n). Symmetric = 2^(n(n+1)/2). Functions A→B = |B|^|A|.",
+      "n अलग items arrange करना: n!. Circle में: (n − 1)!. Committee चुनना = combination; arrange करना = permutation.",
+      "Euler = Edges (सारी even degrees). Hamilton = vertices. V − E + F = 2. Planar simple graph: E ≤ 3V − 6.",
+      "Group = Closure, Associative, Identity, Inverse (CAII). Abelian commutative जोड़ता है। Prime order का हर group cyclic होता है।"
+    ]
+  }
 };
