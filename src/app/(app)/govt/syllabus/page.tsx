@@ -9,6 +9,8 @@ import { PRIORITY_STYLE, SubjectDot, useGovt } from "@/components/govt/common";
 import { EXAM, examTopics, type ExamId } from "@/content/govt/exams";
 import { useMyExams } from "@/components/govt/Profile";
 import { SUBJECT, TOPIC, type SubjectId } from "@/content/govt/topics";
+import { CutoffCard, SubjectMarksTable } from "@/components/govt/Cutoffs";
+import { wrongPenalty } from "@/lib/govt/marks";
 
 export default function SyllabusPage() {
   const t = useT();
@@ -36,8 +38,8 @@ export default function SyllabusPage() {
               <div className="text-sm font-semibold">{st.name}{st.minutes ? ` · ${st.minutes} min` : ""}</div>
               {st.sections.length > 0 && (
                 <div className="table-wrap mt-1.5"><table className="w-full text-sm">
-                  <thead className="text-left text-xs text-muted"><tr><th className="py-1 font-medium">{t("Section", "खंड")}</th><th className="py-1 text-right font-medium">{t("Questions", "प्रश्न")}</th><th className="py-1 text-right font-medium">{t("Marks", "अंक")}</th></tr></thead>
-                  <tbody>{st.sections.map((x) => <tr key={x.name} className="border-t border-border"><td className="py-1">{x.name}{x.minutes ? <span className="text-xs text-muted"> ({x.minutes} min)</span> : null}</td><td className="py-1 text-right tabular-nums">{x.questions}</td><td className="py-1 text-right tabular-nums">{x.marks}</td></tr>)}</tbody>
+                  <thead><tr><th>{t("Section", "खंड")}</th><th className="text-right">{t("Questions", "प्रश्न")}</th><th className="text-right">{t("Marks", "अंक")}</th><th className="text-right">{t("Marks / Q", "अंक / प्रश्न")}</th>{exam.negative > 0 && <th className="text-right">{t("Wrong answer", "ग़लत उत्तर")}</th>}</tr></thead>
+                  <tbody>{st.sections.map((x) => { const per = x.marks / x.questions; const desc = /descriptive/i.test(x.name); return <tr key={x.name}><td>{L(x.name)}{x.minutes ? <span className="text-xs text-muted"> ({x.minutes} min)</span> : null}</td><td className="text-right tabular-nums">{x.questions}</td><td className="text-right font-semibold tabular-nums">{x.marks}</td><td className="text-right tabular-nums">{exam.unit === "marks" ? t("1 or 2", "1 या 2") : Number.isInteger(per) ? per : per.toFixed(2)}</td>{exam.negative > 0 && <td className="text-right tabular-nums text-bad">{desc ? "—" : exam.unit === "marks" ? "−⅓ / −⅔" : `−${wrongPenalty(examId, per)}`}</td>}</tr>; })}<tr className="font-bold"><td>{t("Total", "कुल")}</td><td className="text-right tabular-nums">{st.sections.reduce((a, x) => a + x.questions, 0)}</td><td className="text-right tabular-nums">{st.sections.reduce((a, x) => a + x.marks, 0)}</td><td />{exam.negative > 0 && <td />}</tr></tbody>
                 </table></div>
               )}
               {st.note && <p className="mt-1 text-xs text-muted">{L(st.note)}</p>}
@@ -57,6 +59,8 @@ export default function SyllabusPage() {
         </Card>
       </div>
 
+      <CutoffCard examId={examId} />
+
       {exam.weights.map((w) => {
         const list = rows.filter((r) => r.stage === w.stage);
         const max = Math.max(...list.map((r) => r.weight));
@@ -69,10 +73,11 @@ export default function SyllabusPage() {
               {(["high", "medium", "low"] as const).map((p) => <span key={p} className={clsx("rounded-md px-2 py-0.5 ring-1", PRIORITY_STYLE[p])}>{p === "high" ? t("High chance — study first", "ज़्यादा संभावना — पहले पढ़ें") : p === "medium" ? t("Medium", "मध्यम") : t("Low", "कम")}</span>)}
               <span className="text-muted">{t(`Numbers = typical ${exam.unit} per paper`, `संख्या = प्रति पेपर सामान्य ${exam.unit === "marks" ? "अंक" : "प्रश्न"}`)}</span>
             </div>
+            <SubjectMarksTable examId={examId} stage={w.stage} />
             <div className="grid gap-4 md:grid-cols-2">
               {subjects.map(([subj, items]) => (
                 <div key={subj}>
-                  <div className="mb-1 flex items-center justify-between text-sm font-semibold"><span className="flex items-center gap-1.5"><SubjectDot id={subj} />{SUBJECT[subj].name}</span><span className="tabular-nums text-muted">≈ {items.reduce((s, r) => s + r.weight, 0)} {unit}</span></div>
+                  <div className="mb-1 flex items-center justify-between text-sm font-semibold"><span className="flex items-center gap-1.5"><SubjectDot id={subj} />{SUBJECT[subj].name}</span><span className="tabular-nums text-muted">{exam.unit === "marks" ? `≈ ${items.reduce((s, r) => s + r.weight, 0)} ${unit}` : `≈ ${items.reduce((s, r) => s + r.weight, 0)} Q · ${Math.round(items.reduce((s, r) => s + r.weight, 0) * (w.perQ ?? 1) * 100) / 100} ${t("marks", "अंक")}`}</span></div>
                   <ul className="space-y-1">
                     {items.sort((a, b) => b.weight - a.weight).map((r) => (
                       <li key={r.topicId}>
@@ -82,7 +87,7 @@ export default function SyllabusPage() {
                             <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-panel-2"><span className="block h-full rounded-full" style={{ width: `${(r.weight / max) * 100}%`, background: SUBJECT[subj].color }} /></span>
                           </span>
                           <span className="flex items-center gap-1.5">
-                            <span className="w-10 text-right text-xs tabular-nums">{r.weight} {unit}</span>
+                            <span className="whitespace-nowrap text-right text-xs tabular-nums">{exam.unit === "marks" ? `${r.weight} ${unit}` : `${r.weight} Q × ${w.perQ ?? 1} = ${Math.round(r.weight * (w.perQ ?? 1) * 100) / 100}`}</span>
                             <span className={clsx("rounded px-1.5 py-0.5 text-[10px] font-medium ring-1", PRIORITY_STYLE[r.priority])}>{r.priority === "high" ? t("HIGH", "ज़्यादा") : r.priority === "medium" ? t("MED", "मध्यम") : t("LOW", "कम")}</span>
                           </span>
                         </Link>

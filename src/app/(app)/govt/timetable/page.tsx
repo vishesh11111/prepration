@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { Button, Card, ErrorText, Loading, PageHeader, ProgressBar } from "@/components/ui";
 import { useT } from "@/components/Prefs";
 import { useL } from "@/components/govt/GovtLang";
+import { TodayMarksStrip } from "@/components/govt/Cutoffs";
 import { localToday, useGovt } from "@/components/govt/common";
 import { EXAM } from "@/content/govt/exams";
 import { courseInfo, dateOfStudyDay, topicStats, type CoursePhase, type GovtSettings } from "@/lib/govt/plan";
@@ -211,6 +212,8 @@ export default function TimetablePage() {
               ))}
             </div>
           </div>
+
+          <TodayMarksStrip examId={s.exam} topicIds={tt.day.topicIds} />
 
           {/* tabs */}
           <div className="sticky top-0 z-10 -mx-1 grid grid-cols-2 gap-2 bg-bg/90 px-1 py-2 backdrop-blur print:hidden">

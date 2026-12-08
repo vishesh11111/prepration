@@ -19,6 +19,7 @@ import { QUESTIONS_BY_TOPIC } from "@/content/govt/questions";
 import { SUBJECT, TOPIC } from "@/content/govt/topics";
 import { isGenerated } from "@/lib/govt/aptitude";
 import { topicOrder } from "@/lib/govt/plan";
+import { topicMarks } from "@/lib/govt/marks";
 
 /** Paragraphs (blank line) + bullet lines ("• …" or "1. …"). */
 function Prose({ text, className }: { text: string; className?: string }) {
@@ -122,7 +123,7 @@ export default function LearnTopicPage({ params }: { params: Promise<{ topic: st
       <div className="flex flex-wrap gap-2">
         {usedIn.map(({ e, w }) => (
           <span key={e.id} className={clsx("rounded-md px-2 py-1 text-xs ring-1", PRIORITY_STYLE[w!.priority])}>
-            {e.short}: ≈ {w!.weight} {e.unit === "marks" ? t("marks", "अंक") : t("questions", "प्रश्न")} · {w!.priority === "high" ? t("high chance", "ज़्यादा संभावना") : w!.priority === "medium" ? t("medium", "मध्यम") : t("low", "कम")}
+            {e.short}: ≈ {e.unit === "marks" ? `${w!.weight} ${t("marks", "अंक")}` : `${w!.weight} ${t("questions", "प्रश्न")} (${topicMarks(e.id, topicId).reduce((a, m) => a + m.marks, 0)} ${t("marks", "अंक")})`} · {w!.priority === "high" ? t("high chance", "ज़्यादा संभावना") : w!.priority === "medium" ? t("medium", "मध्यम") : t("low", "कम")}
           </span>
         ))}
       </div>

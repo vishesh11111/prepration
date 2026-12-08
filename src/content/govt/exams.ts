@@ -27,7 +27,7 @@ export type Exam = {
   obc: string[];
   timeline: string;
   /** stage the topic weights belong to (e.g. "Mains — Professional Knowledge") */
-  weights: { stage: string; topics: Record<string, number> }[];
+  weights: { stage: string; topics: Record<string, number>; /** marks per question in this stage (omit when `unit` is "marks") */ perQ?: number }[];
   tips: string[];
   /** subjects outside the built-in question bank (listed in the syllabus only) */
   extra?: { name: string; questions: number; topics: string[] }[];
@@ -76,7 +76,7 @@ export const EXAMS: Exam[] = [
     weights: [
       // 2026 syllabus lists (DBMS, DS, OS, networks, SE, programming incl. Python, OOP incl. exceptions, COA, cyber security,
       // web, cloud, AI/ML, data communication, banking technology); weights from recent memory-based papers.
-      { stage: "Mains — Professional Knowledge (50 Q, 100 marks)", topics: {
+      { stage: "Mains — Professional Knowledge (50 Q, 100 marks)", perQ: 2, topics: {
         "dbms-er": 2, "dbms-normal": 2, "dbms-sql": 3, "dbms-txn": 1, "dbms-index": 1, "dbms-adv": 1,
         "cn-models": 2, "cn-ip": 2, "cn-transport": 2, "cn-datalink": 1, "cn-app": 2,
         "os-process": 1, "os-sync": 1, "os-memory": 1, "os-storage": 1,
@@ -85,13 +85,13 @@ export const EXAMS: Exam[] = [
         "sec-crypto": 2, "sec-threats": 1, "web-basics": 1, "prog-c": 1, "prog-oop": 1, "prog-python": 1, dwdm: 1, cloud: 1, "ai-basics": 1,
         "cn-physical": 1, "cn-advanced": 1, "coa-arith": 1, "coa-micro": 1, "os-advanced": 1, "os-linux": 1, "dbms-theory": 1, "se-advanced": 1, "prog-lang": 1,
       } },
-      { stage: "Prelims — Professional Knowledge (25 Q, 50 marks)", topics: {
+      { stage: "Prelims — Professional Knowledge (25 Q, 50 marks)", perQ: 2, topics: {
         "dbms-er": 1, "dbms-normal": 1, "dbms-sql": 2, "dbms-txn": 1, "cn-models": 1, "cn-ip": 2, "cn-transport": 1, "cn-app": 1,
         "os-process": 1, "os-sync": 1, "os-memory": 1, "ds-linear": 1, "ds-trees": 1, "se-sdlc": 1, "se-testing": 1,
         "sec-crypto": 1, "sec-threats": 1, "web-basics": 1, "prog-oop": 1, "coa-arch": 1, cloud: 1, dwdm: 1, "cn-physical": 1,
       } },
-      { stage: "Prelims — English, Reasoning, Quant (25 Q each)", topics: IBPS_APT },
-      { stage: "Mains — Descriptive English (2 Q, 25 marks, qualifying)", topics: { "eng-descriptive": 2 } },
+      { stage: "Prelims — English, Reasoning, Quant (25 Q each)", perQ: 1, topics: IBPS_APT },
+      { stage: "Mains — Descriptive English (2 Q, 25 marks, qualifying)", perQ: 12.5, topics: { "eng-descriptive": 2 } },
     ],
     tips: [
       "Professional Knowledge now counts in BOTH stages: 25 Q (50 marks) in Prelims and 50 Q (100 marks) in Mains — your M.Sc. subjects are your biggest strength.",
@@ -154,7 +154,7 @@ export const EXAMS: Exam[] = [
       "ISRO recruitment notifications are irregular — keep checking the careers page.",
     ],
     timeline: "Notifications are irregular (not every year) — the written test is usually 2–4 months after the application window.",
-    weights: [{ stage: "Written test (80 Q)", topics: {
+    weights: [{ stage: "Written test (80 Q)", perQ: 3, topics: {
       "ds-linear": 4, "ds-trees": 4, "ds-graphs": 2, "prog-c": 6, "prog-oop": 2, "algo-sort": 4, "algo-design": 3,
       "os-process": 4, "os-sync": 3, "os-memory": 3, "os-storage": 1,
       "cn-models": 3, "cn-ip": 3, "cn-transport": 2, "cn-datalink": 2, "cn-app": 1,
@@ -184,7 +184,7 @@ export const EXAMS: Exam[] = [
     timeline: "Held twice a year — June and December cycles (the December 2025 CS paper was held on 2 January 2026).",
     // Paper 2: the 10 units of the NTA syllabus (code 87), about 10 questions each.
     weights: [
-      { stage: "Paper 2 (100 Q, 10 units)", topics: {
+      { stage: "Paper 2 (100 Q, 10 units)", perQ: 2, topics: {
         discrete: 4, "discrete-adv": 3, optimization: 2, engmath: 1, // U1 discrete structures & optimization
         "digital-logic": 2, "coa-arith": 2, "coa-arch": 3, "coa-micro": 2, "coa-parallel": 1, // U2 computer system architecture
         "prog-c": 2, "prog-oop": 2, "prog-lang": 2, "web-basics": 1, cg: 2, "cg-advanced": 1, // U3 programming languages & computer graphics
@@ -196,7 +196,7 @@ export const EXAMS: Exam[] = [
         "cn-physical": 2, "cn-models": 1, "cn-ip": 1, "cn-transport": 1, "cn-datalink": 1, "cn-advanced": 1, "cn-app": 1, "cn-mobile": 1, "sec-crypto": 1, cloud: 1, // U9 networks
         "ai-basics": 4, "ai-advanced": 3, "ai-knowledge": 3, // U10 AI
       } },
-      { stage: "Paper 1 (50 Q, 100 marks)", topics: {
+      { stage: "Paper 1 (50 Q, 100 marks)", perQ: 2, topics: {
         "p1-teaching": 5, "p1-research": 5, "p1-comm": 10, "p1-reasoning": 15, "p1-ict": 5, "p1-env": 5, "p1-hes": 5,
       } },
     ],
