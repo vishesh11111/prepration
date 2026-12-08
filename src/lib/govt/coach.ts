@@ -5,7 +5,7 @@
 import { EXAM, examTopicsMerged as examTopics } from "@/content/govt/exams";
 import { SUBJECT, TOPIC, type SubjectId } from "@/content/govt/topics";
 import { addDays, diffDays } from "@/lib/schedule/dates";
-import { courseInfo, planDay, topicOrder, topicStats, type Attempt, type GovtSettings } from "./plan";
+import { courseInfo, planDay, topicOrder, topicStats, type Attempt, type GovtSettings, planTopics } from "./plan";
 
 export type Phase = {
   id: string; title: string; hi: string; goal: string; from: string; to: string;
@@ -16,7 +16,7 @@ export type Phase = {
 
 /** Learned-topic dates: first study day each topic of round 1 / round 2 is scheduled. */
 function schedule(s: GovtSettings) {
-  const len = topicOrder(s.exam).length;
+  const len = topicOrder(s).length;
   const firstDay = new Map<string, string>();
   const round2 = new Map<string, string>();
   let d = s.start, guard = 0, r1End = s.start, r2End = s.start;
@@ -31,7 +31,7 @@ function schedule(s: GovtSettings) {
 }
 
 export function roadmap(s: GovtSettings, today: string, done: Set<string>): Phase[] {
-  const order = topicOrder(s.exam);
+  const order = topicOrder(s);
   const { firstDay, r1End, r2End } = schedule(s);
   const half = order[Math.ceil(order.length / 2) - 1]!;
   const halfDate = firstDay.get(half.topicId) ?? r1End;
@@ -75,7 +75,7 @@ export function roadmap(s: GovtSettings, today: string, done: Set<string>): Phas
 /* ------------------------------------------------------------------ readiness */
 
 export function readiness(s: GovtSettings, today: string, done: Set<string>, attempts: Attempt[]) {
-  const weights = examTopics(s.exam).filter((t) => !["quant", "reasoning", "english"].includes(t.subject));
+  const weights = planTopics(s).filter((t) => !["quant", "reasoning", "english"].includes(t.subject));
   const total = weights.reduce((a, t) => a + t.weight, 0) || 1;
   const learned = weights.filter((t) => [...done].some((x) => x.includes(`|learn|${t.topicId}`)));
   const coverage = learned.reduce((a, t) => a + t.weight, 0) / total;

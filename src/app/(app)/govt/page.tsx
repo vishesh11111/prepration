@@ -10,6 +10,7 @@ import { EXAM, EXAMS, type ExamId } from "@/content/govt/exams";
 import { SUBJECT, TOPIC } from "@/content/govt/topics";
 import { courseInfo, dateOfStudyDay, planDay, planRange, topicStats, type GovtSettings } from "@/lib/govt/plan";
 import { courseProgress, daySteps, studyDateFrom } from "@/lib/govt/timetable";
+import { planExams } from "@/lib/govt/plan";
 import { checkEligibility } from "@/lib/govt/eligibility";
 import { coachNotes, readiness } from "@/lib/govt/coach";
 import { DEFAULT_PROFILE, EligibilityCards, ProfileForm, RecommendedPath } from "@/components/govt/Profile";
@@ -170,7 +171,7 @@ export default function GovtDashboard() {
       <div className="overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/12 via-accent/5 to-transparent p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="text-[13px] font-semibold text-accent">{exam.name}</div>
+            <div className="text-[13px] font-semibold text-accent">{planExams(s).map((e) => EXAM[e].short).join(" + ")}</div>
             <h1 className="mt-0.5 text-2xl font-bold sm:text-3xl">{v.prog.finished ? t("Course complete 🎉", "कोर्स पूरा 🎉") : t(`Day ${v.prog.n} of ${v.round.total}`, `दिन ${v.prog.n} / ${v.round.total}`)}</h1>
             <div className="mt-1 text-[15px] text-fg/80">{prettyDate(today)}{daysLeft !== null && daysLeft >= 0 && <> · <b>{t(`${daysLeft} days left`, `${daysLeft} दिन बाकी`)}</b> {t("to the exam", "परीक्षा में")}</>}</div>
             {!v.prog.finished && <div className={clsx("mt-1 text-[13.5px] font-medium", v.prog.behind > 0 ? "text-warn" : "text-ok")}>{v.prog.behind > 0 ? t(`${v.prog.behind} day(s) behind the original plan — the course waits for you; expected finish ${prettyDate(v.prog.projectedEnd)}`, `मूल प्लान से ${v.prog.behind} दिन पीछे — कोर्स आपका इंतज़ार करता है; अनुमानित समाप्ति ${prettyDate(v.prog.projectedEnd)}`) : t(`On schedule ✓ · expected finish ${prettyDate(v.prog.projectedEnd)}`, `प्लान के अनुसार ✓ · अनुमानित समाप्ति ${prettyDate(v.prog.projectedEnd)}`)}</div>}

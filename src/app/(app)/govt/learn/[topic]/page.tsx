@@ -73,7 +73,7 @@ export default function LearnTopicPage({ params }: { params: Promise<{ topic: st
   const taskId = useSearchParams().get("task");
   const topic = TOPIC[topicId];
   const s = g.data?.settings;
-  const order = useMemo(() => (s ? topicOrder(s.exam) : []), [s]);
+  const order = useMemo(() => (s ? topicOrder(s) : []), [s]);
   const steps = LESSON_STEPS[topicId] ?? [];
   const stepId = (i: number) => `lesson:${topicId}:${i}`;
   const firstOpen = steps.findIndex((_, i) => !g.done.has(stepId(i)));

@@ -10,7 +10,7 @@
  *   • every 7th study day: a weekly exam on everything learned that week (exam marking scheme, timed)
  *   • in the last 14 days before the exam date, the weekly exam becomes a full-length mock
  */
-import { EXAM, examTopicsMerged as examTopics, hasAptitude, type ExamId, type WeightedTopic } from "@/content/govt/exams";
+import { EXAM, examTopicsFor, examTopicsMerged as examTopics, hasAptitude, type ExamId, type WeightedTopic } from "@/content/govt/exams";
 import { QUESTIONS_BY_TOPIC, type GovtQuestion } from "@/content/govt/questions";
 import type { QKind } from "@/content/govt/packs/types";
 import { SUBJECT, TOPIC, type SubjectId } from "@/content/govt/topics";
@@ -19,7 +19,10 @@ import { addDays, diffDays, parseDate } from "@/lib/schedule/dates";
 import type { Profile } from "./eligibility";
 
 export type GovtSettings = {
+  /** main exam — decides the session structure and the full mocks */
   exam: ExamId;
+  /** more exams prepared together (their syllabi are merged into one plan) */
+  also?: ExamId[];
   /** first study day (YYYY-MM-DD) */
   start: string;
   /** optional exam date (YYYY-MM-DD) — enables countdown and final mocks */
@@ -50,9 +53,20 @@ export type GovtDay = { date: string; n: number; round: number; topicId: string 
 
 const APT_SUBJECTS: SubjectId[] = ["quant", "reasoning", "english", "paper1"];
 
+/** One exam, or the settings (main exam + exams prepared together). */
+export type ExamSel = ExamId | Pick<GovtSettings, "exam" | "also">;
+/** All exams being prepared: the main one first. */
+export const planExams = (x: ExamSel): ExamId[] => (typeof x === "string" ? [x] : [x.exam, ...(x.also ?? []).filter((e, i, a) => e !== x.exam && e in EXAM && a.indexOf(e) === i)]);
+/** The combined, weighted syllabus of every exam being prepared. */
+export const planTopics = (x: ExamSel): WeightedTopic[] => examTopicsFor(planExams(x));
+const planHasAptitude = (x: ExamSel) => planExams(x).some(hasAptitude);
+
 /** Core (non-aptitude) topics in study order: highest weight first, never the same subject twice in a row. */
-export function topicOrder(exam: ExamId): WeightedTopic[] {
-  const pool = examTopics(exam).filter((t) => !APT_SUBJECTS.includes(t.subject));
+export function topicOrder(x: ExamSel): WeightedTopic[] {
+  const all = planTopics(x);
+  let pool = all.filter((t) => !APT_SUBJECTS.includes(t.subject));
+  // aptitude-led exams (Bank PO, LIC AAO) have few core chapters — then Quant, Reasoning and English become chapters too
+  if (pool.length < 12) pool = all.filter((t) => t.subject !== "paper1");
   const order: WeightedTopic[] = [];
   let last: SubjectId | null = null;
   while (pool.length) {
@@ -120,7 +134,7 @@ export function proportional(topics: { topicId: string; weight: number }[], n: n
   return alloc.filter((a) => a.n > 0);
 }
 
-const aptTopicsFor = (exam: ExamId) => examTopics(exam).filter((t) => t.subject === "quant" || t.subject === "reasoning");
+const aptTopicsFor = (x: ExamSel) => planTopics(x).filter((t) => t.subject === "quant" || t.subject === "reasoning");
 
 /* ------------------------------------------------------------------ the course: a fixed number of days */
 
@@ -134,7 +148,7 @@ export const CHAPTERS_PER_REVISION_DAY = 3;
  *   3. Mock days     — full-length mocks every day
  */
 export function courseInfo(s: GovtSettings) {
-  const topics = topicOrder(s.exam).length;
+  const topics = topicOrder(s).length;
   const slots = Math.ceil(topics / (s.pace ?? 1));
   let learnDays = slots;
   while (learnDays - Math.floor(learnDays / 7) < slots) learnDays++;
@@ -153,11 +167,11 @@ export function coursePhase(s: GovtSettings, n: number): { phase: CoursePhase; k
 }
 
 /** Chapters revised on revision day k (1-based). */
-export const revisionChapters = (s: GovtSettings, k: number) => topicOrder(s.exam).slice((k - 1) * CHAPTERS_PER_REVISION_DAY, k * CHAPTERS_PER_REVISION_DAY).map((t) => t.topicId);
+export const revisionChapters = (s: GovtSettings, k: number) => topicOrder(s).slice((k - 1) * CHAPTERS_PER_REVISION_DAY, k * CHAPTERS_PER_REVISION_DAY).map((t) => t.topicId);
 
 function aptTask(s: GovtSettings, date: string, n: number): GovtTask | null {
-  if (!hasAptitude(s.exam)) return null;
-  const apt = aptTopicsFor(s.exam);
+  if (!planHasAptitude(s)) return null;
+  const apt = aptTopicsFor(s);
   const a = apt[n % apt.length]!, b = apt[(n + 2) % apt.length]!;
   return { id: `${date}|apt|`, date, kind: "apt", title: `Aptitude drill: ${TOPIC[a.topicId]!.name.split(":")[0]} + ${TOPIC[b.topicId]!.name.split(":")[0]}`, hi: "रोज़ का अभियोग्यता अभ्यास (क्वांट + रीज़निंग)",
     topicIds: [a.topicId, b.topicId], minutes: 25, test: { topics: [{ topicId: a.topicId, n: 5 }, { topicId: b.topicId, n: 5 }], minutes: 12, negative: 0 } };
@@ -184,7 +198,7 @@ export function planDay(s: GovtSettings, date: string): GovtDay | null {
     return { date, n, round: 2, topicId: null, topicIds: [], weekly: cp.phase === "mock", sectional: false, tasks, phase: cp.phase, phaseDay: cp.k };
   }
   const exam = EXAM[s.exam];
-  const order = topicOrder(s.exam);
+  const order = topicOrder(s);
   const pace = s.pace ?? 1;
   const todays = topicsOfDay(order, n, pace);
   const today = todays[0] ?? null;
@@ -221,8 +235,8 @@ export function planDay(s: GovtSettings, date: string): GovtDay | null {
       tasks.push({ id: id("sectional", subj), date, kind: "sectional", title: `Subject test: ${SUBJECT[subj].name}`, hi: `विषय टेस्ट: ${SUBJECT[subj].hi}`, subject: subj, topicIds: topics, minutes: 20,
         test: { topics: proportional(topics.map((t) => ({ topicId: t, weight: 1 })), 12), minutes: 15, negative: exam.negative } });
     }
-    if (hasAptitude(s.exam)) for (const subj of ["quant", "reasoning"] as SubjectId[]) {
-      const topics = aptTopicsFor(s.exam).filter((t) => t.subject === subj);
+    if (planHasAptitude(s)) for (const subj of ["quant", "reasoning"] as SubjectId[]) {
+      const topics = aptTopicsFor(s).filter((t) => t.subject === subj);
       tasks.push({ id: id("sectional", subj), date, kind: "sectional", title: `Subject test: ${SUBJECT[subj].name}`, hi: `विषय टेस्ट: ${SUBJECT[subj].hi}`, subject: subj, topicIds: topics.map((t) => t.topicId), minutes: 20,
         test: { topics: proportional(topics, 15), minutes: 15, negative: exam.negative } });
     }
@@ -235,7 +249,7 @@ export function planDay(s: GovtSettings, date: string): GovtDay | null {
     } else {
       const week = [1, 2, 3, 4, 5, 6].flatMap((k) => topicsOfDay(order, n - k, pace).map((x) => x.topic));
       const topics = week.map((w) => ({ topicId: w.topicId, n: pace === 2 ? 2 : 4 }));
-      if (hasAptitude(s.exam)) for (const a of aptTopicsFor(s.exam)) topics.push({ topicId: a.topicId, n: 2 });
+      if (planHasAptitude(s)) for (const a of aptTopicsFor(s)) topics.push({ topicId: a.topicId, n: 2 });
       const q = topics.reduce((sum, t) => sum + t.n, 0);
       tasks.push({ id: id("weekly"), date, kind: "weekly", title: `Weekly exam — week ${n / 7}`, hi: `साप्ताहिक परीक्षा — सप्ताह ${n / 7}`, topicIds: topics.map((t) => t.topicId), minutes: q + 10,
         test: { topics, minutes: q, negative: exam.negative } });
@@ -279,7 +293,7 @@ export function prelimsPaper(s: GovtSettings, date: string, taskId = `${date}|pr
 
 /** Daily timed paper on the core (Professional Knowledge / CS) syllabus — used in the Mains phase and the final sprint. */
 export function dailyPaper(s: GovtSettings, date: string, taskId = `${date}|paper|`): GovtTask {
-  const core = examTopics(s.exam).filter((t) => !APT_SUBJECTS.includes(t.subject));
+  const core = planTopics(s).filter((t) => !APT_SUBJECTS.includes(t.subject));
   const topics = rotating(core, 25, date);
   const label = s.exam === "ibps-so-it" ? "Mains Professional Knowledge paper" : "Core-subject paper";
   return { id: taskId, date, kind: "paper", title: `${label} (25 Q, 25 min)`, hi: "मुख्य विषय पेपर (25 प्रश्न)", topicIds: topics.map((t) => t.topicId),
@@ -315,7 +329,7 @@ export function planRange(s: GovtSettings, from: string, to: string): GovtDay[] 
 
 /** How long one full round of the syllabus takes (study days and calendar date). */
 export function roundInfo(s: GovtSettings) {
-  const len = topicOrder(s.exam).length;
+  const len = topicOrder(s).length;
   const slots = Math.ceil(len / (s.pace ?? 1));
   let studyDays = slots; // learning days + one weekly-exam day after every 6 learning days
   while (studyDays - Math.floor(studyDays / 7) < slots) studyDays++;

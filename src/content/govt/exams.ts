@@ -9,7 +9,7 @@ import { TOPIC, type SubjectId } from "./topics";
 
 export type Section = { name: string; questions: number; marks: number; minutes?: number };
 export type Stage = { name: string; sections: Section[]; minutes: number; note?: string };
-export type ExamId = "ibps-so-it" | "gate-cse" | "isro-cs" | "ugc-net-cs";
+export type ExamId = "ibps-so-it" | "gate-cse" | "isro-cs" | "ugc-net-cs" | "ibps-po" | "sbi-so-it" | "lic-aao";
 
 export type Exam = {
   id: ExamId;
@@ -29,6 +29,8 @@ export type Exam = {
   /** stage the topic weights belong to (e.g. "Mains — Professional Knowledge") */
   weights: { stage: string; topics: Record<string, number>; /** marks per question in this stage (omit when `unit` is "marks") */ perQ?: number }[];
   tips: string[];
+  /** pay after selection, in plain words */
+  salary?: string;
   /** subjects outside the built-in question bank (listed in the syllabus only) */
   extra?: { name: string; questions: number; topics: string[] }[];
 };
@@ -93,6 +95,7 @@ export const EXAMS: Exam[] = [
       { stage: "Prelims — English, Reasoning, Quant (25 Q each)", perQ: 1, topics: IBPS_APT },
       { stage: "Mains — Descriptive English (2 Q, 25 marks, qualifying)", perQ: 12.5, topics: { "eng-descriptive": 2 } },
     ],
+    salary: "Scale I officer (JMGS-I): basic pay ₹48,480 → about ₹80,000–90,000 gross a month with DA, HRA and allowances in a metro.",
     tips: [
       "Professional Knowledge now counts in BOTH stages: 25 Q (50 marks) in Prelims and 50 Q (100 marks) in Mains — your M.Sc. subjects are your biggest strength.",
       "DBMS + Networking + Security make up about 20 of the 50 Mains questions — master them first.",
@@ -133,6 +136,7 @@ export const EXAMS: Exam[] = [
       "dbms-er": 1, "dbms-normal": 2, "dbms-sql": 1, "dbms-theory": 1, "dbms-txn": 1, "dbms-index": 1, // DB 7
       "cn-models": 1, "cn-physical": 2, "cn-datalink": 1, "cn-ip": 3, "cn-transport": 2, "cn-app": 1, // CN 10
     } }],
+    salary: "GATE itself is not a job: M.Tech stipend ₹12,400 a month; PSU jobs through GATE pay ₹50,000+ basic but mostly ask for a B.E./B.Tech.",
     tips: [
       "General Aptitude (15 marks) + Engineering Maths (13) are the easiest marks — don't skip them.",
       "Practise NAT questions (no options) — they are a large share of the paper and need exact calculation.",
@@ -200,7 +204,128 @@ export const EXAMS: Exam[] = [
         "p1-teaching": 5, "p1-research": 5, "p1-comm": 10, "p1-reasoning": 15, "p1-ict": 5, "p1-env": 5, "p1-hes": 5,
       } },
     ],
+    salary: "JRF fellowship ₹37,000 a month (+ HRA) for 2 years, then SRF ₹42,000; Assistant Professor (7th CPC Level 10) basic ₹57,700 when you are recruited by a college/university.",
     tips: ["No negative marking — never leave a question blank.", "AI (unit 10) and Software Engineering are scoring and often under-prepared by others."],
+  },
+  {
+    id: "ibps-po", name: "Bank PO — IBPS PO / SBI PO / IBPS RRB Officer Scale I", short: "Bank PO", body: "IBPS (IBPS PO, RRB PO) and SBI (SBI PO)",
+    post: "Probationary Officer (Scale I) in public-sector and regional rural banks — the same preparation covers IBPS PO, SBI PO and IBPS RRB PO",
+    site: "https://www.ibps.in", unit: "questions", negative: 0.25,
+    stages: [
+      { name: "Preliminary (qualifying)", minutes: 60, note: "Three sections of 20 minutes each; sectional + overall cut-off. Recent IBPS PO pattern — SBI PO and RRB PO differ slightly; verify in each notification.", sections: [
+        { name: "English Language", questions: 30, marks: 30, minutes: 20 },
+        { name: "Quantitative Aptitude", questions: 35, marks: 35, minutes: 20 },
+        { name: "Reasoning Ability", questions: 35, marks: 35, minutes: 20 },
+      ] },
+      { name: "Mains", minutes: 210, note: "Objective 150 Q / 200 marks + descriptive English (letter + essay, 25 marks, 30 min). Recent IBPS PO pattern; −¼ of the question's marks for a wrong answer.", sections: [
+        { name: "Reasoning & Computer Aptitude", questions: 40, marks: 60, minutes: 50 },
+        { name: "General / Economy / Banking Awareness", questions: 40, marks: 40, minutes: 35 },
+        { name: "English Language", questions: 35, marks: 40, minutes: 40 },
+        { name: "Data Analysis & Interpretation", questions: 35, marks: 60, minutes: 45 },
+        { name: "Descriptive English — letter + essay (qualifying)", questions: 2, marks: 25, minutes: 30 },
+      ] },
+      { name: "Interview", minutes: 0, note: "100 marks. Final merit = Mains 80 : Interview 20.", sections: [] },
+    ],
+    eligibility: ["Graduation in any discipline (your M.Sc. CS qualifies).", "Age 20–30 years for General on the cut-off date (SBI PO: 21–30); OBC-NCL +3 years.", "No minimum percentage."],
+    obc: ["Age relaxation +3 years for OBC-NCL.", "27% of vacancies reserved for OBC-NCL; use a central-format OBC-NCL certificate valid as per the notification.", "Application fee is the same as General."],
+    timeline: "IBPS PO: notification around July–August, Prelims August–October, Mains October–November. SBI PO: notification usually early in the year. RRB PO: Prelims August–September.",
+    weights: [
+      { stage: "Prelims — English, Quant, Reasoning (100 Q)", perQ: 1, topics: {
+        "eng-grammar": 15, "eng-rc": 15,
+        "quant-arith": 10, "quant-tsd": 5, "quant-di": 14, "quant-misc": 6,
+        "reason-puzzle": 20, "reason-verbal": 8, "reason-misc": 7,
+      } },
+      { stage: "Mains — Reasoning & Computer Aptitude (40 Q, 60 marks)", perQ: 1.5, topics: {
+        "reason-puzzle": 20, "reason-misc": 8, "reason-verbal": 4, "web-basics": 2, "sec-threats": 2, "cloud": 2, "cn-models": 1, "dbms-er": 1,
+      } },
+      { stage: "Mains — General / Economy / Banking Awareness (40 Q, 40 marks)", perQ: 1, topics: { "ga-banking": 18, "ga-economy": 16, "ga-insurance": 6 } },
+      { stage: "Mains — English (35 Q, 40 marks)", perQ: 1.14, topics: { "eng-grammar": 15, "eng-rc": 20 } },
+      { stage: "Mains — Data Analysis & Interpretation (35 Q, 60 marks)", perQ: 1.71, topics: { "quant-di": 25, "quant-arith": 5, "quant-misc": 5 } },
+      { stage: "Mains — Descriptive English (2 Q, 25 marks, qualifying)", perQ: 12.5, topics: { "eng-descriptive": 2 } },
+    ],
+    salary: "Scale I officer: basic pay ₹48,480 → about ₹80,000–90,000 gross a month in a metro (SBI PO slightly higher with its allowances).",
+    tips: [
+      "Prelims English/Quant/Reasoning is the SAME as IBPS SO Prelims aptitude — one preparation, two exams.",
+      "Mains General/Banking Awareness (40 Q) needs daily newspaper reading for the last 6 months plus the static banking facts in this app.",
+      "Data Analysis & Interpretation carries 60 marks — practise one DI set every day.",
+      "Computer aptitude in Mains is easy marks for you as an M.Sc. CS student.",
+    ],
+  },
+  {
+    id: "sbi-so-it", name: "SBI SO — Assistant Manager (Systems)", short: "SBI SO IT", body: "State Bank of India (Central Recruitment & Promotion Department)",
+    post: "Assistant Manager (Systems) — IT officer in SBI (JMGS-I)",
+    site: "https://sbi.co.in/web/careers", unit: "questions", negative: 0.25,
+    stages: [
+      { name: "Online written test", minutes: 150, note: "Pattern of recent notifications (it changes) — Professional Knowledge counts for merit along with the interview; aptitude sections are qualifying. Verify in the current notification.", sections: [
+        { name: "Professional Knowledge (IT)", questions: 50, marks: 75 },
+        { name: "Reasoning", questions: 50, marks: 50 },
+        { name: "Quantitative Aptitude", questions: 35, marks: 35 },
+        { name: "English Language", questions: 35, marks: 35 },
+      ] },
+      { name: "Interview / interaction", minutes: 0, note: "Shortlisted candidates are interviewed; final merit is based on the written test (PK) and interview as stated in the notification.", sections: [] },
+    ],
+    eligibility: ["B.E./B.Tech in CS/IT/ECE, or MCA, or M.Tech/M.Sc. in CS/IT/ECE (your M.Sc. CS qualifies).", "Age usually 21–30 years for Assistant Manager; OBC-NCL +3 years.", "Notifications are irregular — keep an eye on sbi.co.in/careers."],
+    obc: ["Age relaxation +3 years for OBC-NCL.", "Central-format OBC-NCL certificate valid as per the notification."],
+    timeline: "Irregular — SBI releases specialist-officer (Systems) notifications once every year or two. Your IBPS SO IT preparation covers this exam fully.",
+    weights: [
+      { stage: "Professional Knowledge (50 Q, 75 marks)", perQ: 1.5, topics: {
+        "dbms-sql": 4, "dbms-normal": 2, "dbms-er": 2, "dbms-txn": 1, "dbms-adv": 1,
+        "cn-models": 2, "cn-ip": 3, "cn-transport": 2, "cn-app": 2, "cn-physical": 1,
+        "os-process": 3, "os-memory": 2, "os-sync": 1, "ds-linear": 2, "ds-trees": 1, "ds-graphs": 1, "algo-sort": 1,
+        "se-sdlc": 2, "se-testing": 1, "sec-crypto": 2, "sec-threats": 2, "web-basics": 2, "prog-oop": 2, "prog-c": 1, "prog-python": 1,
+        "cloud": 2, "dwdm": 1, "ai-basics": 1, "coa-arch": 1, "os-linux": 1,
+      } },
+      { stage: "Aptitude — Reasoning, Quant, English (120 Q)", perQ: 1, topics: {
+        "reason-puzzle": 28, "reason-verbal": 12, "reason-misc": 10,
+        "quant-arith": 10, "quant-tsd": 6, "quant-di": 14, "quant-misc": 5,
+        "eng-grammar": 17, "eng-rc": 18,
+      } },
+    ],
+    salary: "JMGS-I (Assistant Manager): basic pay ₹48,480 → about ₹85,000–95,000 gross a month with SBI's allowances.",
+    tips: [
+      "Same Professional Knowledge syllabus as IBPS SO IT — no extra study needed, only practice in its pattern.",
+      "Apply the day the notification comes out; the gap between notification and exam is short.",
+    ],
+  },
+  {
+    id: "lic-aao", name: "LIC AAO — Assistant Administrative Officer (Generalist)", short: "LIC AAO", body: "Life Insurance Corporation of India",
+    post: "Assistant Administrative Officer (officer cadre) in LIC",
+    site: "https://licindia.in/careers", unit: "questions", negative: 0.25,
+    stages: [
+      { name: "Preliminary (qualifying)", minutes: 60, note: "Qualifying only; English marks are not added to the total. Recent pattern — verify in the notification.", sections: [
+        { name: "Reasoning Ability", questions: 35, marks: 35, minutes: 20 },
+        { name: "Quantitative Aptitude", questions: 35, marks: 35, minutes: 20 },
+        { name: "English Language (qualifying)", questions: 30, marks: 30, minutes: 20 },
+      ] },
+      { name: "Mains", minutes: 180, note: "Objective 120 Q / 300 marks (150 min) + descriptive English — letter + essay, 25 marks, 30 min (qualifying).", sections: [
+        { name: "Reasoning Ability", questions: 30, marks: 90, minutes: 40 },
+        { name: "General Knowledge & Current Affairs", questions: 30, marks: 60, minutes: 20 },
+        { name: "Data Analysis & Interpretation", questions: 30, marks: 90, minutes: 40 },
+        { name: "Insurance & Financial Market Awareness", questions: 30, marks: 60, minutes: 20 },
+        { name: "Descriptive English — letter + essay (qualifying)", questions: 2, marks: 25, minutes: 30 },
+      ] },
+      { name: "Interview + medical", minutes: 0, note: "Final selection on Mains + interview.", sections: [] },
+    ],
+    eligibility: ["Graduation in any discipline for the Generalist post (your M.Sc. CS qualifies).", "Age 21–30 years; OBC-NCL +3 years.", "When LIC advertises an AAO (IT) specialist post, an IT degree (B.E./MCA/M.Sc. CS) is asked — check every notification."],
+    obc: ["Age relaxation +3 years for OBC-NCL.", "Central-format OBC-NCL certificate valid as per the notification."],
+    timeline: "Irregular — recent cycles in 2023 and 2025 (notification mid-year, Prelims a few months later).",
+    weights: [
+      { stage: "Prelims — Reasoning, Quant, English (100 Q)", perQ: 1, topics: {
+        "reason-puzzle": 20, "reason-verbal": 8, "reason-misc": 7,
+        "quant-arith": 10, "quant-tsd": 6, "quant-di": 13, "quant-misc": 6,
+        "eng-grammar": 15, "eng-rc": 15,
+      } },
+      { stage: "Mains — Reasoning (30 Q, 90 marks)", perQ: 3, topics: { "reason-puzzle": 18, "reason-misc": 7, "reason-verbal": 5 } },
+      { stage: "Mains — General Knowledge & Current Affairs (30 Q, 60 marks)", perQ: 2, topics: { "ga-economy": 15, "ga-banking": 10, "ga-insurance": 5 } },
+      { stage: "Mains — Data Analysis & Interpretation (30 Q, 90 marks)", perQ: 3, topics: { "quant-di": 22, "quant-arith": 4, "quant-misc": 4 } },
+      { stage: "Mains — Insurance & Financial Market Awareness (30 Q, 60 marks)", perQ: 2, topics: { "ga-insurance": 22, "ga-economy": 8 } },
+      { stage: "Mains — Descriptive English (2 Q, 25 marks, qualifying)", perQ: 12.5, topics: { "eng-descriptive": 2 } },
+    ],
+    salary: "AAO basic pay ₹53,600 → about ₹88,000–92,000 gross a month in a metro, plus LIC benefits.",
+    tips: [
+      "Prelims is the same English/Reasoning/Quant you already prepare for bank exams.",
+      "Mains has 120 marks of GA + Insurance awareness — learn the insurance chapter well and read business news daily.",
+    ],
   },
 ];
 export const EXAM = Object.fromEntries(EXAMS.map((e) => [e.id, e])) as Record<ExamId, Exam>;
@@ -240,3 +365,26 @@ export function examTopicsMerged(examId: ExamId): WeightedTopic[] {
 
 /** Whether an exam includes bank-style aptitude (daily quant/reasoning drill). */
 export const hasAptitude = (examId: ExamId) => examTopics(examId).some((t) => t.subject === "quant" || t.subject === "reasoning");
+
+/**
+ * Topics of several exams prepared together. Each exam's weights are scaled to a share of 100 first
+ * (so a 150-question paper does not drown a 50-question one), then shared topics add up — a topic
+ * asked in both exams rises to the top of the study order.
+ */
+export function examTopicsFor(ids: ExamId[]): WeightedTopic[] {
+  const list = [...new Set(ids)].filter((x) => x in EXAM);
+  if (list.length <= 1) return examTopicsMerged(list[0] ?? "ibps-so-it");
+  const rank = { high: 3, medium: 2, low: 1 } as const;
+  const m = new Map<string, WeightedTopic>();
+  for (const id of list) {
+    const rows = examTopicsMerged(id);
+    const tot = rows.reduce((a, r) => a + r.weight, 0) || 1;
+    for (const r of rows) {
+      const w = (r.weight / tot) * 100;
+      const cur = m.get(r.topicId);
+      if (!cur) m.set(r.topicId, { ...r, weight: w, stage: EXAM[id].short });
+      else { cur.weight += w; cur.stage = `${cur.stage} + ${EXAM[id].short}`; if (rank[r.priority] > rank[cur.priority]) cur.priority = r.priority; }
+    }
+  }
+  return [...m.values()].map((r) => ({ ...r, weight: Math.round(r.weight * 100) / 100 }));
+}

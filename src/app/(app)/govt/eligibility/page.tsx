@@ -5,6 +5,7 @@ import { useT } from "@/components/Prefs";
 import { useL } from "@/components/govt/GovtLang";
 import { localToday, useGovt } from "@/components/govt/common";
 import { DEFAULT_PROFILE, EligibilityCards, ProfileForm, RecommendedPath } from "@/components/govt/Profile";
+import { JobPlan } from "@/components/govt/JobPlan";
 import { OTHER_OPTIONS, eligibleExamIds, marksAdvice, type Profile } from "@/lib/govt/eligibility";
 import { EXAMS } from "@/content/govt/exams";
 
@@ -23,6 +24,7 @@ export default function EligibilityPage() {
     <div className="space-y-4">
       <PageHeader title={t("Eligibility, age limit & which exam to choose", "पात्रता, आयु सीमा और कौन-सी परीक्षा चुनें")}
         subtitle={t("Enter your details once. The checker applies the OBC-NCL relaxations and tells you which exams you can take and until which year.", "एक बार अपनी जानकारी भरें। जाँच OBC-NCL छूट लगाकर बताएगी कि आप कौन-सी परीक्षाएँ किस वर्ष तक दे सकते हैं।")} />
+      <JobPlan />
       <Card title={t("Your details", "आपकी जानकारी")}>
         <ProfileForm value={profile} onChange={(p) => { setProfile(p); setSaved(false); }} />
         <ErrorText error={err} />

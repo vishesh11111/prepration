@@ -90,6 +90,46 @@ export const CUTOFFS: Partial<Record<ExamId, ExamCutoffs>> = {
       { label: "PW — UGC NET CS cut-off", url: "https://www.pw.live/ugc-net/exams/ugc-net-computer-science-cut-off" },
     ],
   },
+  "ibps-po": {
+    passing: [
+      "Prelims: clear each section's cut-off and the overall cut-off (qualifying only).",
+      "Mains: sectional + overall cut-off in the objective paper, and the minimum in descriptive English. Final merit = Mains 80 : Interview 20.",
+      "Negative marking: −¼ of the question's marks for every wrong answer.",
+    ],
+    tables: [
+      { title: "IBPS PO — reported cut-offs (General)", outOf: 100, cols: ["2025 Prelims (out of 100)", "2025 Final (out of 100)"],
+        rows: { general: [49.21, 46.11], ews: [null, null], "obc-ncl": [49.21, null], sc: [null, null], st: [null, null] },
+        note: "Only these values were found in reliable reports; check the full category-wise PDF on ibps.in. SBI PO and RRB PO have their own cut-offs." },
+    ],
+    targets: [
+      { stage: "Prelims (100 Q, 100 marks)", outOf: 100, aim: { general: 65, ews: 62, "obc-ncl": 62, sc: 55, st: 50 },
+        how: "OBC: about 62/100 — English 20/30, Quant 21/35, Reasoning 22/35 with few wrong answers." },
+      { stage: "Mains objective (200 marks, approx.)", outOf: 200, aim: { general: 90, ews: 85, "obc-ncl": 85, sc: 75, st: 70 },
+        how: "OBC: about 85/200 — Reasoning & CA 28/60, GA 22/40, English 18/40, DI 20/60 (+ clear the descriptive paper)." },
+    ],
+    sources: [
+      { label: "IBPS (official)", url: "https://www.ibps.in" },
+      { label: "Mahendras — IBPS PO cut-off", url: "https://www.mahendras.org/blogs/ibps-po-cut-off" },
+    ],
+  },
+  "sbi-so-it": {
+    passing: [
+      "Aptitude sections (Reasoning, Quant, English) are usually qualifying; merit is decided by Professional Knowledge and the interview.",
+      "Negative marking: −¼ of the question's marks for every wrong answer.",
+      "Cut-offs are published only after each recruitment — aim for the same level as IBPS SO IT (about 50%+ in Professional Knowledge).",
+    ],
+    tables: [], targets: [],
+    sources: [{ label: "SBI careers (official)", url: "https://sbi.co.in/web/careers" }],
+  },
+  "lic-aao": {
+    passing: [
+      "Prelims is qualifying (English marks are not counted in the total).",
+      "Mains: clear the sectional minimum and be high enough in the merit list; descriptive English is qualifying.",
+      "Negative marking: −¼ of the question's marks for every wrong answer.",
+    ],
+    tables: [], targets: [],
+    sources: [{ label: "LIC careers (official)", url: "https://licindia.in/careers" }],
+  },
   "gate-cse": {
     passing: [
       "Qualifying marks (out of 100) for CSE in GATE 2026: General 30, OBC-NCL/EWS 27, SC/ST/PwD 20. Qualifying only makes the score valid — admissions and PSU calls need much higher marks.",

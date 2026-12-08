@@ -65,7 +65,14 @@ export const NET_UNITS: { unit: number; name: string; topics: string[] }[] = [
   { unit: 10, name: "Artificial Intelligence", topics: ["ai-basics", "ai-advanced", "ai-knowledge"] },
 ];
 
-export function testSeries(exam: ExamId): SeriesGroup[] {
+/** The test series of one exam. Tests of an exam other than the main one carry it in their id ("series|group|n|exam"). */
+export function testSeries(exam: ExamId, main: ExamId = exam): SeriesGroup[] {
+  const groups = testSeriesOf(exam);
+  if (exam === main) return groups;
+  return groups.map((g) => ({ ...g, tests: g.tests.map((t) => ({ ...t, id: `${t.id}|${exam}` })) }));
+}
+
+function testSeriesOf(exam: ExamId): SeriesGroup[] {
   const e = EXAM[exam];
   const all = examTopics(exam);
   const core = all.filter((t) => !APT.includes(t.subject));
@@ -146,8 +153,9 @@ export function testSeries(exam: ExamId): SeriesGroup[] {
 
 /** Resolve a series test id into a runnable task. */
 export function seriesTask(s: Pick<GovtSettings, "exam">, id: string): GovtTask | null {
-  const [, group, nStr] = id.split("|");
-  const t = testSeries(s.exam).find((g) => g.key === group)?.tests.find((x) => String(x.n) === nStr);
+  const [, group, nStr, examPart] = id.split("|");
+  const exam = (examPart && examPart in EXAM ? examPart : s.exam) as ExamId;
+  const t = testSeries(exam, s.exam).find((g) => g.key === group)?.tests.find((x) => String(x.n) === nStr);
   if (!t) return null;
   return { id: t.id, date: "", kind: t.kind, title: t.title, hi: t.title, topicIds: t.spec.topics.map((x) => x.topicId), minutes: t.minutes, test: t.spec };
 }

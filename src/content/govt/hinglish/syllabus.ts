@@ -497,5 +497,75 @@ export const HL_SYLLABUS: Record<string, HinglishTopic> = {
       "DS: I अकेला / II अकेला / कोई भी एक / दोनों / कोई नहीं। Chain में उल्टे signs → कोई relation नहीं। Complementary conclusions → either–or.",
       "Assumption को उल्टा करो — statement टूटे तो वो implicit है। Conclusions: बाहर की knowledge नहीं। Course of action: practical, extreme नहीं।"
     ]
+  },
+  "ga-banking": {
+    "notes": [
+      "RBI: 1 April 1935 को RBI Act 1934 के under बना, 1 January 1949 को nationalise हुआ, HQ Mumbai. काम: monetary authority, currency issue करना (₹1 notes/coins छोड़कर — वो Government of India के), government और banks का banker, regulator, foreign-exchange manager (FEMA 1999), payment-system regulator.",
+      "Monetary policy tools: repo rate (RBI banks को उधार देता है), standing deposit facility (SDF — 2022 से corridor का floor), marginal standing facility (MSF — ceiling), bank rate, CRR (RBI के पास रखा cash), SLR (bank के पास रखे liquid assets), open market operations. Monetary Policy Committee के 6 members हैं (Governor समेत 3 RBI के, 3 external) और target CPI inflation 4% ± 2% है। Exam से पहले latest repo rate ज़रूर check करो।",
+      "Banks के types: scheduled commercial banks (public sector, private, foreign, regional rural banks), small finance banks, payments banks (हर customer के ₹2 lakh तक deposits, loan नहीं दे सकते), cooperative banks; NBFCs loan देते हैं पर demand deposits नहीं ले सकते और cheques नहीं दे सकते।",
+      "Asset quality: loan NPA तब बनता है जब interest/principal 90 दिन से ज़्यादा overdue हो; SMA-0 (1–30 दिन), SMA-1 (31–60), SMA-2 (61–90). NPA classes: sub-standard, doubtful, loss. Recovery laws: SARFAESI Act 2002, Insolvency and Bankruptcy Code 2016, DRTs, Lok Adalats.",
+      "Capital और safety: Basel III norms — India में minimum CRAR 9% + capital conservation buffer 2.5%; DICGC हर depositor के हर bank में ₹5 lakh तक deposits insure करता है; complaints RBI Integrated Ombudsman Scheme (2021) में जाती हैं।",
+      "Payments: NEFT (Dec 2019 से 24×7, आधे-आधे घंटे के batches), RTGS (minimum ₹2 lakh, real time, Dec 2020 से 24×7), IMPS (NPCI, 24×7), UPI (NPCI, 2016), NACH, AePS, BBPS, RuPay, CTS cheque clearing, FASTag, e₹ (2022 से RBI का CBDC pilot). Financial inclusion: PMJDY (2014), Mudra loans (Shishu, Kishor, Tarun), Stand-Up India, priority-sector lending target ANBC का 40%."
+    ],
+    "simple": [
+      "RBI 'banks का bank' है — सब banks का head teacher जैसा। ये पैसा छापता है, क़ीमतों को control में रखता है, banks की निगरानी करता है और payment systems चलाता है। छह members की committee (MPC) interest rates तय करती है ताकि inflation 4% के आस-पास रहे।",
+      "RBI पैसे को पानी के नल की तरह control करता है। क़ीमतें ठंडी करनी हों तो repo rate या CRR बढ़ाता है (नल tight — loans महँगे, कम पैसा बहता है). Growth बढ़ानी हो तो घटाता है (नल ढीला). CRR RBI के पास रखा cash है; SLR bank के पास ख़ुद रखे safe assets हैं।",
+      "हर bank सब कुछ नहीं करता। Payments banks bank licence वाले digital wallet जैसे हैं — आपका पैसा (₹2 lakh तक) रखते हैं पर loan नहीं दे सकते। Small finance banks छोटे businesses को loan देते हैं। NBFCs loan देते हैं पर savings-account deposits नहीं ले सकते।",
+      "जब borrower 90 दिन से ज़्यादा payment नहीं करता, loan 'bad loan' (NPA) बन जाता है। उससे पहले use SMA-0, 1, 2 की चेतावनी labels मिलती हैं। Banks को safety cushion की तरह काफ़ी capital (Basel III) रखना पड़ता है, और आपके deposits DICGC द्वारा हर bank में ₹5 lakh तक insure होते हैं।",
+      "India में पैसा RBI और NPCI की बनाई पटरियों पर चलता है: NEFT (batches), RTGS (बड़े amounts तुरंत, ₹2 lakh+), IMPS और UPI (तुरंत, कभी भी). Jan Dhan जैसी inclusion schemes सबको banking में लाती हैं।"
+    ],
+    "remember": [
+      "RBI: 1 Apr 1935, nationalised 1949, Mumbai. MPC 6 members, Governor chair, CPI target 4% ± 2%. ₹1 note → Govt of India.",
+      "Repo = RBI banks को उधार देता है। SDF = floor, MSF = ceiling. CRR RBI के पास (interest नहीं), SLR bank के पास। OMO buy = पैसा अंदर।",
+      "Payments bank: ₹2 lakh limit, loans नहीं। SFB: 75% priority lending. NBFC: demand deposits नहीं, cheques नहीं। Nationalisation 1969 (14) और 1980 (6).",
+      "NPA > 90 दिन। SMA-0 1–30, SMA-1 31–60, SMA-2 61–90. CRAR 9% + 2.5% CCB. DICGC ₹5 lakh. SARFAESI 2002, IBC 2016.",
+      "NEFT 24×7 Dec 2019; RTGS min ₹2 lakh, 24×7 Dec 2020; UPI 2016 (NPCI). Mudra: Shishu ≤ ₹50k, Kishor ≤ ₹5 lakh, Tarun ≤ ₹10 lakh. PSL 40% ANBC."
+    ]
+  },
+  "ga-economy": {
+    "notes": [
+      "National income: GDP (देश के अंदर), GNP = GDP + net factor income from abroad, NNP = GNP − depreciation; nominal vs real (inflation-adjusted). Inflation: CPI (NSO, MoSPI release करता है — RBI target के लिए use) और WPI (Office of the Economic Adviser, DPIIT).",
+      "Union Budget = 'Annual Financial Statement' (Article 112). Fiscal deficit = total expenditure − (revenue receipts + non-debt capital receipts); revenue deficit = revenue expenditure − revenue receipts; primary deficit = fiscal deficit − interest payments. FRBM Act 2003 deficit targets तय करता है।",
+      "GST: 1 July 2017 को launch (101st Constitutional Amendment); Article 279A के under GST Council, जिसके chairman Union Finance Minister हैं; intra-state supply पर CGST + SGST और inter-state पर IGST. Direct taxes (income tax, corporate tax) vs indirect taxes (GST, customs).",
+      "Financial markets और regulators: money market (91/182/364 दिन के T-bills, call money, CPs, CDs) vs capital market (shares, bonds). SEBI (1988, statutory 1992, Mumbai), BSE (1875, Sensex 30), NSE (1992, Nifty 50), IRDAI (insurance, Hyderabad), PFRDA (pensions, NPS).",
+      "Development institutions: NABARD (1982, Mumbai — agriculture और rural credit), SIDBI (1990, Lucknow — MSMEs), EXIM Bank (1982), NHB (1988 — housing). International: IMF और World Bank (Bretton Woods 1944, Washington DC), WTO (1995, Geneva), ADB (1966, Manila), AIIB (2016, Beijing), BRICS का New Development Bank (Shanghai), BIS (1930, Basel).",
+      "Schemes: Make in India (2014), Digital India (2015), Startup India (2016), PM-KISAN (farmers को साल में 3 instalments में ₹6,000, 2019), PLI schemes (2020), Ayushman भारत PM-JAY (हर family को साल का ₹5 lakh health cover, 2018), PMJJBY, PMSBY, Atal Pension Yojana (2015). Current figures (budget size, growth, repo rate) हर साल बदलते हैं — इन्हें latest Economic Survey और Budget से सीखो।"
+    ],
+    "simple": [
+      "GDP साल भर में देश में बनी हर चीज़ की कुल value है। Real GDP बढ़ती क़ीमतों का असर हटा देता है। Inflation मतलब क़ीमतें बढ़ना: CPI देखता है shoppers क्या देते हैं, WPI wholesale क़ीमतें देखता है।",
+      "Budget सरकार का साल भर का income और ख़र्च का plan है। जब ख़र्च income से ज़्यादा हो, वो gap fiscal deficit है, जो उधार से भरा जाता है। GST goods और services पर एक tax है जो centre और states में बाँटता है।",
+      "Money market short-term उधार के लिए है (दिनों से एक साल तक), जैसे T-bills; capital market long-term पैसे के लिए, जैसे shares और bonds. SEBI share market का referee है; RBI banks का referee है।",
+      "ख़ास banks ख़ास sectors की मदद करते हैं: NABARD farmers और गाँव के लिए, SIDBI छोटे industries के लिए, EXIM Bank exporters के लिए। IMF और World Bank जैसी global bodies देशों की मदद करती हैं; Basel में BIS 'central banks का central bank' है।",
+      "Schemes के static facts (साल, benefit) एक बार सीख सकते हो। Current affairs रोज़ बदलते हैं, इसलिए आदत बनाओ: 30 minute newspaper, fixed headings वाली GA notebook, और monthly revision capsule."
+    ],
+    "remember": [
+      "GNP = GDP + NFIA. NNP = GNP − depreciation. CPI → NSO (RBI target); WPI → Office of Economic Adviser. Real ≈ nominal − inflation.",
+      "Art. 112 = Annual Financial Statement. FD = expenditure − (revenue + non-debt capital receipts). PD = FD − interest. GST 1 July 2017, 101st Amendment, Council Art. 279A.",
+      "T-bills 91/182/364 दिन। SEBI 1988 (statutory 1992). BSE 1875 Sensex 30; NSE 1992 Nifty 50. IPO = primary market.",
+      "NABARD 1982 Mumbai; SIDBI 1990 Lucknow; EXIM 1982. IMF/WB Washington; WTO Geneva 1995; ADB Manila; AIIB Beijing; NDB Shanghai; BIS Basel.",
+      "PM-KISAN ₹6,000/साल (3 × ₹2,000). PM-JAY ₹5 lakh. Digital India 2015, Startup India 2016. Current affairs के पिछले 6 महीने सबसे ज़रूरी।"
+    ]
+  },
+  "ga-insurance": {
+    "notes": [
+      "Insurance के principles: utmost good faith (uberrimae fidei), insurable interest, indemnity (life insurance के लिए नहीं), contribution, subrogation, proximate cause, loss minimisation.",
+      "Life insurance types: term (सिर्फ़ risk cover, सबसे सस्ता), endowment (cover + savings), whole life, money-back, ULIP (market-linked), annuity/pension. General insurance: health, motor (Motor Vehicles Act 1988 के under third-party cover compulsory), fire, marine, crop, travel.",
+      "History: LIC 1 September 1956 को LIC Act 1956 के under बना (HQ Mumbai; May 2022 में list हुआ). General insurance GIBNA Act 1972 से nationalise हुआ (GIC Re reinsurer). IRDAI IRDA Act 1999 के under बना (HQ Hyderabad) insurance को regulate और promote करने के लिए।",
+      "Key terms: premium, sum assured, policyholder, nominee, maturity, surrender value, claim-settlement ratio, reinsurance (insurers का insurance), bancassurance (banks के through insurance बेचना), free-look period (अब नए policies के लिए 30 दिन), grace period, insurance ombudsman (Insurance Ombudsman Rules 2017).",
+      "Social-security schemes: PMJJBY (₹2 lakh life cover, साल का premium ₹436, age 18–50), PMSBY (₹2 lakh accidental death cover, ₹20 साल, age 18–70), PM Fasal Bima Yojana (crop insurance, 2016), Ayushman भारत PM-JAY (₹5 lakh health cover), Atal Pension Yojana.",
+      "Insurance exams के लिए financial-market awareness: mutual funds (NAV, SIP, SEBI regulate करता है), bonds और debentures, IPO, primary vs secondary market, stock indices (Sensex, Nifty), NPS (PFRDA). Insurance में FDI limit 74% से 100% की तरफ़ बढ़ी — exam से पहले current limit confirm करो।"
+    ],
+    "simple": [
+      "Insurance बहुत लोगों का risk बाँटना है: हर एक थोड़ा देता है, और जिनके साथ बुरा होता है उन्हें वापस मिलता है। Principles इसे fair बनाते हैं — सच बोलो (utmost good faith), सिर्फ़ वही insure करो जिसका नुक़सान हो सकता है (insurable interest), और सिर्फ़ अपना नुक़सान वापस लो, profit नहीं (indemnity — life के लिए नहीं).",
+      "Life insurance 1956 में nationalise हुआ जब LIC बना; general insurance 1972 में। Private companies 1999 के बाद वापस आई, जब sector को Hyderabad से regulate करने के लिए IRDAI बना।",
+      "Insurance की अपनी शब्दावली है: premium जो आप देते हो, sum assured जिसका वादा है, nominee जिसे मिलता है, surrender value जो जल्दी छोड़ने पर मिलती है, और free-look period नए policy को लौटाने देता है।",
+      "सरकार banks के through सस्ते safety nets देती है: PMJJBY (₹436 साल में ₹2 lakh life cover) और PMSBY (सिर्फ़ ₹20 साल में ₹2 lakh accident cover), साथ में pensions (APY) और crop insurance (PMFBY)."
+    ],
+    "remember": [
+      "Principles: good faith, insurable interest, indemnity (life नहीं), contribution, subrogation, proximate cause. Third-party motor cover compulsory (MV Act 1988).",
+      "LIC 1 Sept 1956 (Mumbai), IPO May 2022. GIBNA 1972, GIC Re = reinsurer. IRDA Act 1999, IRDAI Hyderabad. Malhotra Committee 1993.",
+      "Free-look 30 दिन। Grace 30 दिन (monthly 15). Reinsurance = insurer का insurance. Bancassurance = banks insurance बेचते हैं। Ombudsman Rules 2017.",
+      "PMJJBY ₹2 lakh, ₹436, age 18–50. PMSBY ₹2 lakh, ₹20, age 18–70. APY ₹1,000–5,000 pension (PFRDA). PMFBY 2% kharif, 1.5% rabi."
+    ]
   }
 };

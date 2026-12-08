@@ -32,7 +32,7 @@ export function CutoffCard({ examId }: { examId: ExamId }) {
         {c.passing.map((x, i) => <li key={i} className="flex gap-2"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent/10 text-[12px] font-bold text-accent">{i + 1}</span><span>{L(x)}</span></li>)}
       </ol>
 
-      <h3 className="mb-2 text-[16px] font-bold">{t("Your target to get selected", "चयन के लिए आपका लक्ष्य")} — <span className="text-accent">{CATEGORY_LABEL[mine]}</span></h3>
+      {c.targets.length > 0 && <h3 className="mb-2 text-[16px] font-bold">{t("Your target to get selected", "चयन के लिए आपका लक्ष्य")} — <span className="text-accent">{CATEGORY_LABEL[mine]}</span></h3>}
       <div className="mb-4 grid gap-3 md:grid-cols-2">
         {c.targets.map((x) => (
           <div key={x.stage} className="rounded-xl border border-ok/40 bg-ok/5 p-3">

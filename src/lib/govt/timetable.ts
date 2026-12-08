@@ -13,7 +13,7 @@ import { LESSON_LINKS } from "@/content/govt/links/lessons";
 import { LESSON_STEPS } from "@/content/govt/lessons";
 import { SUBJECT, TOPIC, type SubjectId } from "@/content/govt/topics";
 import { addDays } from "@/lib/schedule/dates";
-import { courseInfo, dailyPaper, dateOfStudyDay, mockTask, paper1Paper, planDay, prelimsPaper, revisionChapters, studyDayNumber, type CourseInfo, type CoursePhase, type GovtDay, type GovtSettings, type GovtTask } from "./plan";
+import { courseInfo, dailyPaper, dateOfStudyDay, mockTask, paper1Paper, planDay, prelimsPaper, revisionChapters, studyDayNumber, type CourseInfo, type CoursePhase, type GovtDay, type GovtSettings, type GovtTask, planExams, planTopics } from "./plan";
 
 export type Track = "prelims" | "mains";
 export type TTPoint = { text: string; sub?: string[]; href?: string };
@@ -24,6 +24,18 @@ export type DayTimetable = {
   date: string; n: number; course: CourseInfo; phase: CoursePhase; phaseDay: number; phaseTitle: string; phaseNote: string;
   hours: 4 | 5 | 6; prelims: Session; mains: Session; day: GovtDay;
 };
+
+/** Tab names for the exams being prepared together (main exam's names; the others are mentioned in "covers"). */
+export function trackLabelsFor(s: Pick<GovtSettings, "exam" | "also">): Record<Track, { label: string; covers: string }> {
+  const base = trackLabels(s.exam);
+  const others = planExams(s).slice(1);
+  if (!others.length) return base;
+  const net = others.includes("ugc-net-cs") && s.exam !== "ugc-net-cs";
+  return {
+    prelims: { label: net ? `${base.prelims.label} + Paper 1` : base.prelims.label, covers: `${base.prelims.covers}${net ? " + UGC NET Paper 1" : ""} — also for ${others.map((e) => EXAM[e].short).join(", ")}` },
+    mains: { label: base.mains.label, covers: `${base.mains.covers} — merged syllabus of ${planExams(s).map((e) => EXAM[e].short).join(" + ")}` },
+  };
+}
 
 /** Tab names per exam. */
 export function trackLabels(exam: ExamId): Record<Track, { label: string; covers: string }> {
@@ -118,7 +130,7 @@ export function buildTimetable(s: GovtSettings, date: string, opts: { weak?: str
   const r = REV[hours];
   const n = day.n;
   const exam = EXAM[s.exam];
-  const all = examTopics(s.exam);
+  const all = planTopics(s);
   const bySubj = (subj: SubjectId) => all.filter((t) => t.subject === subj).map((t) => t.topicId);
   const quant = bySubj("quant"), reason = bySubj("reasoning"), eng = bySubj("english"), p1 = bySubj("paper1");
   const find = (k: GovtTask["kind"]) => day.tasks.filter((t) => t.kind === k);
@@ -128,7 +140,7 @@ export function buildTimetable(s: GovtSettings, date: string, opts: { weak?: str
   const dayAt = (k: number) => (k >= 1 ? planDay(s, dateOfStudyDay(s, k)) : null);
   const prev = dayAt(n - 1);
   const learnedBefore = [...new Set(Array.from({ length: Math.min(n - 1, 45) }, (_, i) => dayAt(n - 1 - i)?.topicIds ?? []).flat())];
-  const labels = trackLabels(s.exam);
+  const labels = trackLabelsFor(s);
 
   /* ---------------- Prelims session ---------------- */
   const P: Draft[] = [];
@@ -144,9 +156,10 @@ export function buildTimetable(s: GovtSettings, date: string, opts: { weak?: str
       if (P.length === 1) P.push({ key: "analysis", icon: "🔍", title: "Revise your weakest topics", minutes: 0, points: [{ text: "Re-take the quizzes you scored lowest on" }] });
     }
   } else if (day.phase === "learn" && day.weekly) {
-    const paper = p1.length ? paper1Paper(s, date) : prelimsPaper(s, date);
-    P.push({ key: "rev", icon: "🔁", title: "Warm-up revision", minutes: r, points: [{ text: p1.length ? "Read this week's Paper 1 notes (facts, years, names)" : "Read this week's formula-notebook pages for Quant, Reasoning and English" }] });
-    P.push({ key: "weekly", icon: "🏆", title: `Weekly ${labels.prelims.label} test`, minutes: paper.test!.minutes + 5, points: [{ text: paper.title, href: testHref(paper), sub: p1.length ? ["Questions from every Paper 1 unit", "No negative marking"] : ["10 questions from each section", "Timed, with negative marking"] }] });
+    const p1Main = s.exam === "ugc-net-cs";
+    const paper = p1Main ? paper1Paper(s, date) : prelimsPaper(s, date);
+    P.push({ key: "rev", icon: "🔁", title: "Warm-up revision", minutes: r, points: [{ text: p1Main ? "Read this week's Paper 1 notes (facts, years, names)" : "Read this week's formula-notebook pages for Quant, Reasoning and English" }] });
+    P.push({ key: "weekly", icon: "🏆", title: `Weekly ${labels.prelims.label} test`, minutes: paper.test!.minutes + 5, points: [{ text: paper.title, href: testHref(paper), sub: p1Main ? ["Questions from every Paper 1 unit", "No negative marking"] : ["10 questions from each section", "Timed, with negative marking"] }] });
     P.push({ key: "analysis", icon: "🔍", title: "Analysis + weakest-section practice", minutes: 0, points: [{ text: "Which section scored lowest? Practise 15 more questions of it", href: opts.weak?.[0] ? topicTest(opts.weak[0]) : undefined }, { text: "Update the mistake notebook" }] });
   } else {
     P.push({
@@ -282,7 +295,7 @@ const stepCache = new Map<string, DaySteps>();
 
 /** Tick ids of every step of course day n, per session (cached — they depend only on the plan settings). */
 export function daySteps(s: GovtSettings, n: number): DaySteps {
-  const key = `${s.exam}|${s.start}|${s.restDay}|${s.pace ?? 1}|${s.hours ?? 5}|${s.startTime ?? ""}|${s.examDate ?? ""}|${s.mainsDate ?? ""}|${n}`;
+  const key = `${planExams(s).join("+")}|${s.start}|${s.restDay}|${s.pace ?? 1}|${s.hours ?? 5}|${s.startTime ?? ""}|${s.examDate ?? ""}|${s.mainsDate ?? ""}|${n}`;
   const hit = stepCache.get(key);
   if (hit) return hit;
   const r = computeDaySteps(s, n);

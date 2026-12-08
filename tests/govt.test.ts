@@ -189,7 +189,7 @@ describe("study book", () => {
   });
   it("hides exams the student is not eligible for (M.Sc. CS → no ISRO)", () => {
     const ids = checkEligibility({ degree: "msc-cs", category: "obc-ncl", tenth: 55, twelfth: 56, grad: 60, percent: 70 }, "2026-12-03").filter((e) => e.status !== "not-eligible").map((e) => e.examId);
-    expect(ids).toEqual(["ibps-so-it", "gate-cse", "ugc-net-cs"]);
+    expect(ids).toEqual(["ibps-so-it", "gate-cse", "ugc-net-cs", "ibps-po", "sbi-so-it", "lic-aao"]);
   });
 });
 

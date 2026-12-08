@@ -854,5 +854,123 @@ export const LESSON_LINKS_SYLLABUS: Record<string, LessonLinks[]> = {
     "site": "IndiaBix"
    }
   }
+ ],
+ "ga-banking": [
+  {
+   "q": "reserve bank of india functions",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Reserve_Bank_of_India",
+    "title": "Reserve Bank of India",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "monetary policy committee repo crr slr",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Monetary_Policy_Committee_(India)",
+    "title": "Monetary Policy Committee (India)",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "types of banks in india",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Banking_in_India",
+    "title": "Banking in India",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "npa basel iii dicgc",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Non-performing_asset",
+    "title": "Non-performing asset",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "upi neft rtgs imps",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Unified_Payments_Interface",
+    "title": "Unified Payments Interface",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "ga-economy": [
+  {
+   "q": "gdp inflation cpi wpi india",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Economy_of_India",
+    "title": "Economy of India",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "union budget fiscal deficit gst",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Union_budget_of_India",
+    "title": "Union budget of India",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "sebi stock exchange money market",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Securities_and_Exchange_Board_of_India",
+    "title": "Securities and Exchange Board of India",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "nabard sidbi imf world bank",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/National_Bank_for_Agriculture_and_Rural_Development",
+    "title": "NABARD",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "government schemes pm kisan",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Pradhan_Mantri_Kisan_Samman_Nidhi",
+    "title": "Pradhan Mantri Kisan Samman Nidhi",
+    "site": "Wikipedia"
+   }
+  }
+ ],
+ "ga-insurance": [
+  {
+   "q": "principles of insurance types",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Insurance_in_India",
+    "title": "Insurance in India",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "lic irdai history",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Life_Insurance_Corporation",
+    "title": "Life Insurance Corporation",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "insurance terms reinsurance",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Reinsurance",
+    "title": "Reinsurance",
+    "site": "Wikipedia"
+   }
+  },
+  {
+   "q": "pmjjby pmsby schemes",
+   "article": {
+    "url": "https://en.wikipedia.org/wiki/Pradhan_Mantri_Jeevan_Jyoti_Bima_Yojana",
+    "title": "Pradhan Mantri Jeevan Jyoti Bima Yojana",
+    "site": "Wikipedia"
+   }
+  }
  ]
 };

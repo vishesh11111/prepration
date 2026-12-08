@@ -31,6 +31,7 @@ const BY_SUBJECT: Record<string, Playlist[]> = {
   english: [P("PLhrnHPBcOqMkf0Cm5J9CTDVLyRMTjPUIU", "Dear Sir", "English Grammar Course", "hi")],
   graphics: [P("PLxCzCOWd7aiH2neELedJ9eXc8iR49oNVV", GS, "Computer Graphics (Complete Playlist)", "hi")],
   paper1: [P("PLk8aZZBNGpbliq2_j6Rsm9v3Xyp9I3Ags", "PW UGC NET", "UGC NET Paper 1 Complete Course", "hi")],
+  ga: [P("PLAr0hfIonl-GidmJdHm1GWVgAPcyjJN9b", "Career Definer", "Bank Mains Exam 2026 Preparation", "hi")],
 };
 
 const BY_TOPIC: Record<string, Playlist[]> = {

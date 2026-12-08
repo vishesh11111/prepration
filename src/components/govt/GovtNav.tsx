@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { useT } from "@/components/Prefs";
 import { GovtLangSwitch } from "./GovtLang";
+import { ExamPicker } from "./ExamPicker";
 
 type Item = { href: string; icon: string; en: string; hi: string; purpose: [string, string]; match?: string[] };
 
@@ -15,7 +16,7 @@ const ITEMS: Item[] = [
   { href: "/govt/notebook", icon: "📒", en: "Notebook", hi: "नोटबुक", purpose: ["What to write in your notebook for each chapter — most important points, formulas and exam traps.", "हर अध्याय के लिए नोटबुक में क्या लिखें — सबसे ज़रूरी बातें, सूत्र और परीक्षा के जाल।"] },
   { href: "/govt/series", icon: "🎯", en: "Tests", hi: "टेस्ट", purpose: ["Numbered tests in the real exam pattern, topic tests and full mocks.", "असली परीक्षा पैटर्न में क्रमांकित टेस्ट, टॉपिक टेस्ट और पूरे मॉक।"], match: ["/govt/test"] },
   { href: "/govt/syllabus", icon: "📚", en: "Syllabus", hi: "सिलेबस", purpose: ["Exam pattern and how many questions come from each topic — study the HIGH ones first.", "परीक्षा पैटर्न और हर टॉपिक से कितने प्रश्न आते हैं — ज़्यादा वाले पहले पढ़ें।"] },
-  { href: "/govt/eligibility", icon: "🪪", en: "Eligibility", hi: "पात्रता", purpose: ["Which exams you can take, age limits with OBC-NCL relaxation, and the best order to attempt them.", "आप कौन-सी परीक्षाएँ दे सकते हैं, OBC-NCL छूट के साथ आयु सीमा, और किस क्रम में दें।"] },
+  { href: "/govt/eligibility", icon: "🧭", en: "Job plan & eligibility", hi: "Job plan और पात्रता", purpose: ["Your 2027 job plan: which exams to prepare together, when they happen, salaries, and how long you stay eligible.", "आपका 2027 job plan: कौन-से exams साथ में तैयार करने हैं, कब होते हैं, salary, और कब तक eligible रहोगे।"] },
 ];
 
 function activeItem(path: string) {
@@ -49,6 +50,7 @@ export function GovtNav() {
           })}
         </ol>
       </nav>
+      <ExamPicker />
       <p className="mt-2 flex items-start gap-2 rounded-xl bg-accent/5 px-3 py-2 text-[14px] leading-6 text-fg/85 ring-1 ring-accent/15">
         <span aria-hidden>💡</span><span>{t(cur.purpose[0], cur.purpose[1])}</span>
       </p>

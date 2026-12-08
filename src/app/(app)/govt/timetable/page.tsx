@@ -9,7 +9,7 @@ import { TodayMarksStrip } from "@/components/govt/Cutoffs";
 import { localToday, useGovt } from "@/components/govt/common";
 import { EXAM } from "@/content/govt/exams";
 import { courseInfo, dateOfStudyDay, topicStats, type CoursePhase, type GovtSettings } from "@/lib/govt/plan";
-import { blockTickId, buildTimetable, courseDays, courseProgress, daySteps, studyDateFrom, trackLabels, type Session, type Track, type TTPoint } from "@/lib/govt/timetable";
+import { blockTickId, buildTimetable, courseDays, courseProgress, daySteps, studyDateFrom, trackLabelsFor, type Session, type Track, type TTPoint } from "@/lib/govt/timetable";
 import { diffDays } from "@/lib/schedule/dates";
 
 const pretty = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -98,7 +98,7 @@ export default function TimetablePage() {
     setSaving(true); setErr(undefined);
     try { await g.saveSettings({ ...s, ...patch }); } catch (e) { setErr(e); } finally { setSaving(false); }
   };
-  const labels = trackLabels(s.exam);
+  const labels = trackLabelsFor(s);
   const hours = s.hours ?? 5;
   const openN = prog!.n;
   const finished = cur > course.total;

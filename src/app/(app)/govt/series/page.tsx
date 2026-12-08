@@ -9,6 +9,9 @@ import { useGovt } from "@/components/govt/common";
 import { EXAM } from "@/content/govt/exams";
 import { GOVT_QUESTIONS } from "@/content/govt/questions";
 import { testSeries, type SeriesTest } from "@/lib/govt/series";
+import { planExams } from "@/lib/govt/plan";
+import { Tabs } from "@/components/ui";
+import type { ExamId } from "@/content/govt/exams";
 
 export default function SeriesPage() {
   const t = useT();
@@ -16,7 +19,10 @@ export default function SeriesPage() {
   const g = useGovt();
   const s = g.data?.settings;
   const [open, setOpen] = useState<string | null>(null);
-  const groups = useMemo(() => (s ? testSeries(s.exam) : []), [s]);
+  const exams = useMemo(() => (s ? planExams(s) : []), [s]);
+  const [tab, setTab] = useState<ExamId | null>(null);
+  const examId = tab && exams.includes(tab) ? tab : exams[0];
+  const groups = useMemo(() => (s && examId ? testSeries(examId, s.exam) : []), [s, examId]);
   const best = useMemo(() => {
     const m = new Map<string, { best: number; tries: number }>();
     for (const a of g.data?.attempts ?? []) {
@@ -31,7 +37,7 @@ export default function SeriesPage() {
   if (!g.data) return g.error ? <ErrorText error={g.error} /> : <Loading />;
   if (!s) return <div className="mx-auto max-w-2xl"><PageHeader title={t("Test series", "टेस्ट सीरीज़")} /><Card><p className="text-sm">{t("Create your plan first on the Govt exam prep page.", "पहले सरकारी परीक्षा तैयारी पेज पर प्लान बनाइए।")}</p><Link href="/govt" className="mt-2 inline-block text-accent hover:underline">{t("Go to Govt exam prep", "सरकारी परीक्षा तैयारी")} →</Link></Card></div>;
 
-  const exam = EXAM[s.exam];
+  const exam = EXAM[examId ?? s.exam];
   const all = groups.flatMap((x) => x.tests);
   const taken = all.filter((x) => best.has(x.id));
   const avg = taken.length ? Math.round(taken.reduce((a, x) => a + best.get(x.id)!.best, 0) / taken.length) : null;
@@ -57,6 +63,7 @@ export default function SeriesPage() {
     <div className="mx-auto max-w-4xl space-y-5">
       <PageHeader title={t(`${exam.short} test series`, `${exam.short} टेस्ट सीरीज़`)} subtitle={t(`${all.length} numbered tests in the official pattern + a topic test for every chapter. ${GOVT_QUESTIONS.length}+ written questions in ${typeCount} formats, plus fresh Quant/Reasoning questions every time.`, `आधिकारिक पैटर्न में ${all.length} क्रमांकित टेस्ट + हर अध्याय का टॉपिक टेस्ट।`)} />
 
+      {exams.length > 1 && <Tabs value={examId!} onChange={(v) => { setTab(v); setOpen(null); }} options={exams.map((e) => ({ value: e, label: EXAM[e].short }))} />}
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-border bg-panel p-4"><div className="text-xs text-muted">{t("Tests taken", "दिए गए टेस्ट")}</div><div className="text-2xl font-bold">{taken.length} / {all.length}</div><ProgressBar value={(taken.length / Math.max(1, all.length)) * 100} tone="ok" /></div>
         <div className="rounded-2xl border border-border bg-panel p-4"><div className="text-xs text-muted">{t("Average best score", "औसत सर्वश्रेष्ठ स्कोर")}</div><div className="text-2xl font-bold">{avg === null ? "—" : `${avg}%`}</div><div className="text-xs text-muted">{t("Aim for 70%+ consistently", "लगातार 70%+ का लक्ष्य")}</div></div>

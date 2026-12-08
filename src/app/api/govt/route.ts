@@ -14,6 +14,7 @@ const TASK = "govt:t:";
 
 const settingsSchema = z.object({
   exam: z.string().refine((e) => e in EXAM, "Unknown exam"),
+  also: z.array(z.string().refine((e) => e in EXAM, "Unknown exam")).max(6).optional(),
   start: z.string().refine(isValidDate),
   examDate: z.union([z.literal(""), z.string().refine(isValidDate)]).optional(),
   restDay: z.number().int().min(0).max(6).nullable(),

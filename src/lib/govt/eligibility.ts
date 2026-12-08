@@ -115,6 +115,22 @@ export function checkEligibility(p: Profile, today: string): Eligibility[] {
     }
     out.push({ examId: "isro-cs", status, ageRule: `Up to 28 years (+${r} for your category) on the closing date.`, headline: status === "eligible" ? "You are eligible" : "Not eligible for you", reasons });
   }
+  // ---------------- Age-limited officer exams (Bank PO, SBI SO Systems, LIC AAO)
+  const officer = (examId: ExamId, lower: number, md: string, degreeOk: boolean, degreeText: string, noDegreeText: string) => {
+    const reasons: string[] = [degreeOk ? degreeText : noDegreeText];
+    let status: Eligibility["status"] = degreeOk ? "eligible" : "not-eligible";
+    const upper = 30 + r;
+    let lastYear: number | undefined;
+    if (p.dob && status === "eligible") {
+      lastYear = lastCycle(p.dob, md, lower, upper, year);
+      if (lastYear === undefined) { status = "not-eligible"; reasons.push(`Age limit ${lower}–${upper} (with your category relaxation) is crossed for upcoming cycles.`); }
+      else reasons.push(`By age you can apply in every cycle up to the ${lastYear} notification (age ${lower}–${upper}${r ? ` with +${r} years ${p.category === "obc-ncl" ? "OBC-NCL" : "category"} relaxation` : ""}).`);
+    }
+    out.push({ examId, status, lastYear, ageRule: `${lower}–30 years (+${r} for your category → up to ${upper}), counted on the cut-off date in the notification.`, headline: status === "eligible" ? "You are eligible" : degreeOk ? "Not eligible by age" : "Not eligible", reasons });
+  };
+  officer("ibps-po", 20, "08-01", true, "Any graduate can apply — your degree qualifies (SBI PO asks 21–30; RRB PO 18–30).", "");
+  officer("sbi-so-it", 21, "04-01", isPG(p.degree) || p.degree === "btech-cs", "B.E./B.Tech, MCA or M.Sc./M.Tech in CS/IT qualifies for Assistant Manager (Systems).", "A B.Sc./BCA alone does not qualify for SBI Assistant Manager (Systems).");
+  officer("lic-aao", 21, "08-01", true, "Any graduate can apply for the Generalist post — your degree qualifies.", "");
   return out;
 }
 
