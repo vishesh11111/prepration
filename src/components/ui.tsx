@@ -10,10 +10,10 @@ export function Button({ variant = "primary", size = "md", className, ...p }: Bu
     <button
       {...p}
       className={clsx(
-        "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-        size === "sm" ? "h-8 px-2.5 text-xs" : "h-9 px-3.5 text-sm",
-        variant === "primary" && "bg-accent text-accent-fg hover:opacity-90",
-        variant === "secondary" && "border border-border bg-panel hover:bg-panel-2",
+        "inline-flex items-center justify-center gap-1.5 rounded-xl font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.98]",
+        size === "sm" ? "h-8 px-3 text-xs" : "h-10 px-4 text-sm",
+        variant === "primary" && "bg-brand shadow-brand hover:brightness-105",
+        variant === "secondary" && "border border-border bg-panel shadow-sm hover:border-accent/50 hover:bg-panel-2",
         variant === "ghost" && "hover:bg-panel-2",
         variant === "danger" && "bg-bad text-white hover:opacity-90",
         className,
@@ -40,10 +40,10 @@ export function LinkButton({ href, children, variant = "secondary", className }:
 export function Card({ title, actions, children, className, listen = true }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; listen?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   return (
-    <section ref={ref} className={clsx("rounded-lg border border-border bg-panel p-4", className)}>
+    <section ref={ref} className={clsx("rounded-2xl border border-border bg-panel p-4 shadow-[var(--shadow-sm)] sm:p-5", className)}>
       {(title || actions) && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          {title && <h2 className="flex items-center gap-1 text-sm font-semibold">{title}{listen && <ListenElementButton target={ref} />}</h2>}
+          {title && <h2 className="flex items-center gap-1 text-[15px] font-semibold">{title}{listen && <ListenElementButton target={ref} />}</h2>}
           {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
         </div>
       )}
@@ -56,7 +56,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">{title}</h1>
         {subtitle && <p className="mt-1 max-w-3xl text-sm text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -86,22 +86,22 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-const inputCls = "w-full rounded-md border border-border bg-panel px-2.5 py-1.5 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20";
-export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={clsx(inputCls, "h-9", p.className)} />;
+const inputCls = "w-full rounded-xl border border-border bg-panel px-3 py-1.5 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20";
+export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={clsx(inputCls, "h-10", p.className)} />;
 export const Textarea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={clsx(inputCls, "min-h-24", p.className)} />;
-export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={clsx(inputCls, "h-9", p.className)} />;
+export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={clsx(inputCls, "h-10", p.className)} />;
 
 export function ProgressBar({ value, tone = "accent" }: { value: number; tone?: "accent" | "ok" | "warn" }) {
   return (
     <div className="h-2 w-full overflow-hidden rounded-full bg-panel-2" role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}>
-      <div className={clsx("h-full rounded-full", tone === "ok" ? "bg-ok" : tone === "warn" ? "bg-warn" : "bg-accent")} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+      <div className={clsx("h-full rounded-full", tone === "ok" ? "bg-ok" : tone === "warn" ? "bg-warn" : "bg-brand")} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
     </div>
   );
 }
 
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-border bg-panel p-3">
+    <div className="rounded-2xl border border-border bg-panel p-3.5 shadow-[var(--shadow-sm)]">
       <div className="text-xs text-muted">{label}</div>
       <div className="mt-1 text-xl font-semibold tabular-nums">{value}</div>
       {hint && <div className="mt-0.5 text-xs text-muted">{hint}</div>}
@@ -111,14 +111,14 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
 
 export function Tabs<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[] }) {
   return (
-    <div className="mb-4 flex flex-wrap gap-1 border-b border-border" role="tablist">
+    <div className="-mx-1 mb-4 flex gap-1 overflow-x-auto border-b border-border px-1 [scrollbar-width:thin]" role="tablist">
       {options.map((o) => (
         <button
           key={o.value}
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={clsx("-mb-px border-b-2 px-3 py-2 text-sm", value === o.value ? "border-accent font-medium text-fg" : "border-transparent text-muted hover:text-fg")}
+          className={clsx("-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm", value === o.value ? "border-accent font-semibold text-accent" : "border-transparent text-muted hover:text-fg")}
         >
           {o.label}
         </button>

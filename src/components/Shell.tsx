@@ -40,18 +40,18 @@ const NAV_HI: Record<string, string> = {
 /** Header switches: interface language, voice gender and speaking speed. */
 function LangVoiceControls() {
   const { prefs, setPrefs } = usePrefs();
-  const seg = (on: boolean) => clsx("px-2 py-1 text-xs", on ? "bg-accent text-accent-fg" : "hover:bg-panel-2");
+  const seg = (on: boolean) => clsx("px-2.5 py-1.5 text-xs font-semibold", on ? "bg-brand" : "hover:bg-panel-2");
   return (
     <div className="flex flex-wrap items-center gap-1.5" data-no-read>
-      <div className="flex overflow-hidden rounded-md border border-border" role="group" aria-label="Language / भाषा">
+      <div className="flex overflow-hidden rounded-lg border border-border" role="group" aria-label="Language / भाषा">
         <button className={seg(prefs.lang === "en")} onClick={() => setPrefs({ lang: "en" })} aria-pressed={prefs.lang === "en"} title="The whole app in English">EN</button>
         <button className={seg(prefs.lang === "hi")} onClick={() => setPrefs({ lang: "hi" })} aria-pressed={prefs.lang === "hi"} title="हिंदी + English: पूरी app हिंदी में, technical terms English में">हिंदी<span className="hidden @xl:inline"> + EN</span></button>
       </div>
-      <div className="flex overflow-hidden rounded-md border border-border" role="group" aria-label="Voice / आवाज़">
+      <div className="hidden overflow-hidden rounded-lg border border-border @2xl:flex" role="group" aria-label="Voice / आवाज़">
         <button className={seg(prefs.gender === "female")} onClick={() => setPrefs({ gender: "female" })} aria-pressed={prefs.gender === "female"} title="Female voice / महिला आवाज़" aria-label={prefs.lang === "hi" ? "महिला आवाज़" : "Female voice"}>👩<span className="hidden @xl:inline"> {prefs.lang === "hi" ? "महिला" : "Female"}</span></button>
         <button className={seg(prefs.gender === "male")} onClick={() => setPrefs({ gender: "male" })} aria-pressed={prefs.gender === "male"} title="Male voice / पुरुष आवाज़" aria-label={prefs.lang === "hi" ? "पुरुष आवाज़" : "Male voice"}>👨<span className="hidden @xl:inline"> {prefs.lang === "hi" ? "पुरुष" : "Male"}</span></button>
       </div>
-      <select aria-label="Speaking speed / बोलने की गति" className="hidden rounded-md border border-border bg-panel px-1 py-1 text-xs @xl:block" value={prefs.rate} onChange={(e) => setPrefs({ rate: Number(e.target.value) })}>
+      <select aria-label="Speaking speed / बोलने की गति" className="hidden rounded-lg border border-border bg-panel px-1 py-1 text-xs @3xl:block" value={prefs.rate} onChange={(e) => setPrefs({ rate: Number(e.target.value) })}>
         {[0.75, 0.85, 0.95, 1.05, 1.2].map((r) => <option key={r} value={r}>{r === 0.95 ? "1×" : `${r}×`}</option>)}
       </select>
     </div>
@@ -65,7 +65,7 @@ export function ThemeToggle() {
   }, []);
   return (
     <button
-      className="rounded-md border border-border px-2 py-1 text-xs hover:bg-panel-2"
+      className="rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-panel-2"
       onClick={() => {
         const next = !dark;
         setDark(next);
@@ -112,10 +112,13 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <div className={clsx("min-h-screen lg:grid md:items-start", cols)}>
-      <aside className={clsx("no-print fixed inset-y-0 left-0 z-30 w-60 overflow-y-auto border-r border-border bg-panel p-3 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
-        <Link href={main.home} className="mb-4 block px-2">
-          <div className="text-sm font-semibold">{main.icon} {main.id === "germany-it" ? "Germany IT Career Academy" : t(main.name, main.hi)}</div>
-          <div className="text-xs text-muted">{main.id === "germany-it" ? t("10-month job readiness", "10 महीने में जॉब की तैयारी") : main.id === "govt" && govtExams.length ? `🎯 ${govtExams.join(" + ")}` : t("Your main course", "आपका मुख्य कोर्स")}</div>
+      <aside className={clsx("no-print fixed inset-y-0 left-0 z-30 w-[17rem] max-w-[85vw] overflow-y-auto border-r border-border bg-panel p-3 shadow-xl transition-transform lg:w-60 lg:shadow-none lg:sticky lg:top-0 lg:h-screen lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
+        <Link href={main.home} className="mb-4 flex items-center gap-2.5 rounded-xl px-2 py-1.5">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-lg shadow-brand">{main.icon}</span>
+          <span className="min-w-0">
+          <div className="font-display text-[14.5px] font-bold leading-tight">{main.id === "germany-it" ? "Germany IT Career Academy" : t(main.name, main.hi)}</div>
+          <div className="truncate text-xs text-muted">{main.id === "germany-it" ? t("10-month job readiness", "10 महीने में जॉब की तैयारी") : main.id === "govt" && govtExams.length ? `🎯 ${govtExams.join(" + ")}` : t("Your main course", "आपका मुख्य कोर्स")}</div>
+          </span>
         </Link>
         <nav aria-label="Main">
           {navGroups.map((g) => (
@@ -127,7 +130,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
                 </Link>
               )}
               {g.items.map(([href, label]) => (
-                <Link key={href} href={href} className={clsx("block rounded-md px-2 py-1.5 text-sm", active(href) ? "bg-accent/10 font-medium text-accent" : "hover:bg-panel-2")}>
+                <Link key={href} href={href} className={clsx("block rounded-lg px-2.5 py-1.5 text-sm transition", active(href) ? "bg-brand-soft font-semibold text-accent ring-1 ring-accent/25" : "text-fg/85 hover:bg-panel-2 hover:text-fg")}>
                   {hi(label)}
                 </Link>
               ))}
@@ -143,15 +146,15 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       </aside>
       {open && <div className="fixed inset-0 z-20 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />}
       <div className="@container min-w-0">
-        <header className="no-print sticky top-0 z-10 flex min-h-[45px] flex-wrap items-center justify-between gap-2 border-b border-border bg-bg/90 px-4 py-2 backdrop-blur">
-          <button className="rounded-md border border-border px-2 py-1 text-sm lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">☰<span className="hidden @md:inline"> {t("Menu", "मेन्यू")}</span></button>
+        <header className="no-print sticky top-0 z-10 flex min-h-[52px] items-center justify-between gap-1.5 border-b border-border bg-panel/85 px-3 py-2 backdrop-blur-md sm:gap-2 sm:px-4">
+          <button className="rounded-lg border border-border px-2.5 py-1.5 text-sm lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">☰<span className="hidden @md:inline"> {t("Menu", "मेन्यू")}</span></button>
           <div className="flex-1" />
           <LangVoiceControls />
           <ReadPageButton />
           <ThemeToggle />
           <AccountMenu />
         </header>
-        <main className={clsx("mx-auto px-4 py-6", path?.startsWith("/calendar") || path?.startsWith("/earth") || path?.startsWith("/galaxy") || path?.startsWith("/science") ? "max-w-none" : "max-w-6xl")}>{children}</main>
+        <main className={clsx("mx-auto px-3 py-5 sm:px-5 sm:py-6", path?.startsWith("/calendar") || path?.startsWith("/earth") || path?.startsWith("/galaxy") || path?.startsWith("/science") ? "max-w-none" : "max-w-6xl")}>{children}</main>
       </div>
       {askPanel}
       <MiniPlayer />

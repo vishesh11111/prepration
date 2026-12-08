@@ -107,7 +107,7 @@ export function ReadPageButton() {
   return (
     <button
       data-no-read
-      className={clsx("rounded-md border px-2 py-1 text-xs font-medium", active ? "border-accent bg-accent text-accent-fg" : "border-accent/40 bg-accent/10 text-accent hover:bg-accent/20")}
+      className={clsx("rounded-lg border px-2.5 py-1.5 text-xs font-semibold", active ? "border-accent bg-accent text-accent-fg" : "border-accent/40 bg-accent/10 text-accent hover:bg-accent/20")}
       onClick={() => {
         if (active) { stop(); return; }
         const blocks = readableBlocks();

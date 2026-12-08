@@ -30,7 +30,7 @@ export function GovtNav() {
   return (
     <div className="mb-5 print:hidden">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-[14px] font-semibold text-muted">🇮🇳 {t("Government exam preparation", "सरकारी परीक्षा की तैयारी")}</div>
+        <div className="text-[14px] font-semibold text-muted">🏛️ {t("Government exam preparation", "सरकारी परीक्षा की तैयारी")}</div>
         <GovtLangSwitch />
       </div>
       <nav aria-label={t("Govt exam sections", "सरकारी परीक्षा के भाग")} className="-mx-1 mt-2 overflow-x-auto px-1 pb-1">

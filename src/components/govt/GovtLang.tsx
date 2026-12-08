@@ -39,7 +39,7 @@ export function GovtLangSwitch() {
     { v: "hi", label: "हिंदी + English", title: "पूरी app में हिंदी, technical terms English में" },
   ];
   return (
-    <div className="inline-flex items-center gap-2 text-[13px] print:hidden">
+    <div className="hidden items-center gap-2 text-[13px] sm:inline-flex print:hidden">
       <span className="text-muted">{en ? "Language" : "भाषा"}:</span>
       <div className="inline-flex overflow-hidden rounded-lg ring-1 ring-border">
         {opts.map((o) => {

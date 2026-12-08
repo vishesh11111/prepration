@@ -41,7 +41,7 @@ export const KIND_STYLE: Record<GovtTask["kind"], { icon: string; label: string;
   weekly: { icon: "🏆", label: "Weekly exam", hi: "साप्ताहिक परीक्षा", tone: "bg-rose-500/15 text-rose-700 dark:text-rose-300 ring-rose-500/40" },
   mock: { icon: "🎯", label: "Full mock", hi: "पूरा मॉक", tone: "bg-rose-600/15 text-rose-700 dark:text-rose-300 ring-rose-600/40" },
   prelims: { icon: "⏱️", label: "Exam-pattern paper", hi: "Exam-pattern पेपर", tone: "bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300 ring-fuchsia-500/40" },
-  paper: { icon: "📄", label: "Daily paper", hi: "रोज़ का पेपर", tone: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 ring-indigo-500/40" },
+  paper: { icon: "📄", label: "Daily paper", hi: "रोज़ का पेपर", tone: "bg-amber-500/15 text-indigo-700 dark:text-indigo-300 ring-indigo-500/40" },
   paper1: { icon: "🎓", label: "Paper 1", hi: "पेपर 1", tone: "bg-amber-500/15 text-amber-800 dark:text-amber-300 ring-amber-500/40" },
 };
 

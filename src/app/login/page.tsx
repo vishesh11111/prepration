@@ -37,10 +37,13 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="bg-brand-soft flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm">
-        <h1 className="mb-1 text-xl font-semibold">Germany IT Career Academy</h1>
-        <p className="mb-4 text-sm text-muted">Sign in to continue your programme.</p>
+        <div className="mb-5 text-center">
+          <span className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-brand text-2xl shadow-brand">🎓</span>
+          <h1 className="text-2xl font-bold">Germany IT Career Academy</h1>
+          <p className="mt-1 text-sm text-muted">Sign in to continue your preparation.</p>
+        </div>
         <Card>
           <form onSubmit={submit} className="space-y-3">
             <Field label="Email"><Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></Field>

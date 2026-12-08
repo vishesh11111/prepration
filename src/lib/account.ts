@@ -18,9 +18,9 @@ export type Course = {
 };
 
 export const COURSES: Course[] = [
-  { id: "govt", name: "Government job preparation", hi: "सरकारी नौकरी की तैयारी", icon: "🇮🇳", home: "/govt", groups: ["Govt exams"],
+  { id: "govt", name: "Government job preparation", hi: "सरकारी नौकरी की तैयारी", icon: "🏛️", home: "/govt", groups: ["Govt exams"],
     desc: "IBPS, SBI, SSC, Railway, UGC NET, GATE — exams chosen for your profile, daily timetable, chapters, tests.", descHi: "IBPS, SBI, SSC, Railway, UGC NET, GATE — आपकी profile के हिसाब से exams, रोज़ का timetable, chapters, tests." },
-  { id: "germany-it", name: "Germany IT job (10-month programme)", hi: "जर्मनी IT जॉब (10 महीने का प्रोग्राम)", icon: "🇩🇪", home: "/dashboard", groups: ["Today", "Learn", "Build", "Progress", "Career"],
+  { id: "germany-it", name: "Germany IT job (10-month programme)", hi: "जर्मनी IT जॉब (10 महीने का प्रोग्राम)", icon: "💻", home: "/dashboard", groups: ["Today", "Learn", "Build", "Progress", "Career"],
     desc: "Software-engineering curriculum, coding practice, system design, CV and visa steps for a job in Germany.", descHi: "Software-engineering curriculum, coding practice, system design, CV और visa के steps — जर्मनी में नौकरी के लिए।" },
   { id: "english", name: "English course (Hindi → fluent)", hi: "अंग्रेज़ी कोर्स (हिंदी → धाराप्रवाह)", icon: "🗣️", home: "/english/course", groups: ["Languages"],
     desc: "Spoken and written English from Hindi, with a daily study plan and mock interviews.", descHi: "हिंदी से बोलने और लिखने वाली अंग्रेज़ी, रोज़ के study plan और mock interviews के साथ।" },

@@ -250,7 +250,7 @@ export default function TimetablePage() {
               <span className="w-20 shrink-0 text-xs text-muted">{d.n < openN ? <span className="text-ok">✓ {t("done", "पूरा")}</span> : short(dateFor(d.n))}</span>
               <span className={clsx("shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ring-1", PHASE_STYLE[d.phase].chip)}>{d.weekly && d.phase === "learn" ? t("Test", "टेस्ट") : t(PHASE_STYLE[d.phase].label, PHASE_STYLE[d.phase].hi)}</span>
               <span className="min-w-0 truncate">{L(d.headline)}</span>
-              {d.n === openN && <span className="ml-auto shrink-0 text-xs font-semibold text-accent">▶ {t("open now", "अभी खुला")}</span>}
+              {d.n === openN && <span className="ml-auto shrink-0 text-xs font-semibold text-accent">▶<span className="hidden sm:inline"> {t("open now", "अभी खुला")}</span></span>}
             </button>
           ))}
         </div>
