@@ -44,8 +44,8 @@ function LangVoiceControls() {
   return (
     <div className="flex flex-wrap items-center gap-1.5" data-no-read>
       <div className="flex overflow-hidden rounded-md border border-border" role="group" aria-label="Language / भाषा">
-        <button className={seg(prefs.lang === "en")} onClick={() => setPrefs({ lang: "en" })} aria-pressed={prefs.lang === "en"}>EN</button>
-        <button className={seg(prefs.lang === "hi")} onClick={() => setPrefs({ lang: "hi" })} aria-pressed={prefs.lang === "hi"}>हिंदी</button>
+        <button className={seg(prefs.lang === "en")} onClick={() => setPrefs({ lang: "en" })} aria-pressed={prefs.lang === "en"} title="The whole app in English">EN</button>
+        <button className={seg(prefs.lang === "hi")} onClick={() => setPrefs({ lang: "hi" })} aria-pressed={prefs.lang === "hi"} title="हिंदी + English: पूरी app हिंदी में, technical terms English में">हिंदी<span className="hidden @xl:inline"> + EN</span></button>
       </div>
       <div className="flex overflow-hidden rounded-md border border-border" role="group" aria-label="Voice / आवाज़">
         <button className={seg(prefs.gender === "female")} onClick={() => setPrefs({ gender: "female" })} aria-pressed={prefs.gender === "female"} title="Female voice / महिला आवाज़" aria-label={prefs.lang === "hi" ? "महिला आवाज़" : "Female voice"}>👩<span className="hidden @xl:inline"> {prefs.lang === "hi" ? "महिला" : "Female"}</span></button>
