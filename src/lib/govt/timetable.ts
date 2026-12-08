@@ -276,3 +276,70 @@ export function courseDayFor(s: GovtSettings, date: string): number {
 }
 
 export const blockTickId = (date: string, track: Track, key: string) => `tt:${date}:${track === "prelims" ? "p" : "m"}:${key}`;
+
+type DaySteps = { date: string; prelims: string[]; mains: string[]; all: string[] };
+const stepCache = new Map<string, DaySteps>();
+
+/** Tick ids of every step of course day n, per session (cached — they depend only on the plan settings). */
+export function daySteps(s: GovtSettings, n: number): DaySteps {
+  const key = `${s.exam}|${s.start}|${s.restDay}|${s.pace ?? 1}|${s.hours ?? 5}|${s.startTime ?? ""}|${s.examDate ?? ""}|${s.mainsDate ?? ""}|${n}`;
+  const hit = stepCache.get(key);
+  if (hit) return hit;
+  const r = computeDaySteps(s, n);
+  if (stepCache.size > 2000) stepCache.clear();
+  stepCache.set(key, r);
+  return r;
+}
+
+function computeDaySteps(s: GovtSettings, n: number): DaySteps {
+  const date = dateOfStudyDay(s, n);
+  const tt = buildTimetable(s, date);
+  if (!tt) return { date, prelims: [], mains: [], all: [] };
+  const ids = (ss: Session) => ss.blocks.map((b) => blockTickId(tt.date, ss.track, b.key));
+  const prelims = ids(tt.prelims), mains = ids(tt.mains);
+  return { date, prelims, mains, all: [...prelims, ...mains] };
+}
+
+const restDayOf = (s: GovtSettings, d: string) => s.restDay !== null && s.restDay !== undefined && new Date(d + "T00:00:00Z").getUTCDay() === s.restDay;
+
+/** The k-th study day counted from `from` (k = 0 → `from` itself, or the next study day if `from` is a rest day). */
+export function studyDateFrom(s: GovtSettings, from: string, k: number): string {
+  let d = from, seen = -1;
+  for (let guard = 0; guard < 5000; guard++) {
+    if (!restDayOf(s, d)) { seen++; if (seen === k) return d; }
+    d = addDays(d, 1);
+  }
+  return d;
+}
+
+export type CourseProgress = {
+  /** The open course day: the first day whose steps are not all ticked (total + 1 = course finished). */
+  n: number;
+  total: number;
+  finished: boolean;
+  /** Where the calendar says you should be, for comparison only. */
+  scheduledDay: number;
+  /** >0 = days behind the original schedule, <0 = days ahead. */
+  behind: number;
+  /** When the course ends if you complete one day per study day from today. */
+  projectedEnd: string;
+};
+
+/**
+ * The course moves forward only when you finish a day: day n stays open until every step of
+ * both sessions (Prelims + Mains) is ticked, however many calendar days that takes.
+ */
+export function courseProgress(s: GovtSettings, done: Set<string>, today: string): CourseProgress {
+  const c = courseInfo(s);
+  let n = 1;
+  while (n <= c.total) {
+    const steps = daySteps(s, n).all;
+    if (steps.length && !steps.every((id) => done.has(id))) break;
+    n++;
+  }
+  const finished = n > c.total;
+  const scheduledDay = Math.min(courseDayFor(s, today), c.total + 1);
+  const from = today > c.start ? today : c.start;
+  const projectedEnd = finished ? today : studyDateFrom(s, from, c.total - n);
+  return { n, total: c.total, finished, scheduledDay, behind: finished ? 0 : scheduledDay - n, projectedEnd };
+}

@@ -8,7 +8,8 @@ import { useL } from "@/components/govt/GovtLang";
 import { KindBadge, SubjectDot, localToday, taskHref, useGovt } from "@/components/govt/common";
 import { EXAM, EXAMS, type ExamId } from "@/content/govt/exams";
 import { SUBJECT, TOPIC } from "@/content/govt/topics";
-import { courseInfo, planDay, planRange, topicStats, type GovtSettings } from "@/lib/govt/plan";
+import { courseInfo, dateOfStudyDay, planDay, planRange, topicStats, type GovtSettings } from "@/lib/govt/plan";
+import { courseProgress, daySteps, studyDateFrom } from "@/lib/govt/timetable";
 import { checkEligibility } from "@/lib/govt/eligibility";
 import { coachNotes, readiness } from "@/lib/govt/coach";
 import { DEFAULT_PROFILE, EligibilityCards, ProfileForm, RecommendedPath } from "@/components/govt/Profile";
@@ -117,14 +118,20 @@ export default function GovtDashboard() {
 
   const view = useMemo(() => {
     if (!s) return null;
-    const todayPlan = planDay(s, today);
-    const upcoming = planRange(s, addDays(today, 1), addDays(today, 14));
-    const past = planRange(s, s.start, addDays(today, -1));
+    // the open course day = first day whose timetable steps are not all ticked (it does not move with the calendar)
+    const prog = courseProgress(s, g.done, today);
+    const openDate = prog.finished ? null : dateOfStudyDay(s, prog.n);
+    const todayPlan = openDate ? planDay(s, openDate) : null;
+    const from = today > s.start ? today : s.start;
+    const upcoming = Array.from({ length: Math.max(0, Math.min(14, prog.total - prog.n)) }, (_, i) => prog.n + 1 + i)
+      .map((k) => ({ ...planDay(s, dateOfStudyDay(s, k))!, expected: studyDateFrom(s, from, k - prog.n) }));
+    const past = prog.n > 1 ? planRange(s, s.start, dateOfStudyDay(s, prog.n - 1)) : [];
+    const steps = prog.finished ? null : daySteps(s, prog.n);
     const pastTasks = past.flatMap((d) => d.tasks);
     const backlog = pastTasks.filter((x) => !g.done.has(x.id));
     const doneCount = pastTasks.length - backlog.length + (todayPlan?.tasks.filter((x) => g.done.has(x.id)).length ?? 0);
     const totalSoFar = pastTasks.length + (todayPlan?.tasks.length ?? 0);
-    return { todayPlan, upcoming, backlog, doneCount, totalSoFar, round: courseInfo(s) };
+    return { todayPlan, upcoming, backlog, doneCount, totalSoFar, round: courseInfo(s), prog, steps };
   }, [s, today, g.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (g.error) return <ErrorText error={g.error} />;
@@ -164,15 +171,24 @@ export default function GovtDashboard() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="text-[13px] font-semibold text-accent">{exam.name}</div>
-            <h1 className="mt-0.5 text-2xl font-bold sm:text-3xl">{v.todayPlan ? t(`Day ${v.todayPlan.n} of ${v.round.total}`, `दिन ${v.todayPlan.n} / ${v.round.total}`) : today < s.start ? t("Your plan has not started yet", "आपका प्लान अभी शुरू नहीं हुआ") : t("Rest day", "छुट्टी का दिन")}</h1>
+            <h1 className="mt-0.5 text-2xl font-bold sm:text-3xl">{v.prog.finished ? t("Course complete 🎉", "कोर्स पूरा 🎉") : t(`Day ${v.prog.n} of ${v.round.total}`, `दिन ${v.prog.n} / ${v.round.total}`)}</h1>
             <div className="mt-1 text-[15px] text-fg/80">{prettyDate(today)}{daysLeft !== null && daysLeft >= 0 && <> · <b>{t(`${daysLeft} days left`, `${daysLeft} दिन बाकी`)}</b> {t("to the exam", "परीक्षा में")}</>}</div>
+            {!v.prog.finished && <div className={clsx("mt-1 text-[13.5px] font-medium", v.prog.behind > 0 ? "text-warn" : "text-ok")}>{v.prog.behind > 0 ? t(`${v.prog.behind} day(s) behind the original plan — the course waits for you; expected finish ${prettyDate(v.prog.projectedEnd)}`, `मूल प्लान से ${v.prog.behind} दिन पीछे — कोर्स आपका इंतज़ार करता है; अनुमानित समाप्ति ${prettyDate(v.prog.projectedEnd)}`) : t(`On schedule ✓ · expected finish ${prettyDate(v.prog.projectedEnd)}`, `प्लान के अनुसार ✓ · अनुमानित समाप्ति ${prettyDate(v.prog.projectedEnd)}`)}</div>}
           </div>
           <Button variant="secondary" onClick={() => setEditing(true)}>⚙ {t("Change plan", "प्लान बदलें")}</Button>
         </div>
-        {todayTasks.length > 0 && (
-          <div className="mt-4">
-            <div className="mb-1 flex justify-between text-[14px]"><span>{t("Today's work done", "आज का काम पूरा")}</span><b className="tabular-nums">{todayDone} / {todayTasks.length}</b></div>
-            <ProgressBar value={(todayDone / todayTasks.length) * 100} tone="ok" />
+        {v.steps && v.steps.all.length > 0 && (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {([["prelims", v.steps.prelims], ["mains", v.steps.mains]] as const).map(([k, ids]) => {
+              const d = ids.filter((id) => g.done.has(id)).length;
+              return (
+                <div key={k}>
+                  <div className="mb-1 flex justify-between text-[14px]"><span>{k === "prelims" ? t("Prelims session steps", "प्रीलिम्स सत्र के चरण") : t("Mains session steps", "मेन्स सत्र के चरण")}</span><b className="tabular-nums">{d} / {ids.length}</b></div>
+                  <ProgressBar value={(d / Math.max(1, ids.length)) * 100} tone="ok" />
+                </div>
+              );
+            })}
+            <p className="text-[13px] text-muted sm:col-span-2">🔒 {t(`Day ${v.prog.n + 1} opens only after every step of both sessions is ticked in the timetable.`, `दिन ${v.prog.n + 1} तभी खुलेगा जब समय-सारणी में दोनों सत्रों के सारे चरण टिक हो जाएँ।`)}</p>
           </div>
         )}
         <div className="mt-4 flex flex-wrap gap-2">
@@ -184,7 +200,7 @@ export default function GovtDashboard() {
       {/* 1. today's work */}
       <Sec n={1} title={<>{t("Today's work — do it in this order", "आज का काम — इसी क्रम में करें")} {v.todayPlan?.weekly && <Badge tone="bad">{t("Weekly exam day", "साप्ताहिक परीक्षा दिवस")}</Badge>} {v.todayPlan?.sectional && <Badge tone="warn">{t("Subject tests today", "आज विषय टेस्ट")}</Badge>}</>}>
         {!v.todayPlan ? (
-          <p className="text-[15px] text-muted">{today < s.start ? t(`Your plan starts on ${prettyDate(s.start)}.`, `आपका प्लान ${prettyDate(s.start)} से शुरू होगा।`) : t("Rest day — relax, or clear any backlog below.", "छुट्टी का दिन — आराम करें, या नीचे का बचा काम पूरा करें।")}</p>
+          <p className="text-[15px] text-muted">{v.prog.finished ? t("You have finished the whole course — keep taking full mocks until the exam.", "आपने पूरा कोर्स कर लिया — परीक्षा तक पूरे मॉक देते रहें।") : t("No separate tasks today — follow the timetable.", "आज अलग से कोई काम नहीं — समय-सारणी के अनुसार चलें।")}</p>
         ) : (
           <ol className="space-y-2.5">
             {todayTasks.map((x, i) => {
@@ -286,11 +302,11 @@ export default function GovtDashboard() {
         {more === "next" && (
           <div className="table-wrap">
             <table>
-              <thead><tr><th>{t("Date", "तारीख")}</th><th>{t("Day", "दिन")}</th><th>{t("Chapter", "अध्याय")}</th><th>{t("Tests", "टेस्ट")}</th></tr></thead>
+              <thead><tr><th>{t("Expected date", "अनुमानित तारीख")}</th><th>{t("Day", "दिन")}</th><th>{t("Chapter", "अध्याय")}</th><th>{t("Tests", "टेस्ट")}</th></tr></thead>
               <tbody>
                 {v.upcoming.map((d) => (
                   <tr key={d.date}>
-                    <td className="whitespace-nowrap">{new Date(d.date + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</td>
+                    <td className="whitespace-nowrap">{new Date(d.expected + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</td>
                     <td className="tabular-nums">{d.n}</td>
                     <td>{d.topicId ? <Link href={`/govt/learn/${d.topicId}`} className="inline-flex items-center gap-1.5 hover:text-accent hover:underline"><SubjectDot id={TOPIC[d.topicId]!.subject} />{TOPIC[d.topicId]!.name}</Link> : <span className="text-muted">—</span>}</td>
                     <td><div className="flex flex-wrap gap-1">{[...new Set(d.tasks.filter((x) => x.kind === "sectional" || x.kind === "weekly" || x.kind === "mock").map((x) => x.kind))].map((k) => { const list = d.tasks.filter((x) => x.kind === k); return <span key={k} className="inline-flex items-center gap-1"><KindBadge kind={k} />{list.length > 1 && <span className="text-[12px] text-muted">×{list.length}</span>}</span>; })}</div></td>

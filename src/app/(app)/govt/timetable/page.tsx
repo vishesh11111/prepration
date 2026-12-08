@@ -8,7 +8,7 @@ import { useL } from "@/components/govt/GovtLang";
 import { localToday, useGovt } from "@/components/govt/common";
 import { EXAM } from "@/content/govt/exams";
 import { courseInfo, dateOfStudyDay, topicStats, type CoursePhase, type GovtSettings } from "@/lib/govt/plan";
-import { blockTickId, buildTimetable, courseDayFor, courseDays, trackLabels, type Session, type Track, type TTPoint } from "@/lib/govt/timetable";
+import { blockTickId, buildTimetable, courseDays, courseProgress, daySteps, studyDateFrom, trackLabels, type Session, type Track, type TTPoint } from "@/lib/govt/timetable";
 import { diffDays } from "@/lib/schedule/dates";
 
 const pretty = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -28,7 +28,7 @@ function PointText({ p }: { p: TTPoint }) {
   return <Link href={p.href} className="text-accent hover:underline">{L(p.text)} →</Link>;
 }
 
-function SessionView({ session, date, done, toggle }: { session: Session; date: string; done: Set<string>; toggle: (id: string, v: boolean) => void }) {
+function SessionView({ session, date, done, toggle, locked }: { session: Session; date: string; done: Set<string>; toggle: (id: string, v: boolean) => void; locked?: boolean }) {
   const t = useT();
   const L = useL();
   return (
@@ -52,7 +52,7 @@ function SessionView({ session, date, done, toggle }: { session: Session; date: 
                     </li>
                   ))}
                 </ol>
-                <button onClick={() => toggle(id, !isDone)} className={clsx("mt-3 rounded-md px-3 py-1.5 text-sm font-medium ring-1 print:hidden", isDone ? "ring-border hover:bg-panel-2" : "bg-ok text-white ring-ok hover:opacity-90")}>{isDone ? t("✓ Done (undo)", "✓ पूरा (वापस लें)") : t(`Mark step ${r.n} done`, `चरण ${r.n} पूरा करें`)}</button>
+                {locked ? <div className="mt-3 inline-flex rounded-md bg-panel-2 px-3 py-1.5 text-sm text-muted print:hidden">🔒 {t("Locked — finish the open day first", "बंद — पहले खुला दिन पूरा करें")}</div> : <button onClick={() => toggle(id, !isDone)} className={clsx("mt-3 rounded-md px-3 py-1.5 text-sm font-medium ring-1 print:hidden", isDone ? "ring-border hover:bg-panel-2" : "bg-ok text-white ring-ok hover:opacity-90")}>{isDone ? t("✓ Done (undo)", "✓ पूरा (वापस लें)") : t(`Mark step ${r.n} done`, `चरण ${r.n} पूरा करें`)}</button>}
               </div>
             </div>
           </li>
@@ -74,7 +74,9 @@ export default function TimetablePage() {
   const [showAll, setShowAll] = useState(false);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<unknown>();
-  useEffect(() => { if (s && n === null) setN(courseDayFor(s, today)); }, [s, n, today]);
+  const prog = useMemo(() => (s ? courseProgress(s, new Set(g.data?.done ?? []), today) : null), [s, g.data?.done, today]);
+  // open the day you are on (the first unfinished one) — it never moves just because the date changed
+  useEffect(() => { if (prog && n === null) setN(Math.min(prog.n, prog.total)); }, [prog, n]);
   const weak = useMemo(() => topicStats(g.data?.attempts ?? []).filter((x) => x.weak).sort((a, b) => a.percent - b.percent).map((x) => x.topicId), [g.data?.attempts]);
   const days = useMemo(() => (s ? courseDays(s) : []), [s]);
   const cur = n ?? 1;
@@ -97,11 +99,17 @@ export default function TimetablePage() {
   };
   const labels = trackLabels(s.exam);
   const hours = s.hours ?? 5;
-  const todayN = courseDayFor(s, today);
+  const openN = prog!.n;
   const finished = cur > course.total;
+  const locked = cur > openN;
+  const curSteps = daySteps(s, Math.min(cur, course.total));
+  const curComplete = curSteps.all.length > 0 && curSteps.all.every((id) => g.done.has(id));
+  const justFinished = curComplete && cur === openN - 1;
+  const dateFor = (k: number) => studyDateFrom(s, today > course.start ? today : course.start, Math.max(0, k - openN));
+  const ahead = openN - 1 - prog!.scheduledDay;
   const session = tt ? (tab === "prelims" ? tt.prelims : tt.mains) : null;
   const doneIn = (ss: Session) => (tt ? ss.blocks.filter((b) => g.done.has(blockTickId(tt.date, ss.track, b.key))).length : 0);
-  const daysLeftToExam = s.examDate ? diffDays(s.examDate, course.ends) : null; // >0 → course ends before the exam
+  const daysLeftToExam = s.examDate ? diffDays(s.examDate, prog!.projectedEnd) : null; // >0 → course ends before the exam
   const seg = (k: number) => `${(k / course.total) * 100}%`;
 
   return (
@@ -115,11 +123,13 @@ export default function TimetablePage() {
       <div className="rounded-2xl border border-border bg-panel p-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wide text-muted">{t("Your course", "आपका कोर्स")}</div>
-            <div className="text-2xl font-bold">{finished ? t("Course complete 🎉", "कोर्स पूरा 🎉") : t(`Day ${cur} of ${course.total}`, `दिन ${cur} / ${course.total}`)}</div>
+            <div className="text-[13px] font-semibold text-muted">{t("Your course", "आपका कोर्स")}</div>
+            <div className="text-2xl font-bold">{prog!.finished ? t("Course complete 🎉", "कोर्स पूरा 🎉") : t(`Day ${openN} of ${course.total}`, `दिन ${openN} / ${course.total}`)}</div>
+            <div className="mt-0.5 text-[13px] text-muted">{t(`${openN - 1} days completed · the next day opens only when all of today's steps are ticked`, `${openN - 1} दिन पूरे · अगला दिन तभी खुलेगा जब आज के सारे चरण टिक हों`)}</div>
           </div>
           <div className="text-right text-sm">
-            <div>{t("Starts", "शुरू")} <b>{short(course.start)}</b> · {t("ends", "ख़त्म")} <b>{short(course.ends)}</b></div>
+            <div>{t("Expected finish", "अनुमानित समाप्ति")} <b>{short(prog!.projectedEnd)}</b></div>
+            {!prog!.finished && (prog!.behind > 0 ? <div className="text-xs font-medium text-warn">{t(`${prog!.behind} day(s) behind the original plan — no problem, just continue from Day ${openN}`, `मूल प्लान से ${prog!.behind} दिन पीछे — कोई बात नहीं, दिन ${openN} से आगे बढ़ें`)}</div> : ahead > 0 ? <div className="text-xs font-medium text-ok">{t(`${ahead} day(s) ahead of the plan 💪`, `प्लान से ${ahead} दिन आगे 💪`)}</div> : <div className="text-xs font-medium text-ok">{t("On schedule ✓", "प्लान के अनुसार ✓")}</div>)}
             {daysLeftToExam !== null && <div className={clsx("text-xs", daysLeftToExam >= 0 ? "text-ok" : "text-bad")}>{daysLeftToExam >= 0 ? t(`✓ Ends ${daysLeftToExam} days before your ${s.exam === "ibps-so-it" ? "Prelims" : "exam"}`, `✓ परीक्षा से ${daysLeftToExam} दिन पहले ख़त्म`) : t(`⚠ Ends ${-daysLeftToExam} days AFTER your exam — choose 2 chapters a day (fast track) on the dashboard, or study more days a week`, `⚠ परीक्षा के ${-daysLeftToExam} दिन बाद ख़त्म — डैशबोर्ड पर फ़ास्ट ट्रैक चुनें`)}</div>}
           </div>
         </div>
@@ -127,7 +137,7 @@ export default function TimetablePage() {
           <div className={PHASE_STYLE.learn.bar} style={{ width: seg(course.learnDays) }} />
           <div className={PHASE_STYLE.revise.bar} style={{ width: seg(course.revisionDays) }} />
           <div className={PHASE_STYLE.mock.bar} style={{ width: seg(course.mockDays) }} />
-          {!finished && <div className="absolute top-0 h-3 w-1 -translate-x-1/2 rounded bg-fg ring-2 ring-panel" style={{ left: `${((cur - 0.5) / course.total) * 100}%` }} />}
+          {!finished && <div className="absolute top-0 h-3 w-1 -translate-x-1/2 rounded bg-fg ring-2 ring-panel" style={{ left: `${((Math.min(openN, course.total) - 0.5) / course.total) * 100}%` }} />}
         </div>
         <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
           <div><span className="font-semibold text-sky-700 dark:text-sky-300">1. {t("Learning", "सीखना")}</span><div className="text-muted">{t(`Days 1–${course.learnDays}: all ${course.topics} chapters`, `दिन 1–${course.learnDays}: सभी ${course.topics} अध्याय`)}</div></div>
@@ -162,10 +172,10 @@ export default function TimetablePage() {
         <Button variant="secondary" disabled={cur <= 1} onClick={() => setN(Math.max(1, cur - 1))}>← {t("Previous day", "पिछला दिन")}</Button>
         <div className="flex-1 text-center">
           <select value={Math.min(cur, course.total)} onChange={(e) => setN(Number(e.target.value))} className="h-9 max-w-full rounded-md border border-border bg-bg px-2 text-sm font-semibold">
-            {days.map((d) => <option key={d.n} value={d.n}>{t(`Day ${d.n} of ${course.total}`, `दिन ${d.n}/${course.total}`)} · {short(d.date)}{d.n === todayN ? " · " + t("today", "आज") : ""}</option>)}
+            {days.map((d) => <option key={d.n} value={d.n}>{t(`Day ${d.n} of ${course.total}`, `दिन ${d.n}/${course.total}`)}{d.n < openN ? " ✓" : d.n === openN ? " · " + t("open now", "अभी खुला") : " 🔒"}</option>)}
           </select>
         </div>
-        {cur !== todayN && todayN <= course.total && <Button variant="secondary" onClick={() => setN(todayN)}>{t("Today", "आज")}</Button>}
+        {cur !== openN && openN <= course.total && <Button variant="secondary" onClick={() => setN(openN)}>{t("Open day", "खुला दिन")}</Button>}
         <Button variant="secondary" disabled={cur >= course.total} onClick={() => setN(Math.min(course.total, cur + 1))}>{t("Next day", "अगला दिन")} →</Button>
       </div>
 
@@ -180,12 +190,19 @@ export default function TimetablePage() {
         </Card>
       ) : (
         <>
+          {justFinished && (
+            <div className="rounded-2xl border-2 border-ok/50 bg-ok/10 p-4 print:hidden">
+              <div className="text-lg font-bold">🎉 {t(`Day ${cur} complete!`, `दिन ${cur} पूरा!`)}</div>
+              <p className="mt-1 text-[15px]">{openN <= course.total ? t(`Day ${openN} is now open. Start it now if you have energy left, or tomorrow — it will wait for you.`, `दिन ${openN} अब खुल गया है। ऊर्जा बची है तो अभी शुरू करें, वरना कल — यह आपका इंतज़ार करेगा।`) : t("You have finished the whole course!", "आपने पूरा कोर्स कर लिया!")}</p>
+              {openN <= course.total && <Button className="mt-3" onClick={() => { setN(openN); setTab("prelims"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{t(`Start Day ${openN}`, `दिन ${openN} शुरू करें`)} →</Button>}
+            </div>
+          )}
           {/* day header */}
           <div className="rounded-2xl border border-border bg-gradient-to-br from-accent/10 to-transparent p-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-fg">{t(`Day ${tt.n} of ${course.total}`, `दिन ${tt.n}/${course.total}`)}</span>
               <span className={clsx("rounded-full px-2 py-0.5 text-xs font-medium ring-1", PHASE_STYLE[tt.phase].chip)}>{L(tt.phaseTitle)}</span>
-              <span className="text-sm font-medium">{pretty(tt.date)}{tt.date === today && <span className="ml-1.5 text-accent">· {t("today", "आज")}</span>}</span>
+              <span className="text-sm font-medium">{cur < openN ? <span className="text-ok">✓ {t("Completed", "पूरा हुआ")}</span> : cur === openN ? <span className="text-accent">▶ {t("Do this today", "आज यही करें")}</span> : <span className="text-muted">🔒 {t(`Opens after Day ${openN}`, `दिन ${openN} के बाद खुलेगा`)} · {t("expected", "अनुमानित")} {pretty(dateFor(cur))}</span>}</span>
             </div>
             <p className="mt-1.5 text-sm leading-6">{L(tt.phaseNote)}</p>
             <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
@@ -211,7 +228,8 @@ export default function TimetablePage() {
                 <span className="font-semibold">{t(`${session.label} session — ${session.blocks.length} steps`, `${session.label} सत्र — ${session.blocks.length} चरण`)}</span>
                 <button onClick={() => window.print()} className="rounded-md px-2 py-1 text-xs ring-1 ring-border hover:bg-panel-2 print:hidden">🖨 {t("Print", "प्रिंट")}</button>
               </div>
-              <SessionView session={session} date={tt.date} done={g.done} toggle={g.toggle} />
+              {locked && <div className="rounded-xl border border-border bg-panel-2 p-3 text-[14.5px]">🔒 {t(`You can read this day, but its steps unlock only after Day ${openN} is complete.`, `आप यह दिन पढ़ सकते हैं, पर इसके चरण दिन ${openN} पूरा होने के बाद ही खुलेंगे।`)} <button onClick={() => setN(openN)} className="font-semibold text-accent underline">{t(`Go to Day ${openN}`, `दिन ${openN} पर जाएँ`)}</button></div>}
+              <SessionView session={session} date={tt.date} done={g.done} toggle={g.toggle} locked={locked} />
               {tab === "prelims" && (
                 <div className="flex justify-center print:hidden"><Button onClick={() => { setTab("mains"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{t(`☕ 30-min break, then the ${tt.mains.label} session (${tt.mains.start}) →`, `☕ 30 मिनट ब्रेक, फिर ${tt.mains.label} सत्र (${tt.mains.start}) →`)}</Button></div>
               )}
@@ -223,13 +241,13 @@ export default function TimetablePage() {
       {/* all days */}
       <Card title={t(`All ${course.total} days of the course`, `कोर्स के सभी ${course.total} दिन`)} listen={false}>
         <div className="space-y-1">
-          {(showAll ? days : days.filter((d) => d.n >= Math.max(1, Math.min(cur, course.total) - 2)).slice(0, 10)).map((d) => (
+          {(showAll ? days : days.filter((d) => d.n >= Math.max(1, Math.min(openN, course.total) - 2)).slice(0, 10)).map((d) => (
             <button key={d.n} onClick={() => { setN(d.n); window.scrollTo({ top: 0, behavior: "smooth" }); }} className={clsx("flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-panel-2", d.n === cur && "bg-accent/10")}>
               <span className="w-16 shrink-0 font-semibold tabular-nums">{t(`Day ${d.n}`, `दिन ${d.n}`)}</span>
-              <span className="w-16 shrink-0 text-xs text-muted">{short(d.date)}</span>
+              <span className="w-20 shrink-0 text-xs text-muted">{d.n < openN ? <span className="text-ok">✓ {t("done", "पूरा")}</span> : short(dateFor(d.n))}</span>
               <span className={clsx("shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ring-1", PHASE_STYLE[d.phase].chip)}>{d.weekly && d.phase === "learn" ? t("Test", "टेस्ट") : t(PHASE_STYLE[d.phase].label, PHASE_STYLE[d.phase].hi)}</span>
               <span className="min-w-0 truncate">{L(d.headline)}</span>
-              {d.n === todayN && <span className="ml-auto shrink-0 text-xs text-accent">{t("today", "आज")}</span>}
+              {d.n === openN && <span className="ml-auto shrink-0 text-xs font-semibold text-accent">▶ {t("open now", "अभी खुला")}</span>}
             </button>
           ))}
         </div>
@@ -243,7 +261,7 @@ export default function TimetablePage() {
             t(`Two sessions a day, equal time: ${labels.prelims.label} first (${hm(hours * 30)}), a 30-minute break, then ${labels.mains.label} (${hm(hours * 30)}). Both start with revision.`, `रोज़ दो बराबर सत्र: पहले ${labels.prelims.label}, 30 मिनट ब्रेक, फिर ${labels.mains.label}। दोनों की शुरुआत दोहराव से।`),
             t("Do the steps in order (1 → 2 → 3 …) and tick each one. Phone in another room.", "चरण क्रम से करें और हर एक पर टिक करें। फ़ोन दूसरे कमरे में।"),
             t("Two notebooks: notes (one section per subject) and mistakes (every wrong answer with the correct method).", "दो कॉपियाँ: नोट्स और ग़लतियाँ (हर ग़लत उत्तर का सही तरीक़ा)।"),
-            t("Missed a day? Don't do two days at once — continue with the next day number. The course is a fixed number of days, so you always know how much is left.", "एक दिन छूट गया? दो दिन एक साथ न करें — अगले दिन से आगे बढ़ें।"),
+            t("The course moves only when you finish a day: if you miss a day or cannot complete it, the same day stays open tomorrow. Nothing is skipped — only the finish date moves.", "कोर्स तभी आगे बढ़ता है जब आप दिन पूरा करते हैं: कोई दिन छूट जाए या पूरा न हो, तो वही दिन कल भी खुला रहेगा। कुछ नहीं छूटता — सिर्फ़ समाप्ति की तारीख़ आगे बढ़ती है।"),
             t("Sleep 7 hours. Morning revision + night sleep is how memory gets fixed.", "7 घंटे सोएँ। सुबह दोहराव + रात की नींद से याद पक्की होती है।"),
           ].map((x, i) => <li key={i} className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent/10 text-xs font-semibold text-accent">{i + 1}</span><span>{x}</span></li>)}
         </ol>
