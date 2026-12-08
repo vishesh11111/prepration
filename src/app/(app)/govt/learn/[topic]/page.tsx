@@ -111,7 +111,42 @@ export default function LearnTopicPage({ params }: { params: Promise<{ topic: st
   const prev = pos > 0 ? order[pos - 1] : undefined;
   const examName = s ? planExams(s).map((e) => EXAM[e].short).join(" + ") : "IBPS SO IT";
   const learnedTask = taskId ? g.done.has(taskId) : false;
-  const doubt = () => openAsk(`I am studying "${steps[cur]}" (${topic.name}, ${SUBJECT[topic.subject].name}) for ${examName}. Explain it again in very simple English with a real-life example, then give 3 exam-style MCQs with answers and short explanations.`);
+  /** Ask a doubt: the AI gets the exams, chapter, lesson and the lesson's own text, and answers as an exam teacher. */
+  const doubt = () => {
+    const planned = s ? planExams(s) : [];
+    const weight = usedIn.filter(({ e }) => planned.includes(e.id)).map(({ e }) => topicMarks(e.id, topicId).map((m) => `${e.short}, ${m.stage.split(" (")[0]}: ${m.questions !== null ? `about ${m.questions} questions${m.perQ ? ` × ${m.perQ} marks` : ""}` : `about ${m.marks} marks`}`).join("; ")).filter(Boolean).join(" | ");
+    const clip = (x: string | undefined, n: number) => (x ? (x.length > n ? `${x.slice(0, n)}…` : x) : "");
+    const context = [
+      `I am preparing for: ${examName}.`,
+      `Chapter: ${topic.name} (subject: ${SUBJECT[topic.subject].name}).`,
+      `Lesson ${cur + 1} of ${steps.length}: ${steps[cur]}.`,
+      weight ? `How this chapter is asked: ${weight}.` : "",
+      "Lesson text from my course:",
+      easy ? `- In simple words: ${clip(easy.simple, 900)}` : "",
+      sec ? `- Explanation: ${clip(sec.explain, 2600)}` : "",
+      sec?.example ? `- Example: ${clip(sec.example, 500)}` : "",
+      easy?.solved ? `- Solved example: ${clip(easy.solved.problem, 300)} → ${clip(easy.solved.answer, 200)}` : "",
+      easy ? `- Remember: ${easy.remember}` : "",
+    ].filter(Boolean).join(String.fromCharCode(10));
+    const full = "Explain this lesson fully for my exam: simple explanation, deep understanding with a worked exam-style example, what is most important for the exam, what I should write in my notebook, and 3 MCQs to check myself.";
+    openAsk(`${topic.name} — ${t("Lesson", "Lesson")} ${cur + 1}: ${steps[cur]}`, {
+      mode: "exam_doubt",
+      topicId,
+      title: t("Lesson doubt — AI teacher", "Lesson doubt — AI teacher"),
+      subtitle: `${topic.name} · ${t("Lesson", "Lesson")} ${cur + 1}/${steps.length}`,
+      context,
+      autoSend: full,
+      suggestions: [
+        { icon: "📘", en: "Explain this lesson fully (recommended)", hi: "यह lesson पूरा समझाओ (सुझाया गया)", prompt: full },
+        { icon: "🤔", en: "I still don't understand — explain even more simply", hi: "अभी भी समझ नहीं आया — और आसान करके समझाओ", prompt: "I still don't understand. Explain this lesson even more simply, step by step, with a very easy everyday example, then one small solved example." },
+        { icon: "🎯", en: "What is most important for the exam?", hi: "Exam के लिए सबसे ज़रूरी क्या है?", prompt: "What exactly is most important from this lesson for my exam? List facts/formulas, the usual question types, how they are asked and the traps." },
+        { icon: "📒", en: "What should I write in my notebook?", hi: "Notebook में क्या लिखूँ?", prompt: "Give me the exact notebook lines for this lesson: 5–8 short lines (definitions, formulas, mnemonics, one solved line) that I can copy." },
+        { icon: "📝", en: "5 more exam-style MCQs with answers", hi: "5 और exam जैसे MCQs उत्तर के साथ", prompt: "Give me 5 more exam-style MCQs on this lesson, of increasing difficulty, then the answers with a one-line reason each." },
+        { icon: "⚠️", en: "Common mistakes and traps", hi: "आम ग़लतियाँ और traps", prompt: "What are the common mistakes students make in this lesson and the traps in exam questions? Show each with a wrong vs right example." },
+        { icon: "📊", en: "Explain with a table or diagram", hi: "Table या diagram से समझाओ", prompt: "Explain this lesson with a comparison table or a simple diagram, then walk me through it." },
+      ],
+    });
+  };
   const understood = () => {
     g.toggle(stepId(cur), !curDone);
     if (!curDone && cur < steps.length - 1) go(cur + 1);
@@ -133,7 +168,7 @@ export default function LearnTopicPage({ params }: { params: Promise<{ topic: st
       </div>
 
       {chapter && (
-        <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+        <div className="grid gap-4 @3xl:grid-cols-[1fr_340px]">
           <Card title={t("Why this chapter matters", "यह अध्याय क्यों ज़रूरी है")}>
             <p className="text-[15px] leading-7">{chapter.intro}</p>
             <div className="mt-3 grid gap-1.5">
@@ -156,8 +191,8 @@ export default function LearnTopicPage({ params }: { params: Promise<{ topic: st
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[260px_1fr]">
-        <aside className="lg:sticky lg:top-4 lg:self-start">
+      <div className="grid gap-5 @3xl:grid-cols-[260px_1fr]">
+        <aside className="@3xl:sticky @3xl:top-4 @3xl:self-start">
           <div className="rounded-2xl border border-border bg-panel p-3">
             <div className="mb-2 flex items-center justify-between px-1"><span className="text-sm font-semibold">{t("Lessons", "पाठ")}</span><span className="text-xs tabular-nums text-muted">{doneSteps}/{steps.length}</span></div>
             <ProgressBar value={steps.length ? (doneSteps / steps.length) * 100 : 0} tone="ok" />

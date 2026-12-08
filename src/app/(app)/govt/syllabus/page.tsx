@@ -35,7 +35,7 @@ export default function SyllabusPage() {
         return <Tabs value={examId} onChange={setExamId} options={ordered.map((id) => ({ value: id, label: <span>{chosen[0] === id ? "★ " : chosen.includes(id) ? "✓ " : ""}{EXAM[id].short}{!chosen.includes(id) && <span className="ml-1 text-[11px] text-muted">({t("not in plan", "plan में नहीं")})</span>}</span> }))} />;
       })()}
 
-      <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+      <div className="grid gap-4 @3xl:grid-cols-2 [&>*]:min-w-0">
         <Card title={exam.name}>
           <p className="text-sm text-muted">{exam.body} — {exam.post}</p>
           <p className="mt-1 text-xs text-muted">{t("Official site", "आधिकारिक साइट")}: <a className="text-accent underline" href={exam.site.split(" ")[0]} target="_blank" rel="noopener noreferrer">{exam.site}</a></p>

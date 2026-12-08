@@ -17,7 +17,13 @@ import { SaveToNotebook } from "./SaveToNotebook";
  * ==================================================================================== */
 
 /** askPanel: the Ask AI panel element (or null). The Shell places it as the right-hand column of the page grid. */
-type AskCtx = { openAsk: (quote: string) => void; askPanel: ReactNode | null };
+/**
+ * Extra context for the panel: a lesson doubt sends the chapter, lesson and lesson text with every first question,
+ * uses the exam-teacher mode and can start with an automatic first question.
+ */
+export type AskSuggestion = { icon: string; en: string; hi: string; prompt: string };
+export type AskOpts = { title?: string; subtitle?: string; mode?: "ask" | "exam_doubt"; context?: string; autoSend?: string; suggestions?: AskSuggestion[]; topicId?: string };
+type AskCtx = { openAsk: (quote: string, opts?: AskOpts) => void; askPanel: ReactNode | null };
 const AskContext = createContext<AskCtx>({ openAsk: () => {}, askPanel: null });
 export const useAskAI = () => useContext(AskContext);
 
@@ -118,14 +124,14 @@ export function SelectionTools({ children }: { children: ReactNode }) {
   const [sel, setSel] = useState<Sel | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [tr, setTr] = useState<{ x: number; y: number; src: string; text?: string; error?: string; engine?: string; to: "hi" | "en" } | null>(null);
-  const [ask, setAsk] = useState<{ quote: string; key: number } | null>(null);
+  const [ask, setAsk] = useState<{ quote: string; key: number; opts?: AskOpts } | null>(null);
   const hl = useHighlights(path);
   const toolbarRef = useRef<HTMLDivElement>(null);
 
   const flash = (m: string) => { setToast(m); setTimeout(() => setToast(null), 1800); };
-  const openAsk = useCallback((quote: string) => { setAsk({ quote, key: Date.now() }); setSel(null); }, []);
+  const openAsk = useCallback((quote: string, opts?: AskOpts) => { setAsk({ quote, key: Date.now(), opts }); setSel(null); }, []);
   const closeAsk = useCallback(() => setAsk(null), []);
-  const askPanel = ask ? <AskDrawer key={ask.key} quote={ask.quote} onClose={closeAsk} lang={prefs.lang} /> : null;
+  const askPanel = ask ? <AskDrawer key={ask.key} quote={ask.quote} opts={ask.opts} onClose={closeAsk} lang={prefs.lang} /> : null;
 
   useEffect(() => {
     const update = (e: Event) => {
@@ -248,7 +254,17 @@ const SUGGESTIONS: { icon: string; en: string; hi: string; prompt: string }[] = 
 
 type Msg = { role: "user" | "assistant"; content: string; shown?: string };
 
-function AskDrawer({ quote, onClose, lang }: { quote: string; onClose: () => void; lang: "en" | "hi" }) {
+/** Width of the Ask AI column (md+): drag its left edge; remembered on this device. */
+const ASK_MIN = 320;
+const askMax = () => Math.max(ASK_MIN, Math.min(1100, Math.round(window.innerWidth * 0.65)));
+function setAskWidth(w: number, save = true) {
+  const v = Math.max(ASK_MIN, Math.min(askMax(), Math.round(w)));
+  document.documentElement.style.setProperty("--ask-w", `${v}px`);
+  if (save) try { localStorage.setItem("askWidth", String(v)); } catch {}
+  return v;
+}
+
+function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOpts; onClose: () => void; lang: "en" | "hi" }) {
   const t = useT();
   const path = usePathname();
   const { data: status } = useApi<{ enabled: boolean; provider: string; model: string | null }>("/api/ai/status");
@@ -262,7 +278,29 @@ function AskDrawer({ quote, onClose, lang }: { quote: string; onClose: () => voi
   const threadId = useRef(`ask-${Date.now()}`);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const topicId = /^\/lessons\/([\w-]+)/.exec(path)?.[1];
+  const topicId = opts?.topicId ?? /^\/lessons\/([\w-]+)/.exec(path)?.[1];
+  const mode = opts?.mode ?? "ask";
+  const suggestions = opts?.suggestions ?? SUGGESTIONS;
+  const [width, setWidth] = useState(400);
+  // restore the saved width, keep it inside the screen
+  useEffect(() => {
+    let saved = 400;
+    try { saved = Number(localStorage.getItem("askWidth")) || 400; } catch {}
+    setWidth(setAskWidth(saved, false));
+    const onResize = () => setWidth(setAskWidth(parseInt(getComputedStyle(document.documentElement).getPropertyValue("--ask-w")) || 400, false));
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  const startDrag = (e: React.PointerEvent) => {
+    e.preventDefault();
+    const x0 = e.clientX, w0 = width;
+    const move = (ev: PointerEvent) => setWidth(setAskWidth(w0 + (x0 - ev.clientX)));
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); document.body.style.userSelect = ""; };
+    document.body.style.userSelect = "none";
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  const cycleWidth = () => setWidth(setAskWidth(width < 520 ? 560 : width < 740 ? 780 : 400));
 
   useEffect(() => {
     if (window.matchMedia("(min-width: 640px)").matches) inputRef.current?.focus({ preventScroll: true });
@@ -270,6 +308,11 @@ function AskDrawer({ quote, onClose, lang }: { quote: string; onClose: () => voi
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  // a lesson doubt starts with its full explanation right away
+  const autoSent = useRef(false);
+  useEffect(() => {
+    if (opts?.autoSend && !autoSent.current && status?.enabled) { autoSent.current = true; void send(opts.autoSend); }
+  }, [status?.enabled]); // eslint-disable-line react-hooks/exhaustive-deps
   // follow the conversation; on open (no messages yet) stay at the top so the selected text is visible
   useEffect(() => { if (msgs.length || busy) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, busy]);
 
@@ -283,13 +326,15 @@ function AskDrawer({ quote, onClose, lang }: { quote: string; onClose: () => voi
     if (!q || busy) return;
     const first = msgs.length === 0;
     const content = first
-      ? `I selected this text on the page "${document.title}" (${path}):\n"""\n${quote}\n"""\n\nMy question: ${q}\n\n${langInstr}`
+      ? opts?.context
+        ? `${opts.context}\n\nMy doubt: ${q}\n\n${langInstr}`
+        : `I selected this text on the page "${document.title}" (${path}):\n"""\n${quote}\n"""\n\nMy question: ${q}\n\n${langInstr}`
       : `${q}\n\n${langInstr}`;
     setMsgs((m) => [...m, { role: "user", content, shown: q }]);
     setInput("");
     setBusy(true); setErr(null);
     try {
-      const r = await api<{ reply: string }>("/api/ai/chat", { body: { threadId: threadId.current, mode: "ask", message: content, topicId, lang: answerLang } });
+      const r = await api<{ reply: string }>("/api/ai/chat", { body: { threadId: threadId.current, mode, message: content, topicId, lang: answerLang } });
       setMsgs((m) => [...m, { role: "assistant", content: r.reply }]);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -315,27 +360,40 @@ function AskDrawer({ quote, onClose, lang }: { quote: string; onClose: () => voi
       <div className="no-print fixed inset-0 z-[77] bg-black/30 md:hidden" onClick={onClose} aria-hidden />
       <aside
         role="complementary"
-        aria-label={t("Ask AI about the selected text", "चुने गए टेक्स्ट के बारे में AI से पूछें")}
+        aria-label={opts?.context ? t("AI teacher for this lesson", "इस lesson के लिए AI teacher") : t("Ask AI about the selected text", "चुने गए टेक्स्ट के बारे में AI से पूछें")}
         data-no-read
         className={clsx(
           // < lg (1024px): slides in from the right like the mobile sidebar (400px; full width on phones), full height
-          "no-print ask-from-right fixed inset-y-0 right-0 z-[78] flex h-dvh w-full flex-col bg-panel shadow-[0_0_40px_rgba(0,0,0,0.25)] sm:w-[400px] sm:border-l sm:border-border",
+          "no-print ask-from-right fixed inset-y-0 right-0 z-[78] flex h-dvh w-full flex-col bg-panel shadow-[0_0_40px_rgba(0,0,0,0.25)] sm:w-[min(var(--ask-w),100vw)] sm:border-l sm:border-border",
           // ≥ md (768px): fixed 400px column on the right, like the sidebar on the left (sidebar | page | AI),
           // full height, never covering the page. Only phones (< 768px) show it full-screen.
-          "md:sticky md:top-0 md:z-20 md:h-screen md:w-[400px] md:shadow-none",
+          "md:sticky md:top-0 md:z-20 md:h-screen md:w-[var(--ask-w)] md:shadow-none",
         )}
       >
+        {/* drag the left edge to make the panel wider or narrower (tablet/laptop) */}
+        <div
+          role="separator" aria-orientation="vertical" aria-label={t("Drag to resize the Ask AI panel", "Ask AI panel का आकार बदलने के लिए खींचें")}
+          aria-valuenow={width} aria-valuemin={ASK_MIN} tabIndex={0}
+          onPointerDown={startDrag}
+          onDoubleClick={() => setWidth(setAskWidth(400))}
+          onKeyDown={(e) => { if (e.key === "ArrowLeft") setWidth(setAskWidth(width + 40)); if (e.key === "ArrowRight") setWidth(setAskWidth(width - 40)); }}
+          className="absolute inset-y-0 left-0 z-10 hidden w-2 -translate-x-1 cursor-col-resize touch-none sm:block group"
+        >
+          <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-transparent transition group-hover:bg-accent group-focus-visible:bg-accent" />
+          <span className="absolute left-1/2 top-1/2 h-10 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-border group-hover:bg-accent" />
+        </div>
         {/* header */}
         <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3 md:h-[45px]">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-base text-accent-fg md:h-7 md:w-7 md:text-sm" aria-hidden>✨</span>
           <div className="min-w-0 flex-1 leading-tight">
-            <h2 className="text-sm font-semibold">{t("Ask AI", "AI से पूछें")}</h2>
-            <p className="truncate text-[11px] text-muted">{t("About the text you selected", "आपके चुने गए टेक्स्ट के बारे में")}</p>
+            <h2 className="truncate text-sm font-semibold">{opts?.title ?? t("Ask AI", "AI से पूछें")}</h2>
+            <p className="truncate text-[11px] text-muted">{opts?.subtitle ?? t("About the text you selected", "आपके चुने गए टेक्स्ट के बारे में")}</p>
           </div>
           <div className="flex h-8 items-center overflow-hidden rounded-md border border-border text-xs" role="group" aria-label={t("Answer language", "जवाब की भाषा")}>
             <button className={clsx("h-full px-2.5", answerLang === "en" ? "bg-accent text-accent-fg" : "hover:bg-panel-2")} onClick={() => setAnswerLang("en")} aria-pressed={answerLang === "en"}>EN</button>
             <button className={clsx("h-full px-2.5", answerLang === "hi" ? "bg-accent text-accent-fg" : "hover:bg-panel-2")} onClick={() => setAnswerLang("hi")} aria-pressed={answerLang === "hi"}>हिंदी</button>
           </div>
+          <button onClick={cycleWidth} className={clsx(iconBtn, "hidden sm:flex")} title={t("Wider / narrower (or drag the left edge)", "चौड़ा / पतला (या बाईं किनारी खींचें)")} aria-label={t("Change panel width", "Panel की चौड़ाई बदलें")}>⇔</button>
           <button onClick={onClose} className={iconBtn} aria-label={t("Close", "बंद करें")}>✕</button>
         </header>
 
@@ -344,7 +402,7 @@ function AskDrawer({ quote, onClose, lang }: { quote: string; onClose: () => voi
           {/* selected text */}
           <section className="important-note rounded-lg border-l-4 px-3 py-2.5">
             <div className="mb-1 flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wide">📎 {t("Selected text", "चुना गया टेक्स्ट")}</span>
+              <span className="text-[11px] font-semibold uppercase tracking-wide">📎 {opts?.context ? t("Your lesson", "आपका lesson") : t("Selected text", "चुना गया टेक्स्ट")}</span>
               <ListenButton text={quote} size="xs" variant="icon" />
             </div>
             <p className={clsx("whitespace-pre-wrap text-sm leading-relaxed", !showFull && "line-clamp-4")}>{quote}</p>
@@ -364,7 +422,7 @@ function AskDrawer({ quote, onClose, lang }: { quote: string; onClose: () => voi
             <section>
               <h3 className="mb-2 text-sm font-semibold">{t("What do you want to know about this?", "आप इसके बारे में क्या जानना चाहते हैं?")}</h3>
               <ul className="space-y-1.5">
-                {SUGGESTIONS.map((s) => (
+                {suggestions.map((s) => (
                   <li key={s.en}>
                     <button disabled={busy} onClick={() => send(s.prompt)}
                       className="group flex w-full items-center gap-3 rounded-lg border border-border bg-panel px-3 py-2.5 text-left text-sm transition hover:border-accent hover:bg-accent/5 disabled:opacity-50">
@@ -426,7 +484,7 @@ ${m.shown ?? m.content}` : m.shown ?? m.content, a: "" });
             <section>
               <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">{t("Ask more", "और पूछें")}</p>
               <div className="flex flex-wrap gap-1.5">
-                {SUGGESTIONS.slice(0, 6).map((s) => (
+                {suggestions.slice(0, 6).map((s) => (
                   <button key={s.en} onClick={() => send(s.prompt)} className="inline-flex items-center gap-1 rounded-full border border-border bg-panel px-2.5 py-1 text-xs hover:border-accent hover:text-accent">
                     <span aria-hidden>{s.icon}</span>{t(s.en, s.hi)}
                   </button>
@@ -447,7 +505,7 @@ ${m.shown ?? m.content}` : m.shown ?? m.content, a: "" });
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(input); } }}
               rows={2}
               disabled={aiOff}
-              placeholder={t("Ask anything about the selected text…", "चुने गए टेक्स्ट के बारे में कुछ भी पूछें…")}
+              placeholder={opts?.context ? t("Type your doubt about this lesson…", "इस lesson के बारे में अपना doubt लिखें…") : t("Ask anything about the selected text…", "चुने गए टेक्स्ट के बारे में कुछ भी पूछें…")}
               className="block w-full resize-none rounded-t-xl bg-transparent px-3 pt-2.5 text-sm outline-none"
             />
             <div className="flex items-center justify-between gap-2 px-2 pb-2">

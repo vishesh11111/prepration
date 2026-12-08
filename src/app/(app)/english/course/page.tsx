@@ -36,7 +36,7 @@ export default function EnglishCoursePage() {
             ))}
           </div>
         </div>
-        <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center">
+        <div className="mt-4 grid gap-3 @3xl:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center">
           <div>
             <div className="mb-1 flex justify-between text-xs text-muted"><span>{L("Lessons completed", "पूरे हुए पाठ")}</span><span>{done} / {EN_COURSE.length}</span></div>
             <ProgressBar value={(done / EN_COURSE.length) * 100} tone="ok" />
@@ -48,7 +48,7 @@ export default function EnglishCoursePage() {
         </div>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-3 sm:grid-cols-2 @3xl:grid-cols-4">
         {[
           ["📖", L("Understand", "समझिए"), L("Simple Hindi explanation, deep points and one rule in a yellow box.", "आसान हिंदी में समझ, गहरी बातें और पीले बॉक्स में एक नियम।")],
           ["⚠️", L("Fix mistakes", "ग़लतियाँ सुधारिए"), L("The exact mistakes Hindi speakers make — wrong vs right.", "हिंदी बोलने वालों की असली ग़लतियाँ — ग़लत बनाम सही।")],

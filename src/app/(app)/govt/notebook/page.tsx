@@ -194,7 +194,7 @@ export default function NotebookGuidePage() {
       </div>
 
       {/* exam overview */}
-      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+      <div className="grid gap-4 @3xl:grid-cols-[1fr_340px]">
         <Card title={t(`${e.short} — exam pattern`, `${e.short} — परीक्षा पैटर्न`)} listen={false}>
           <div className="grid gap-3 md:grid-cols-2">
             {e.stages.filter((s) => s.sections.length).map((st) => (
@@ -228,9 +228,9 @@ export default function NotebookGuidePage() {
       </div>
       <p className="-mt-2 text-sm text-muted">{section.desc}</p>
 
-      <div className="grid gap-5 lg:grid-cols-[330px_minmax(0,1fr)]">
+      <div className="grid gap-5 @3xl:grid-cols-[330px_minmax(0,1fr)]">
         {/* syllabus list */}
-        <aside className="space-y-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto">
+        <aside className="space-y-3 @3xl:sticky @3xl:top-4 lg:max-h-[calc(100vh-2rem)] @3xl:self-start lg:overflow-y-auto">
           <div className="flex flex-wrap gap-1.5">
             {(["all", "high", "todo"] as Filter[]).map((f) => (
               <button key={f} onClick={() => setFilter(f)} className={clsx("rounded-full px-2.5 py-1 text-xs font-medium ring-1", filter === f ? "bg-accent text-accent-fg ring-accent" : "ring-border hover:bg-panel-2")}>{f === "all" ? t("All", "सभी") : f === "high" ? t("High chance", "ज़्यादा संभावना") : t("Not written yet", "अभी नहीं लिखा")}</button>

@@ -108,7 +108,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const active = (href: string) => path === href || (under(href) && !ALL_HREFS.some((h) => h !== href && h.startsWith(href + "/") && under(h)));
   const { askPanel } = useAskAI();
   // AI panel open: page | AI (tablet, sidebar is the ☰ menu) or sidebar | page | AI (desktop). Never covers the page.
-  const cols = askPanel ? "md:grid md:grid-cols-[minmax(0,1fr)_400px] lg:grid-cols-[240px_minmax(0,1fr)_400px]" : "lg:grid-cols-[240px_minmax(0,1fr)]";
+  const cols = askPanel ? "md:grid md:grid-cols-[minmax(0,1fr)_var(--ask-w)] lg:grid-cols-[240px_minmax(0,1fr)_var(--ask-w)]" : "lg:grid-cols-[240px_minmax(0,1fr)]";
 
   return (
     <div className={clsx("min-h-screen lg:grid md:items-start", cols)}>

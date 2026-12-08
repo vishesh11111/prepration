@@ -271,7 +271,7 @@ export default function GovtDashboard() {
 
       {/* 3. progress */}
       <Sec n={3} title={t("Your progress", "आपकी प्रगति")}>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
           <div className="rounded-xl bg-panel-2 p-3">
             <div className="text-[13px] text-muted">{t("Selection readiness", "चयन की तैयारी")}</div>
             <div className="mt-1 flex items-end gap-1"><span className="text-3xl font-bold tabular-nums">{ready.score}</span><span className="pb-1 text-[13px] text-muted">/ 100</span></div>

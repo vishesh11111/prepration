@@ -107,7 +107,7 @@ export default function GovtTestPage() {
     return (
       <div className="space-y-4">
         {header}
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="grid gap-4 @3xl:grid-cols-[minmax(0,1fr)_280px]">
           <Card>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted"><span>{t("Question", "प्रश्न")} {cur + 1} / {questions.length} · {TOPIC[q.topicId]?.name}</span><span className="flex gap-1.5">{q.kind && q.kind !== "mcq" && <span className="rounded-md bg-accent/10 px-1.5 py-0.5 font-medium text-accent">{QKIND_LABEL[q.kind]}</span>}{marked.has(q.id) && <Badge tone="warn">{t("Marked", "चिह्नित")}</Badge>}</span></div>
             <QText q={q} />

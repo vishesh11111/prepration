@@ -81,7 +81,7 @@ export const submissionSchema = z.object({
 
 export const chatSchema = z.object({
   threadId: z.string().min(1).max(100),
-  mode: z.enum(["lesson", "code_review", "quiz", "mock_technical", "mock_hr", "system_design", "english", "progress", "ask"]),
+  mode: z.enum(["lesson", "code_review", "quiz", "mock_technical", "mock_hr", "system_design", "english", "progress", "ask", "exam_doubt"]),
   message: z.string().min(1).max(20000),
   topicId: z.string().max(100).optional(),
   /** Overrides the header language for this question (e.g. "Ask about selected text" EN / हिंदी switch). */

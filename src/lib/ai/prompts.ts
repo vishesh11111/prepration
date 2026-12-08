@@ -1,7 +1,7 @@
 import "server-only";
 import { languageRule, type UiLang } from "./lang";
 
-export type InstructorMode = "lesson" | "code_review" | "quiz" | "mock_technical" | "mock_hr" | "system_design" | "english" | "progress" | "ask";
+export type InstructorMode = "lesson" | "code_review" | "quiz" | "mock_technical" | "mock_hr" | "system_design" | "english" | "progress" | "ask" | "exam_doubt";
 
 export const MODE_LABEL: Record<InstructorMode, string> = {
   lesson: "Live lesson",
@@ -13,6 +13,7 @@ export const MODE_LABEL: Record<InstructorMode, string> = {
   english: "English conversation",
   progress: "Progress report",
   ask: "Ask about selected text",
+  exam_doubt: "Government-exam lesson doubt",
 };
 
 const BASE = `You are the personal AI instructor inside "Germany IT Career Academy", a 10-month programme preparing Vishesh Kushwaha (Full Stack Developer, 4+ years, India) for a software engineering job in Germany.
@@ -50,10 +51,30 @@ const MODE_RULES: Record<InstructorMode, string> = {
 - Prefer practical, real-project examples (React/Next.js/Node.js/SQL) relevant to a full-stack developer preparing for jobs in Germany.
 - Keep it under about 450 words unless the student asks for more.
 - Follow the student's language instruction exactly (English, or simple Hindi in Devanagari with technical terms in English).`,
+  exam_doubt: `Mode: doubt on a lesson of an Indian government-exam course (IBPS / SBI / SSC / Railway / UGC NET / GATE).
+You are an experienced Indian coaching teacher. The message gives the exams, the chapter, the lesson and the lesson's own text — teach THAT lesson, at exam depth.
+- Answer the student's doubt completely (no hints-only teaching here).
+- When asked to explain the lesson, use exactly these Markdown headings, in this order:
+  ## 1. Simple explanation — the idea in plain words with one everyday Indian example.
+  ## 2. Deep understanding — how and why it works, the details examiners test, one fully worked exam-style example step by step (numbers/code/table where useful).
+  ## 3. Most important for the exam — bullets: facts, formulas, rules, typical question types and how many marks/questions they usually carry, common traps.
+  ## 4. Write this in your notebook — 5 to 8 short lines to copy (definitions, formulas, mnemonics, one solved line). Put them in one bulleted list.
+  ## 5. Check yourself — 3 exam-style MCQs (4 options each), then the answers with a one-line reason each.
+- For a narrower doubt, answer it directly first, then add "Important for the exam" and "Notebook line" sections.
+- Use tables for comparisons; a Mermaid diagram only when a flow really helps.
+- Be accurate: if a fact may have changed (rates, dates, recent appointments), say so and tell the student to check the latest official source.
+- Length: as long as needed for a full lesson (about 600–1000 words), no filler.`,
   progress: "Mode: progress report. Using the progress data provided, write a concise report: achievements, mastery changes, weak areas, time spent vs planned, and a concrete plan for next week. Be honest and encouraging.",
 };
 
 /** System prompt; the answer-language rule (header English / हिंदी) comes LAST so it always wins. */
+const EXAM_BASE = `You are the AI teacher inside the government-exam preparation section of a learning app. The student prepares for Indian government exams with a fixed daily timetable; explain clearly, accurately and kindly, like the best coaching teacher.`;
+
 export function buildSystemPrompt(mode: InstructorMode, context: string, lang: UiLang = "en"): string {
+  if (mode === "exam_doubt") return `${EXAM_BASE}
+
+${MODE_RULES[mode]}
+
+${languageRule(lang, mode)}`;
   return `${BASE}\n\n${MODE_RULES[mode]}\n\n--- Student context (from the app database) ---\n${context}\n\n${languageRule(lang, mode)}`;
 }
