@@ -7,6 +7,7 @@ import { PrefsProvider, usePrefs, useT } from "./Prefs";
 import { MiniPlayer, ReadPageButton } from "./Speak";
 import { SelectionTools, useAskAI } from "./SelectionTools";
 import { AccountMenu, useAccount } from "./AccountMenu";
+import { useAiStarter } from "./AiStarter";
 import { COURSE, groupVisible } from "@/lib/account";
 import { useApi } from "@/lib/client";
 import { EXAM, type ExamId } from "@/content/govt/exams";
@@ -34,7 +35,7 @@ const NAV_HI: Record<string, string> = {
   "System design academy": "सिस्टम डिज़ाइन", "Architecture diagrams": "आर्किटेक्चर डायग्राम", "Capstone projects": "कैपस्टोन प्रोजेक्ट",
   "English trainer": "इंग्लिश ट्रेनर", "Mock interviews": "मॉक इंटरव्यू", "Progress tracking": "प्रगति ट्रैकिंग", "Skill gap analysis": "स्किल गैप",
   "Monthly assessments": "मासिक टेस्ट", "Germany job prep": "जर्मनी जॉब तैयारी", "Profile & resume": "प्रोफ़ाइल और रिज़्यूमे", "Resume skill analyser": "रिज़्यूमे विश्लेषण",
-  "CV generator": "CV बनाएँ", "Cover letters": "कवर लेटर", "Job tracker": "जॉब ट्रैकर", "Visa & documents": "वीज़ा और दस्तावेज़", "Notes & bookmarks": "नोट्स और बुकमार्क", "My account": "मेरा अकाउंट", Settings: "सेटिंग्स",
+  "CV generator": "CV बनाएँ", "Cover letters": "कवर लेटर", "Job tracker": "जॉब ट्रैकर", "Visa & documents": "वीज़ा और दस्तावेज़", "Notes & bookmarks": "नोट्स और बुकमार्क", "My account": "मेरा अकाउंट", "✨ AI teacher": "✨ AI टीचर", Settings: "सेटिंग्स",
 };
 
 /** Header switches: interface language, voice gender and speaking speed. */
@@ -106,7 +107,8 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const under = (href: string) => path === href || path.startsWith(href + "/");
   // the most specific sidebar link wins (e.g. /english/course/plan highlights only "English study plan")
   const active = (href: string) => path === href || (under(href) && !ALL_HREFS.some((h) => h !== href && h.startsWith(href + "/") && under(h)));
-  const { askPanel } = useAskAI();
+  const { askPanel, openAsk } = useAskAI();
+  const aiStarter = useAiStarter();
   // AI panel open: page | AI (tablet, sidebar is the ☰ menu) or sidebar | page | AI (desktop). Never covers the page.
   const cols = askPanel ? "sm:grid sm:grid-cols-[minmax(0,1fr)_var(--ask-w)] lg:grid-cols-[240px_minmax(0,1fr)_var(--ask-w)]" : "lg:grid-cols-[240px_minmax(0,1fr)]";
 
@@ -119,6 +121,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           <div className="font-display text-[14.5px] font-bold leading-tight">{main.id === "germany-it" ? "Germany IT Career Academy" : t(main.name, main.hi)}</div>
           <div className="truncate text-xs text-muted">{main.id === "germany-it" ? t("10-month job readiness", "10 महीने में जॉब की तैयारी") : main.id === "govt" && govtExams.length ? `🎯 ${govtExams.join(" + ")}` : t("Your main course", "आपका मुख्य कोर्स")}</div>
           </span>
+        </Link>
+        <Link href="/ai" className={clsx("mb-4 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition", active("/ai") ? "bg-brand shadow-brand" : "bg-brand-soft text-accent ring-1 ring-accent/30 hover:ring-accent/60")}>
+          <span aria-hidden>✨</span>{t("AI teacher", "AI टीचर")}<span className="ml-auto text-[11px] font-normal opacity-80">{t("ask any doubt", "कोई भी doubt")}</span>
         </Link>
         <nav aria-label="Main">
           {navGroups.map((g) => (
@@ -150,6 +155,12 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           <button className="rounded-lg border border-border px-2.5 py-1.5 text-sm lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">☰<span className="hidden @md:inline"> {t("Menu", "मेन्यू")}</span></button>
           <div className="flex-1" />
           <LangVoiceControls />
+          <button
+            onClick={() => openAsk("", aiStarter)}
+            className="inline-flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1.5 text-xs font-semibold shadow-brand hover:brightness-105"
+            aria-label={t("Open the AI teacher", "AI teacher खोलें")}
+            title={t("Ask the AI teacher anything (opens beside the page)", "AI teacher से कुछ भी पूछें (page के बगल में खुलता है)")}
+          >✨<span className="hidden @md:inline"> {t("Ask AI", "AI से पूछें")}</span></button>
           <ReadPageButton />
           <ThemeToggle />
           <AccountMenu />

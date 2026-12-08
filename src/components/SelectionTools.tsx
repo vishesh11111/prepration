@@ -295,7 +295,7 @@ function setAskWidth(w: number, save = true) {
   return v;
 }
 
-function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOpts; onClose: () => void; lang: "en" | "hi" }) {
+export function AskDrawer({ quote, opts, onClose, lang, embedded = false }: { quote: string; opts?: AskOpts; onClose: () => void; lang: "en" | "hi"; embedded?: boolean }) {
   const t = useT();
   const path = usePathname();
   const { data: status } = useApi<{ enabled: boolean; provider: string; model: string | null }>("/api/ai/status");
@@ -403,7 +403,9 @@ function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOp
     const content = first
       ? context
         ? `${context}\n\nMy doubt: ${q}\n\n${langInstr}`
-        : `I selected this text on the page "${document.title}" (${path}):\n"""\n${quote}\n"""\n\nMy question: ${q}\n\n${langInstr}`
+        : quote.trim()
+          ? `I selected this text on the page "${document.title}" (${path}):\n"""\n${quote}\n"""\n\nMy question: ${q}\n\n${langInstr}`
+          : `My question: ${q}\n\n${langInstr}`
       : `${q}\n\n${langInstr}`;
     setMsgs((m) => [...m, { role: "user", content, shown: q }]);
     setInput(""); setView("chat");
@@ -434,12 +436,12 @@ function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOp
     <>
       {/* below lg (1024px) the panel slides in like the mobile sidebar: dim the page, tap outside to close */}
       {/* phones only (< 640 px): the panel covers the page, tap outside to close */}
-      <div className="no-print fixed inset-0 z-[77] bg-black/30 sm:hidden" onClick={onClose} aria-hidden />
+      {!embedded && <div className="no-print fixed inset-0 z-[77] bg-black/30 sm:hidden" onClick={onClose} aria-hidden />}
       <aside
         role="complementary"
         aria-label={opts?.context ? t("AI teacher for this lesson", "इस lesson के लिए AI teacher") : t("Ask AI about the selected text", "चुने गए टेक्स्ट के बारे में AI से पूछें")}
         data-no-read
-        className={clsx(
+        className={embedded ? "flex h-[calc(100dvh-9rem)] min-h-[480px] flex-col overflow-hidden rounded-2xl border border-border bg-panel shadow-[var(--shadow-sm)]" : clsx(
           // < lg (1024px): slides in from the right like the mobile sidebar (400px; full width on phones), full height
           "no-print ask-from-right fixed inset-y-0 right-0 z-[78] flex h-dvh w-full flex-col bg-panel shadow-[0_0_40px_rgba(0,0,0,0.25)] sm:border-l sm:border-border",
           // ≥ md (768px): fixed 400px column on the right, like the sidebar on the left (sidebar | page | AI),
@@ -449,7 +451,7 @@ function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOp
         )}
       >
         {/* drag the left edge to make the panel wider or narrower (tablet/laptop) */}
-        <div
+        {!embedded && <div
           role="separator" aria-orientation="vertical" aria-label={t("Drag to resize the Ask AI panel", "Ask AI panel का आकार बदलने के लिए खींचें")}
           aria-valuenow={width} aria-valuemin={ASK_MIN} tabIndex={0}
           onPointerDown={startDrag}
@@ -459,7 +461,7 @@ function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOp
         >
           <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-transparent transition group-hover:bg-accent group-focus-visible:bg-accent" />
           <span className="absolute left-1/2 top-1/2 h-10 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-border group-hover:bg-accent" />
-        </div>
+        </div>}
         {/* header */}
         <header className="shrink-0 border-b border-border bg-panel">
           <div className="flex h-14 items-center gap-2 px-3 md:h-[52px]">
@@ -468,8 +470,8 @@ function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOp
               <h2 className="truncate text-sm font-semibold">{opts?.title ?? (inGovt ? t("AI teacher", "AI teacher") : t("Ask AI", "AI से पूछें"))}</h2>
               <p className="truncate text-[11px] text-muted">{loaded ? loaded.title : opts?.subtitle ?? t("About the text you selected", "आपके चुने गए टेक्स्ट के बारे में")}</p>
             </div>
-            <button onClick={cycleWidth} className={clsx(iconBtn, "hidden sm:flex")} title={t("Wider / narrower (or drag the left edge)", "चौड़ा / पतला (या बाईं किनारी खींचें)")} aria-label={t("Change panel width", "Panel की चौड़ाई बदलें")}>⇔</button>
-            <button onClick={onClose} className={iconBtn} aria-label={t("Close", "बंद करें")}>✕</button>
+            {!embedded && <button onClick={cycleWidth} className={clsx(iconBtn, "hidden sm:flex")} title={t("Wider / narrower (or drag the left edge)", "चौड़ा / पतला (या बाईं किनारी खींचें)")} aria-label={t("Change panel width", "Panel की चौड़ाई बदलें")}>⇔</button>}
+            {!embedded && <button onClick={onClose} className={iconBtn} aria-label={t("Close", "बंद करें")}>✕</button>}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2 [&_button]:whitespace-nowrap">
             <div className="flex overflow-hidden rounded-lg border border-border text-xs" role="tablist" aria-label={t("Chat or history", "Chat या history")}>
@@ -516,7 +518,7 @@ function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOp
             </section>
           )}
           {/* selected text / lesson */}
-          {!loaded && (
+          {!loaded && quote.trim() !== "" && (
             <section className="important-note rounded-xl border-l-4 px-3 py-2.5">
               <div className="mb-1 flex items-center justify-between">
                 <span className="text-[11px] font-semibold uppercase tracking-wide">📎 {opts?.context ? t("Your lesson", "आपका lesson") : t("Selected text", "चुना गया टेक्स्ट")}</span>
@@ -538,7 +540,7 @@ function AskDrawer({ quote, opts, onClose, lang }: { quote: string; opts?: AskOp
           {/* suggested questions */}
           {msgs.length === 0 && !aiOff && (
             <section>
-              <h3 className="mb-2 text-sm font-semibold">{t("What do you want to know about this?", "आप इसके बारे में क्या जानना चाहते हैं?")}</h3>
+              <h3 className="mb-2 text-sm font-semibold">{quote.trim() ? t("What do you want to know about this?", "आप इसके बारे में क्या जानना चाहते हैं?") : t("What would you like to ask?", "आप क्या पूछना चाहते हैं?")}</h3>
               <ul className="space-y-1.5">
                 {suggestions.map((s) => (
                   <li key={s.en}>
@@ -623,7 +625,7 @@ ${m.shown ?? m.content}` : m.shown ?? m.content, a: "" });
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(input); } }}
               rows={2}
               disabled={aiOff}
-              placeholder={opts?.context ? t("Type your doubt about this lesson…", "इस lesson के बारे में अपना doubt लिखें…") : t("Ask anything about the selected text…", "चुने गए टेक्स्ट के बारे में कुछ भी पूछें…")}
+              placeholder={opts?.threadPrefix ? t("Type your doubt about this lesson…", "इस lesson के बारे में अपना doubt लिखें…") : quote.trim() ? t("Ask anything about the selected text…", "चुने गए टेक्स्ट के बारे में कुछ भी पूछें…") : t("Ask any doubt…", "कोई भी doubt पूछें…")}
               className="block w-full resize-none rounded-t-xl bg-transparent px-3 pt-2.5 text-sm outline-none"
             />
             <div className="flex items-center justify-between gap-2 px-2 pb-2">

@@ -88,6 +88,9 @@ h1, h2, h3, .sec-title, .font-display { font-family: var(--font-display); letter
 
 /* ---------- responsive safety net (every page) ---------- */
 main { overflow-wrap: anywhere; }
+/* table cells keep whole words; a narrow table scrolls inside its box instead of breaking words into letters */
+main th, main td { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+main th { white-space: nowrap; }
 main img, main video, main canvas, main iframe { max-width: 100%; height: auto; }
 main pre { max-width: 100%; overflow-x: auto; }
 /* wide tables scroll inside their box instead of widening the page */
