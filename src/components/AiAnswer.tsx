@@ -3,6 +3,7 @@ import { useState } from "react";
 import clsx from "clsx";
 import { Markdown } from "./Markdown";
 import { useT } from "./Prefs";
+import { fenceLooseBlocks } from "@/lib/ai/lessonParts";
 
 /**
  * An AI teacher answer: normal Markdown, plus two interactive blocks the exam teacher writes —
@@ -40,7 +41,7 @@ export function parseQuiz(body: string): Question[] {
     // lines between the question and the options (e.g. "(A) Each of the boys / (B) have done …") belong to the question
     const qi = lines.indexOf(qLine), oi = lines.findIndex((l) => /^[A-E][).:]\s+/.test(l));
     if (oi > qi + 1) q = [q, ...lines.slice(qi + 1, oi)].join(String.fromCharCode(10));
-    out.push({ q, options: opts, answer, reason: (m[2] ?? "").replace(/^\|\s*/, "").trim(), tag });
+    out.push({ q, options: opts, answer, reason: (m[2] ?? "").replace(/^\|\s*/, "").replace(/^(reason|कारण|explanation)\s*[:：]\s*/i, "").trim(), tag });
   }
   return out;
 }
@@ -150,7 +151,7 @@ export function withTitles(text: string, title?: string): string {
 export function AiAnswer({ text, title }: { text: string; title?: string }) {
   return (
     <>
-      {splitAnswer(withTitles(text, title)).map((p, i) =>
+      {splitAnswer(fenceLooseBlocks(withTitles(text, title))).map((p, i) =>
         p.kind === "md" ? <Markdown key={i} text={p.text} speak={false} /> : p.kind === "cards" ? <Flashcards key={i} cards={p.cards} /> : <Quiz key={i} questions={p.questions} />)}
     </>
   );

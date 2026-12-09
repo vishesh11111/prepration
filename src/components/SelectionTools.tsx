@@ -2,7 +2,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { api, useApi } from "@/lib/client";
+import { api, streamText, useApi } from "@/lib/client";
+import { keepsBlocks, NL, sectionsToRewrite, splitTopSections, unwrapFence } from "@/lib/ai/langCheck";
+import { fenceLooseBlocks, isFullLesson, LESSON_SECTIONS, onlySection } from "@/lib/ai/lessonParts";
 import { shownQuestion } from "@/lib/ai/thread-title";
 import { AiAnswer, withTitles } from "./AiAnswer";
 import { speakText, ttsSupported } from "@/lib/tts";
@@ -139,6 +141,54 @@ function useHighlights(path: string) {
 }
 
 type Sel = { text: string; x: number; y: number; below: boolean };
+
+/** The answer being written: streams in live; a full lesson shows its ten sections as each one arrives. */
+function LiveAnswer({ live, title, busy, onRetry, onKeep }: { live: { parts: LivePart[] | null; text: string; fixing: boolean }; title?: string; busy: boolean; onRetry: (i: number) => void; onKeep: () => void }) {
+  const t = useT();
+  if (!live.parts) {
+    return live.text ? (
+      <article className="rounded-xl border border-accent/40 bg-panel">
+        <div className="flex items-center gap-2 border-b border-border px-3 py-1.5 text-[11px] font-semibold text-accent"><span className="loader-ring !h-3 !w-3" aria-hidden />{live.fixing ? t("Checking the language…", "भाषा जाँच रहा है…") : t("Writing…", "लिख रहा है…")}</div>
+        <div className="px-3 py-2.5"><AiAnswer text={live.text} title={title} /></div>
+      </article>
+    ) : <ThinkingCard deep={false} />;
+  }
+  const parts = live.parts;
+  const done = parts.filter((p) => p.state === "done").length;
+  const failed = parts.filter((p) => p.state === "error").length;
+  return (
+    <article className="rounded-xl border border-accent/40 bg-panel" aria-busy={busy}>
+      <div className="sticky top-0 z-10 rounded-t-xl border-b border-border bg-panel/95 px-3 py-2 backdrop-blur">
+        <div className="flex items-center gap-2 text-[12px] font-semibold text-accent">
+          {busy && <span className="loader-ring !h-3.5 !w-3.5" aria-hidden />}
+          {failed && !busy ? t(`${done} of ${parts.length} sections ready — ${failed} could not be written`, `${parts.length} में से ${done} sections तैयार — ${failed} नहीं लिखे जा सके`) : t(`Writing your full lesson — ${done} of ${parts.length} sections ready`, `आपका पूरा lesson लिखा जा रहा है — ${parts.length} में से ${done} sections तैयार`)}
+        </div>
+        <div className="mt-1.5 flex gap-1" aria-hidden>{parts.map((p) => <span key={p.n} title={LESSON_SECTIONS[p.n - 1]!.en} className={clsx("h-1.5 flex-1 rounded-full transition-colors", p.state === "done" ? "bg-accent" : p.state === "error" ? "bg-bad" : p.state === "wait" ? "bg-panel-2" : "animate-pulse bg-accent/50")} />)}</div>
+      </div>
+      <div className="space-y-1 px-3 py-2.5">
+        {parts.map((p, i) => {
+          const sec = LESSON_SECTIONS[i]!;
+          if (p.state === "error") return (
+            <div key={p.n} role="alert" className="my-2 rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-[13px] text-bad">
+              <b>{sec.n}. {t(sec.en, sec.hi)}</b> — {t("could not be written", "नहीं लिखा जा सका")}: {p.err}
+              <button disabled={busy} onClick={() => onRetry(i)} className="ml-2 rounded-md bg-bad px-2 py-0.5 text-[11px] font-semibold text-white disabled:opacity-50">↻ {t("Try again", "फिर से")}</button>
+            </div>
+          );
+          if (p.text.trim()) return <div key={p.n} className={clsx(p.state !== "done" && "opacity-90")}><AiAnswer text={p.text} title={title} /></div>;
+          return (
+            <div key={p.n} className="my-2 rounded-lg border border-dashed border-border px-3 py-2.5">
+              <div className="flex items-center gap-2 text-[12.5px] font-semibold text-muted">{p.state === "wait" ? "⏳" : <span className="loader-ring !h-3 !w-3" aria-hidden />}{sec.n}. {t(sec.en, sec.hi)} — {p.state === "wait" ? t("waiting…", "इंतज़ार…") : t("writing…", "लिखा जा रहा है…")}</div>
+              <div className="mt-2 space-y-1.5" aria-hidden><div className="skeleton h-2.5 w-full" /><div className="skeleton h-2.5 w-4/6" /></div>
+            </div>
+          );
+        })}
+        {failed > 0 && !busy && done > 0 && (
+          <button onClick={onKeep} className="mt-2 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-panel-2">✓ {t("Keep the answer without the missing sections", "बिना छूटे sections के जवाब रखें")}</button>
+        )}
+      </div>
+    </article>
+  );
+}
 
 /** While the AI writes: what it is doing now (steps advance every few seconds) and a shimmering answer outline. */
 function ThinkingCard({ deep }: { deep: boolean }) {
@@ -306,6 +356,7 @@ const SUGGESTIONS: { icon: string; en: string; hi: string; prompt: string }[] = 
 ];
 
 type Msg = { role: "user" | "assistant"; content: string; shown?: string };
+type LivePart = { n: number; text: string; state: "wait" | "write" | "fix" | "done" | "error"; err?: string };
 
 /** Width of the Ask AI column (md+): drag its left edge; remembered on this device. */
 const ASK_DEFAULT = 300;
@@ -334,6 +385,9 @@ export function AskDrawer({ quote, opts, onClose, lang, embedded = false }: { qu
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState<string | null>(null); // the question to send again after an error
+  // the answer being written right now (streamed): one text, or the ten sections of a full lesson
+  const [live, setLive] = useState<{ content: string; parts: LivePart[] | null; text: string; fixing: boolean } | null>(null);
+  const liveParts = useRef<LivePart[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [showFull, setShowFull] = useState(false);
   const [savedIdx, setSavedIdx] = useState<number | null>(null);
@@ -420,7 +474,8 @@ export function AskDrawer({ quote, opts, onClose, lang, embedded = false }: { qu
     if (ready && opts?.autoSend && !autoSent.current && status?.enabled) { autoSent.current = true; void send(opts.autoSend); }
   }, [status?.enabled, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   // follow the conversation; on open (no messages yet) stay at the top so the selected text is visible
-  useEffect(() => { if (msgs.length || busy) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, busy]);
+  // a new question scrolls down to it; a long answer is NOT jumped to its end (you read it from the top as it streams)
+  useEffect(() => { if (msgs[msgs.length - 1]?.role === "user") endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs]);
 
 
   const langInstr = answerLang === "hi"
@@ -443,19 +498,102 @@ export function AskDrawer({ quote, opts, onClose, lang, embedded = false }: { qu
     await ask(content);
   }
 
-  /** Sends one question to the AI; any problem is shown in the box with a "Try again" button (never an empty answer). */
+  /** Sends one question to the AI; the answer streams in live. Any problem is shown with "Try again" (never an empty answer). */
   async function ask(content: string) {
     setBusy(true); setErr(null); setRetry(null);
     try {
-      const r = await api<{ reply?: string }>("/api/ai/chat", { body: { threadId: threadId.current, mode, message: content, topicId, lang: answerLang }, timeoutMs: 75_000 });
-      const reply = (r?.reply ?? "").trim();
-      if (!reply) throw new Error(t("The AI sent an empty answer.", "AI ने खाली जवाब भेजा।"));
-      setMsgs((m) => [...m, { role: "assistant", content: reply }]);
-      void history.mutate();
+      const reply = mode === "exam_doubt" && isFullLesson(content) ? await runLesson(content) : await runSingle(content);
+      if (reply !== null) await finish(content, reply);
     } catch (e) {
+      setLive(null);
       setErr(e instanceof Error ? e.message : String(e));
       setRetry(content);
     } finally { setBusy(false); }
+  }
+
+  const baseBody = (content: string) => ({ threadId: threadId.current, mode: mode as "ask" | "exam_doubt", message: content, topicId, lang: answerLang });
+
+  /** Rewrites the sections that came out in the wrong language (each on its own; a failed rewrite keeps the original). */
+  async function fixLanguage(content: string, text: string): Promise<string> {
+    const sections = splitTopSections(text);
+    const todo = sectionsToRewrite(sections, answerLang);
+    if (!todo.length) return text;
+    const fixed = await Promise.all(sections.map(async (sec, i) => {
+      if (!todo.includes(i)) return sec;
+      try {
+        const out = unwrapFence(await streamText("/api/ai/stream", { ...baseBody(content), message: sec, rewrite: true }, () => {}));
+        return keepsBlocks(sec, out) ? out : sec;
+      } catch { return sec; }
+    }));
+    return fixed.join(NL);
+  }
+
+  /** A normal question: one streamed answer. */
+  async function runSingle(content: string): Promise<string> {
+    setLive({ content, parts: null, text: "", fixing: false });
+    const text = await streamText("/api/ai/stream", baseBody(content), (soFar) => setLive((l) => (l ? { ...l, text: soFar } : l)));
+    if (!text.trim()) throw new Error(t("The AI sent an empty answer. Please try again.", "AI ने खाली जवाब भेजा। फिर से कोशिश करें।"));
+    setLive((l) => (l ? { ...l, fixing: true } : l));
+    return fixLanguage(content, text);
+  }
+
+  const setPart = (i: number, p: Partial<LivePart>) => {
+    liveParts.current = liveParts.current.map((x, k) => (k === i ? { ...x, ...p } : x));
+    const parts = liveParts.current;
+    setLive((l) => (l ? { ...l, parts } : l));
+  };
+
+  /** One section of a full lesson: streamed, cut to its own section, language checked; one automatic retry. */
+  async function runPart(content: string, i: number, attempt = 1): Promise<void> {
+    const n = LESSON_SECTIONS[i]!.n;
+    setPart(i, { state: "write", text: "", err: undefined });
+    try {
+      const raw = await streamText("/api/ai/stream", { ...baseBody(content), part: n }, (soFar) => setPart(i, { text: soFar }));
+      let text = fenceLooseBlocks(onlySection(raw, n));
+      if (!text.trim()) throw new Error(t("Empty answer", "खाली जवाब"));
+      setPart(i, { text, state: "fix" });
+      const fixed = fenceLooseBlocks(onlySection(await fixLanguage(content, text), n)); // the rewrite is cut back to this section too
+      if (fixed.trim()) text = fixed;
+      setPart(i, { text, state: "done" });
+    } catch (e) {
+      if (attempt < 2) return runPart(content, i, attempt + 1);
+      setPart(i, { state: "error", err: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  const lessonText = () => liveParts.current.filter((p) => p.state === "done" && p.text.trim()).map((p) => p.text.trim()).join(NL + NL);
+
+  /** "Teach me this lesson completely": ten short section requests, five at a time, shown as they arrive. */
+  async function runLesson(content: string): Promise<string | null> {
+    liveParts.current = LESSON_SECTIONS.map((x) => ({ n: x.n, text: "", state: "wait" as const }));
+    setLive({ content, parts: liveParts.current, text: "", fixing: false });
+    let next = 0;
+    const worker = async () => { while (next < LESSON_SECTIONS.length) { const i = next++; await runPart(content, i); } };
+    await Promise.all(Array.from({ length: 5 }, worker));
+    if (liveParts.current.every((p) => p.state === "error")) throw new Error(liveParts.current[0]?.err ?? t("The answer could not be written.", "जवाब नहीं लिखा जा सका।"));
+    return liveParts.current.some((p) => p.state === "error") ? null : lessonText(); // null: some sections wait for "Try again"
+  }
+
+  async function retryPart(i: number) {
+    if (!live) return;
+    setBusy(true);
+    try {
+      await runPart(live.content, i);
+      if (liveParts.current.every((p) => p.state === "done")) await finish(live.content, lessonText());
+    } finally { setBusy(false); }
+  }
+
+  /** Shows the finished answer as a chat message and saves the question + answer in the history. */
+  async function finish(content: string, reply: string) {
+    if (!reply.trim()) throw new Error(t("The AI sent an empty answer. Please try again.", "AI ने खाली जवाब भेजा। फिर से कोशिश करें।"));
+    setMsgs((m) => [...m, { role: "assistant", content: reply }]);
+    setLive(null);
+    try {
+      await api("/api/ai/chat/save", { body: { threadId: threadId.current, mode, message: content, reply, topicId } });
+      void history.mutate();
+    } catch (e) {
+      setErr(t(`The answer is shown, but it could not be saved in your history: ${e instanceof Error ? e.message : String(e)}`, `जवाब दिख रहा है, पर history में save नहीं हुआ: ${e instanceof Error ? e.message : String(e)}`));
+    }
   }
 
   async function saveAnswer(answer: string, idx: number) {
@@ -640,7 +778,8 @@ ${m.shown ?? m.content}` : m.shown ?? m.content, a: "" });
               <SaveToNotebook section={notebookSection} saveKey={`ask:${threadId.current}`} tags={["ask-ai"]} topicId={topicId ?? null} items={chatPairs} />
             </div>
           )}
-          {busy && <ThinkingCard deep={mode === "exam_doubt"} />}
+          {live && <LiveAnswer live={live} title={pageTitle} busy={busy} onRetry={(i) => void retryPart(i)} onKeep={() => void finish(live.content, lessonText()).catch((e) => setErr(e instanceof Error ? e.message : String(e)))} />}
+          {busy && !live && <ThinkingCard deep={mode === "exam_doubt"} />}
           {err && (
             <div role="alert" className="rounded-xl border border-bad/30 bg-bad/10 px-3 py-2.5 text-sm text-bad">
               <div className="font-semibold">⚠️ {t("The answer could not be loaded", "जवाब load नहीं हो पाया")}</div>
