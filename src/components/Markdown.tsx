@@ -4,6 +4,9 @@ import { CodeBlock } from "./CodeBlock";
 import { MermaidView } from "./MermaidView";
 import { ImportantNote, ListenButton } from "./Speak";
 import { usePrefs } from "./Prefs";
+import { normalizeMd } from "@/lib/mdNormalize";
+
+export { normalizeMd };
 
 /**
  * Safe Markdown renderer (no raw HTML is ever injected).
@@ -237,8 +240,9 @@ export function keepNotebookTogether(sections: Section[]): Section[] {
   return out;
 }
 
-export function Markdown({ text, speak = true }: { text: string; speak?: boolean }) {
+export function Markdown({ text: raw, speak = true }: { text: string; speak?: boolean }) {
   const { prefs } = usePrefs();
+  const text = normalizeMd(raw);
   const sections = keepNotebookTogether(splitSections(text));
   const hasHeadings = sections.some((s) => s.heading);
   const ctx: Ctx = { k: 0 };

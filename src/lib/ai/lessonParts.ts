@@ -3,6 +3,7 @@
  * request per section, several at the same time. Each request stays far below the host's time limit,
  * and the sections appear on screen as soon as they are written. Shared by the browser and the server.
  */
+import { normalizeMd } from "@/lib/mdNormalize";
 
 /** A "teach me this lesson completely" request: the full 10-section answer. */
 export const isFullLesson = (message: string) => /teach me this lesson completely/i.test(message);
@@ -65,7 +66,7 @@ function trimForeign(lines: string[], n: number): string[] {
 export function onlySection(raw: string, n: number): string {
   const s = LESSON_SECTIONS.find((x) => x.n === n);
   // a whole answer wrapped in ```markdown … ``` would hide its headings
-  const text = raw.replace(/\r\n?/g, "\n").trim().replace(/^```(?:markdown|md)?\s*\n([\s\S]*?)\n```\s*$/i, "$1");
+  const text = normalizeMd(raw.replace(/\r\n?/g, "\n").trim().replace(/^```(?:markdown|md)?\s*\n([\s\S]*?)\n```\s*$/i, "$1"));
   type Sec = { head: string | null; lines: string[] };
   const secs: Sec[] = [{ head: null, lines: [] }];
   let inFence = false;

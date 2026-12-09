@@ -60,3 +60,17 @@ describe("notebook section", () => {
     expect(out.match(/notebook-box/g)).toHaveLength(1);
   });
 });
+
+describe("AI Markdown slips", () => {
+  const N = String.fromCharCode(10);
+  it("turns indented, space-less and list-item headings into real headings", () => {
+    const out = html(["## 3. Key Concepts", "      ### Singular vs. Plural Subjects", "      जब एकल विषय होता है", "###Special Cases", "- ### Collective Nouns", "text"].join(N));
+    expect(out).not.toContain("###");
+    expect((out.match(/<h3/g) ?? []).length).toBe(3);
+  });
+  it("leaves code blocks and #hashtags alone", async () => {
+    const { normalizeMd } = await import("@/lib/mdNormalize");
+    const code = ["```python", "    ## not a heading", "```", "#1 rank"].join(N);
+    expect(normalizeMd(code)).toBe(code);
+  });
+});
