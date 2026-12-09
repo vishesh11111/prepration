@@ -4,6 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import { Button, Card, ErrorText, Loading, PageHeader, ProgressBar } from "@/components/ui";
 import { useT } from "@/components/Prefs";
+import { useAskAI } from "@/components/SelectionTools";
+import { lessonDoubtOpts, lessonFromHref } from "@/components/govt/lessonDoubt";
+import { TOPIC } from "@/content/govt/topics";
+import { LESSON_STEPS } from "@/content/govt/lessons";
 import { useL } from "@/components/govt/GovtLang";
 import { TodayMarksStrip } from "@/components/govt/Cutoffs";
 import { localToday, useGovt } from "@/components/govt/common";
@@ -29,7 +33,7 @@ function PointText({ p }: { p: TTPoint }) {
   return <Link href={p.href} className="text-accent hover:underline">{L(p.text)} →</Link>;
 }
 
-function SessionView({ session, date, done, toggle, locked }: { session: Session; date: string; done: Set<string>; toggle: (id: string, v: boolean) => void; locked?: boolean }) {
+function SessionView({ session, date, done, toggle, locked, onDoubt }: { session: Session; date: string; done: Set<string>; toggle: (id: string, v: boolean) => void; locked?: boolean; onDoubt?: (topicId: string, lesson: number) => void }) {
   const t = useT();
   const L = useL();
   return (
@@ -48,7 +52,9 @@ function SessionView({ session, date, done, toggle, locked }: { session: Session
                 <ol className="mt-2 space-y-2">
                   {r.points.map((p, j) => (
                     <li key={j} className="text-[14.5px] leading-6">
-                      <div className="flex gap-2"><span className="w-8 shrink-0 font-semibold tabular-nums text-muted">{r.n}.{j + 1}</span><PointText p={p} /></div>
+                      <div className="flex gap-2"><span className="w-8 shrink-0 font-semibold tabular-nums text-muted">{r.n}.{j + 1}</span><span className="min-w-0 flex-1"><PointText p={p} /></span>
+                        {(() => { const ls = lessonFromHref(p.href); return ls && onDoubt ? <button onClick={() => onDoubt(ls.topicId, ls.lesson)} className="shrink-0 self-start rounded-lg bg-violet-500/10 px-2 py-0.5 text-[12px] font-semibold text-violet-700 ring-1 ring-violet-400/40 hover:bg-violet-500/20 dark:text-violet-300 print:hidden" title={t("Ask the AI teacher about this lesson", "इस lesson के बारे में AI teacher से पूछें")}>👩‍🏫 {t("Doubt", "Doubt")}</button> : null; })()}
+                      </div>
                       {p.sub && p.sub.length > 0 && <ul className="ml-10 mt-1 space-y-0.5">{p.sub.map((x, k) => <li key={k} className="flex gap-2 text-[13.5px] leading-6 text-fg/85"><span className="shrink-0 text-muted">{LETTERS[k]})</span><span>{L(x)}</span></li>)}</ul>}
                     </li>
                   ))}
@@ -66,6 +72,7 @@ function SessionView({ session, date, done, toggle, locked }: { session: Session
 export default function TimetablePage() {
   const t = useT();
   const L = useL();
+  const { openAsk } = useAskAI();
   const g = useGovt();
   const today = localToday();
   const s = g.data?.settings ?? null;
@@ -232,7 +239,7 @@ export default function TimetablePage() {
                 <button onClick={() => window.print()} className="rounded-md px-2 py-1 text-xs ring-1 ring-border hover:bg-panel-2 print:hidden">🖨 {t("Print", "प्रिंट")}</button>
               </div>
               {locked && <div className="rounded-xl border border-border bg-panel-2 p-3 text-[14.5px]">🔒 {t(`You can read this day, but its steps unlock only after Day ${openN} is complete.`, `आप यह दिन पढ़ सकते हैं, पर इसके चरण दिन ${openN} पूरा होने के बाद ही खुलेंगे।`)} <button onClick={() => setN(openN)} className="font-semibold text-accent underline">{t(`Go to Day ${openN}`, `दिन ${openN} पर जाएँ`)}</button></div>}
-              <SessionView session={session} date={tt.date} done={g.done} toggle={g.toggle} locked={locked} />
+              <SessionView session={session} date={tt.date} done={g.done} toggle={g.toggle} locked={locked} onDoubt={(topicId, lesson) => { const o = lessonDoubtOpts(topicId, lesson, planExams(s), t); if (o) openAsk(`${TOPIC[topicId]?.name ?? topicId} — ${t("Lesson", "Lesson")} ${lesson + 1}: ${LESSON_STEPS[topicId]?.[lesson] ?? ""}`, o); }} />
               {tab === "prelims" && (
                 <div className="flex justify-center print:hidden"><Button onClick={() => { setTab("mains"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{t(`☕ 30-min break, then the ${tt.mains.label} session (${tt.mains.start}) →`, `☕ 30 मिनट ब्रेक, फिर ${tt.mains.label} सत्र (${tt.mains.start}) →`)}</Button></div>
               )}

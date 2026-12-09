@@ -9,6 +9,8 @@ import { masteryMap } from "@/lib/services/plan";
 import { TOPIC_MAP } from "@/content/curriculum";
 import { MASTERY_LABEL } from "@/lib/mastery";
 import { shownQuestion, threadTitle } from "@/lib/ai/thread-title";
+import { SUBJECT as GOVT_SUBJECT, TOPIC as GOVT_TOPIC } from "@/content/govt/topics";
+import { LESSON_STEPS as GOVT_STEPS } from "@/content/govt/lessons";
 
 async function studentContext(userId: string, topicId?: string): Promise<string> {
   const [profile, mastery, quizzes, english] = await Promise.all([
@@ -47,11 +49,23 @@ export const GET = authed(async ({ userId, req }) => {
     const first = new Map<string, { content: string; topicId: string | null }>();
     const last = new Map<string, string>();
     for (const m of firsts) { if (!first.has(m.threadId)) first.set(m.threadId, { content: m.content, topicId: m.topicId }); last.set(m.threadId, m.content); }
-    return groups.map((g) => ({
-      threadId: g.threadId, mode: g.mode, last: g._max.createdAt, messages: g._count._all,
-      title: threadTitle(first.get(g.threadId)?.content ?? ""), lastQuestion: shownQuestion(last.get(g.threadId) ?? "").slice(0, 160),
-      topicId: first.get(g.threadId)?.topicId ?? null,
-    }));
+    return groups.map((g) => {
+      const f = first.get(g.threadId)?.content ?? "";
+      // lesson chats are named "doubt:<topic>:<lesson>:<time>" — chapter and lesson come from the course data
+      const dm = /^doubt:([\w-]+):(\d+):/.exec(g.threadId);
+      const topicId = dm?.[1] ?? first.get(g.threadId)?.topicId ?? null;
+      const topic = topicId ? GOVT_TOPIC[topicId] : undefined;
+      const lessonNo = dm ? Number(dm[2]) + 1 : Number(/^Lesson (\d+) of/m.exec(f)?.[1]) || null;
+      const page = /on the page "([^"]+)" \(([^)]+)\)/.exec(f);
+      return {
+        threadId: g.threadId, mode: g.mode, last: g._max.createdAt, messages: g._count._all,
+        title: threadTitle(f), lastQuestion: shownQuestion(last.get(g.threadId) ?? "").slice(0, 160), topicId,
+        chapter: topic?.name ?? /^Chapter: (.+?) \(subject/m.exec(f)?.[1] ?? null,
+        subject: topic ? GOVT_SUBJECT[topic.subject]?.name ?? null : /\(subject: ([^)]+)\)/.exec(f)?.[1] ?? null,
+        lessonNo, lessonTitle: topicId && lessonNo ? GOVT_STEPS[topicId]?.[lessonNo - 1] ?? null : /^Lesson \d+ of \d+: (.+?)\.?$/m.exec(f)?.[1] ?? null,
+        page: page?.[1] ?? null, path: page?.[2] ?? null,
+      };
+    });
   }
   if (!threadId) {
     const threads = await prisma.chatMessage.groupBy({ by: ["threadId", "mode"], where: { userId }, _max: { createdAt: true }, orderBy: { _max: { createdAt: "desc" } }, take: 30 });
@@ -67,7 +81,7 @@ export const POST = authed(async ({ userId, req }) => {
   const messages: ChatTurn[] = [...history.map((m) => ({ role: m.role as ChatTurn["role"], content: m.content })), { role: "user", content: body.message }];
   const lang = body.lang ?? uiLangFrom(req);
   const system = buildSystemPrompt(body.mode, await studentContext(userId, body.topicId), lang);
-  const reply = await aiReply(system, messages, lang, { mode: body.mode });
+  const reply = await aiReply(system, messages, lang, { mode: body.mode, maxTokens: body.mode === "exam_doubt" ? 6500 : undefined });
   await prisma.chatMessage.createMany({
     data: [
       { userId, threadId: body.threadId, mode: body.mode, role: "user", content: body.message, topicId: body.topicId ?? null },

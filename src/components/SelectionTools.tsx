@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { api, useApi } from "@/lib/client";
 import { shownQuestion } from "@/lib/ai/thread-title";
+import { AiAnswer } from "./AiAnswer";
 import { speakText, ttsSupported } from "@/lib/tts";
 import { Markdown } from "./Markdown";
 import { ListenButton } from "./Speak";
@@ -28,7 +29,13 @@ export type AskOpts = {
   /** conversations for the same lesson share this prefix: opening again reloads the last one instead of asking again */
   threadPrefix?: string;
 };
-type Thread = { threadId: string; mode: string; last: string; messages: number; title: string; lastQuestion: string; topicId: string | null };
+type Thread = {
+  threadId: string; mode: string; last: string; messages: number; title: string; lastQuestion: string; topicId: string | null;
+  /** where the chat started: a lesson (subject, chapter, lesson) or a page */
+  subject?: string | null; chapter?: string | null; lessonNo?: number | null; lessonTitle?: string | null; page?: string | null; path?: string | null;
+};
+/** "Chapter · Lesson 3: Joins" / "📎 Syllabus page" — what a chat is about. */
+const threadWhere = (th: Thread) => th.chapter ? `${th.chapter}${th.lessonNo ? ` · Lesson ${th.lessonNo}${th.lessonTitle ? `: ${th.lessonTitle}` : ""}` : ""}` : th.page ? `📎 ${th.page}` : th.title;
 
 /** Suggestions for text selected inside the government-exam section. */
 const EXAM_SEL_SUGGESTIONS: AskSuggestion[] = [
@@ -353,7 +360,7 @@ export function AskDrawer({ quote, opts, onClose, lang, embedded = false }: { qu
       const rows = await api<{ role: "user" | "assistant"; content: string }[]>(`/api/ai/chat?threadId=${encodeURIComponent(th.threadId)}`);
       setMsgs(rows.map((r) => (r.role === "user" ? { role: "user", content: r.content, shown: shownQuestion(r.content) } : { role: "assistant", content: r.content })));
       threadId.current = th.threadId;
-      setLoaded({ title: th.title, last: th.last, resumed });
+      setLoaded({ title: threadWhere(th), last: th.last, resumed });
       setView("chat"); setErr(null);
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
   }
@@ -432,7 +439,34 @@ export function AskDrawer({ quote, opts, onClose, lang, embedded = false }: { qu
   const iconBtn = "flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-panel-2 hover:text-fg";
   const smallBtn = "inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-panel-2";
 
-  return (
+  const historyList = (
+    <div className="flex-1 overflow-y-auto bg-bg px-3 py-3">
+      <p className="mb-2 px-1 text-xs text-muted">{t("Your saved chats — tap one to open it and continue.", "आपके saved chats — खोलने और आगे पूछने के लिए tap करें।")}</p>
+      {!history.data ? <p className="px-1 text-sm text-muted">{t("Loading…", "लोड हो रहा है…")}</p> : history.data.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted">{t("No chats yet. Ask a doubt on any lesson or select text and press Ask AI.", "अभी कोई chat नहीं। किसी lesson पर doubt पूछें या text चुनकर Ask AI दबाएँ।")}</p>
+      ) : (
+        <ul className="space-y-2">
+          {history.data.map((th) => (
+            <li key={th.threadId} className={clsx("group flex items-start gap-2 rounded-xl border bg-panel p-2.5 transition hover:border-accent/60 hover:shadow-sm", th.threadId === threadId.current ? "border-accent ring-1 ring-accent/30" : "border-border")}>
+              <button onClick={() => void loadThread(th)} className="min-w-0 flex-1 text-left">
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+                  {th.subject ? <span className="rounded bg-accent/10 px-1.5 py-0.5 font-semibold text-accent">📘 {th.subject}</span> : th.page ? <span className="rounded bg-panel-2 px-1.5 py-0.5 font-semibold">📎 {th.page}</span> : <span>{th.mode === "exam_doubt" ? "📘" : "💬"}</span>}
+                  <span>{ago(th.last, lang === "hi")}</span><span>· {Math.ceil(th.messages / 2)} {t("Q", "प्रश्न")}</span>
+                  {th.threadId === threadId.current && <span className="font-semibold text-accent">· {t("open", "खुला")}</span>}
+                </div>
+                <div className="mt-1 line-clamp-2 text-sm font-semibold leading-snug">{th.chapter ?? th.title ?? t("(untitled)", "(बिना नाम)")}</div>
+                {th.lessonNo && <div className="mt-0.5 line-clamp-1 text-[12px] font-medium text-fg/80">{t("Lesson", "Lesson")} {th.lessonNo}{th.lessonTitle ? `: ${th.lessonTitle}` : ""}</div>}
+                {th.lastQuestion && <div className="mt-0.5 line-clamp-1 text-xs text-muted">↳ {th.lastQuestion}</div>}
+              </button>
+              <button onClick={() => void removeThread(th)} className="shrink-0 rounded-md p-1 text-xs text-muted opacity-60 hover:bg-bad/10 hover:text-bad group-hover:opacity-100" aria-label={t("Delete chat", "Chat हटाएँ")}>🗑</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+
+  const box = (
     <>
       {/* below lg (1024px) the panel slides in like the mobile sidebar: dim the page, tap outside to close */}
       {/* phones only (< 640 px): the panel covers the page, tap outside to close */}
@@ -476,7 +510,7 @@ export function AskDrawer({ quote, opts, onClose, lang, embedded = false }: { qu
           <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2 [&_button]:whitespace-nowrap">
             <div className="flex overflow-hidden rounded-lg border border-border text-xs" role="tablist" aria-label={t("Chat or history", "Chat या history")}>
               <button role="tab" aria-selected={view === "chat"} onClick={() => setView("chat")} className={clsx("px-2 py-1 font-semibold", view === "chat" ? "bg-brand" : "hover:bg-panel-2")}>💬 {t("Chat", "Chat")}</button>
-              <button role="tab" aria-selected={view === "history"} onClick={() => { setView("history"); void history.mutate(); }} className={clsx("px-2 py-1 font-semibold", view === "history" ? "bg-brand" : "hover:bg-panel-2")}>🕘 {t("History", "History")}{history.data?.length ? ` (${history.data.length})` : ""}</button>
+              <button role="tab" aria-selected={view === "history"} onClick={() => { setView("history"); void history.mutate(); }} className={clsx("px-2 py-1 font-semibold", view === "history" ? "bg-brand" : "hover:bg-panel-2", embedded && "md:hidden")}>🕘 {t("History", "History")}{history.data?.length ? ` (${history.data.length})` : ""}</button>
             </div>
             <button onClick={newChat} className="rounded-lg border border-border px-2 py-1 text-xs font-semibold hover:border-accent hover:text-accent" title={t("Start a new chat", "नया chat शुरू करें")}>＋ {t("New", "नया")}</button>
             <div className="ml-auto flex overflow-hidden rounded-lg border border-border text-xs" role="group" aria-label={t("Answer language", "जवाब की भाषा")}>
@@ -486,28 +520,8 @@ export function AskDrawer({ quote, opts, onClose, lang, embedded = false }: { qu
           </div>
         </header>
 
-        {/* history */}
-        {view === "history" && (
-          <div className="flex-1 overflow-y-auto bg-bg px-3 py-3">
-            <p className="mb-2 px-1 text-xs text-muted">{t("Your saved chats — tap one to open it and continue.", "आपके saved chats — खोलने और आगे पूछने के लिए tap करें।")}</p>
-            {!history.data ? <p className="px-1 text-sm text-muted">{t("Loading…", "लोड हो रहा है…")}</p> : history.data.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted">{t("No chats yet. Ask a doubt on any lesson or select text and press Ask AI.", "अभी कोई chat नहीं। किसी lesson पर doubt पूछें या text चुनकर Ask AI दबाएँ।")}</p>
-            ) : (
-              <ul className="space-y-2">
-                {history.data.map((th) => (
-                  <li key={th.threadId} className={clsx("group flex items-start gap-2 rounded-xl border bg-panel p-2.5 transition hover:border-accent/60 hover:shadow-sm", th.threadId === threadId.current ? "border-accent" : "border-border")}>
-                    <button onClick={() => void loadThread(th)} className="min-w-0 flex-1 text-left">
-                      <div className="flex items-center gap-1.5 text-[11px] text-muted"><span>{th.mode === "exam_doubt" ? "📘" : "📎"}</span><span>{ago(th.last, lang === "hi")}</span><span>· {Math.ceil(th.messages / 2)} {t("Q", "प्रश्न")}</span>{th.threadId === threadId.current && <span className="font-semibold text-accent">· {t("open", "खुला")}</span>}</div>
-                      <div className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug">{th.title || t("(untitled)", "(बिना नाम)")}</div>
-                      {th.lastQuestion && <div className="mt-0.5 line-clamp-1 text-xs text-muted">↳ {th.lastQuestion}</div>}
-                    </button>
-                    <button onClick={() => void removeThread(th)} className="shrink-0 rounded-md p-1 text-xs text-muted opacity-60 hover:bg-bad/10 hover:text-bad group-hover:opacity-100" aria-label={t("Delete chat", "Chat हटाएँ")}>🗑</button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+        {/* history (tab inside the box; on the AI page it is the left column instead) */}
+        {view === "history" && historyList}
 
         {/* body */}
         <div className={clsx("flex-1 space-y-4 overflow-y-auto bg-bg px-4 py-4", view !== "chat" && "hidden")}>
@@ -564,7 +578,7 @@ export function AskDrawer({ quote, opts, onClose, lang, embedded = false }: { qu
           ) : (
             <article key={i} className="rounded-xl border border-border bg-panel">
               <div className="flex items-center gap-1.5 border-b border-border px-3 py-1.5 text-[11px] font-semibold text-muted">✨ AI</div>
-              <div className="px-3 py-2.5"><Markdown text={m.content} speak={false} /></div>
+              <div className="px-3 py-2.5"><AiAnswer text={m.content} /></div>
               <div className="flex flex-wrap items-center gap-1.5 border-t border-border px-3 py-2">
                 <ListenButton text={m.content} size="xs" />
                 <button className={smallBtn} onClick={() => void navigator.clipboard?.writeText(m.content)}>📋 {t("Copy", "कॉपी")}</button>
@@ -641,5 +655,18 @@ ${m.shown ?? m.content}` : m.shown ?? m.content, a: "" });
         </form>
       </aside>
     </>
+  );
+  if (!embedded) return box;
+  return (
+    <div className="grid gap-4 md:grid-cols-[minmax(240px,300px)_minmax(0,1fr)]">
+      <section className="hidden h-[calc(100dvh-9rem)] min-h-[480px] flex-col overflow-hidden rounded-2xl border border-border bg-panel shadow-[var(--shadow-sm)] md:flex" aria-label={t("Chat history", "Chat history")}>
+        <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
+          <h2 className="text-sm font-semibold">🕘 {t("History", "History")}{history.data?.length ? ` (${history.data.length})` : ""}</h2>
+          <button onClick={newChat} className="rounded-lg bg-brand px-2.5 py-1 text-xs font-semibold shadow-brand">＋ {t("New chat", "नया chat")}</button>
+        </div>
+        {historyList}
+      </section>
+      {box}
+    </div>
   );
 }

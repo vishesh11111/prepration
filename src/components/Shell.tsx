@@ -35,7 +35,7 @@ const NAV_HI: Record<string, string> = {
   "System design academy": "सिस्टम डिज़ाइन", "Architecture diagrams": "आर्किटेक्चर डायग्राम", "Capstone projects": "कैपस्टोन प्रोजेक्ट",
   "English trainer": "इंग्लिश ट्रेनर", "Mock interviews": "मॉक इंटरव्यू", "Progress tracking": "प्रगति ट्रैकिंग", "Skill gap analysis": "स्किल गैप",
   "Monthly assessments": "मासिक टेस्ट", "Germany job prep": "जर्मनी जॉब तैयारी", "Profile & resume": "प्रोफ़ाइल और रिज़्यूमे", "Resume skill analyser": "रिज़्यूमे विश्लेषण",
-  "CV generator": "CV बनाएँ", "Cover letters": "कवर लेटर", "Job tracker": "जॉब ट्रैकर", "Visa & documents": "वीज़ा और दस्तावेज़", "Notes & bookmarks": "नोट्स और बुकमार्क", "My account": "मेरा अकाउंट", "✨ AI teacher": "✨ AI टीचर", Settings: "सेटिंग्स",
+  "CV generator": "CV बनाएँ", "Cover letters": "कवर लेटर", "Job tracker": "जॉब ट्रैकर", "Visa & documents": "वीज़ा और दस्तावेज़", "Notes & bookmarks": "नोट्स और बुकमार्क", "My account": "मेरा अकाउंट", "✨ AI teacher": "✨ AI टीचर", "AI teacher": "AI टीचर", Settings: "सेटिंग्स",
 };
 
 /** Header switches: interface language, voice gender and speaking speed. */
@@ -108,6 +108,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   // the most specific sidebar link wins (e.g. /english/course/plan highlights only "English study plan")
   const active = (href: string) => path === href || (under(href) && !ALL_HREFS.some((h) => h !== href && h.startsWith(href + "/") && under(h)));
   const { askPanel, openAsk } = useAskAI();
+  // name of the current page for the top bar (most specific sidebar item; the AI page and account have their own)
+  const pageItem = NAV.flatMap((g) => g.items.map(([h, l]) => ({ h, l, g: g.group }))).filter((x) => active(x.h)).sort((a, b) => b.h.length - a.h.length)[0];
+  const pageName = path === "/ai" ? { l: "AI teacher", g: "Workspace" } : pageItem;
   const aiStarter = useAiStarter();
   // AI panel open: page | AI (tablet, sidebar is the ☰ menu) or sidebar | page | AI (desktop). Never covers the page.
   const cols = askPanel ? "sm:grid sm:grid-cols-[minmax(0,1fr)_var(--ask-w)] lg:grid-cols-[240px_minmax(0,1fr)_var(--ask-w)]" : "lg:grid-cols-[240px_minmax(0,1fr)]";
@@ -153,7 +156,12 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       <div className="@container min-w-0">
         <header className="no-print sticky top-0 z-10 flex min-h-[52px] items-center justify-between gap-1.5 border-b border-border bg-panel/85 px-3 py-2 backdrop-blur-md sm:gap-2 sm:px-4">
           <button className="rounded-lg border border-border px-2.5 py-1.5 text-sm lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">☰<span className="hidden @md:inline"> {t("Menu", "मेन्यू")}</span></button>
-          <div className="flex-1" />
+          <div className="min-w-0 flex-1 leading-tight">
+            {pageName && <>
+              <div className="hidden truncate text-[11px] text-muted @lg:block">{hi(pageName.g)}</div>
+              <div className="truncate text-sm font-semibold">{hi(pageName.l)}</div>
+            </>}
+          </div>
           <LangVoiceControls />
           <button
             onClick={() => openAsk("", aiStarter)}
