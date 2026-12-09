@@ -223,9 +223,23 @@ export function splitSections(text: string): Section[] {
   return out.filter((s) => s.heading || s.body.some((l) => l.trim()));
 }
 
+/** The notebook section's own "### Rule 1 …" sub-headings stay inside its box (until the next "##" heading). */
+export function keepNotebookTogether(sections: Section[]): Section[] {
+  const out: Section[] = [];
+  let box: Section | null = null;
+  for (const s of sections) {
+    if (box && s.heading && s.level === 3) { box.body.push("", `### ${s.heading}`, ...s.body); continue; }
+    box = null;
+    const copy = { ...s, body: [...s.body] };
+    if (s.heading && s.level <= 2 && NOTEBOOK_HEADING.test(s.heading)) box = copy;
+    out.push(copy);
+  }
+  return out;
+}
+
 export function Markdown({ text, speak = true }: { text: string; speak?: boolean }) {
   const { prefs } = usePrefs();
-  const sections = splitSections(text);
+  const sections = keepNotebookTogether(splitSections(text));
   const hasHeadings = sections.some((s) => s.heading);
   const ctx: Ctx = { k: 0 };
   return (

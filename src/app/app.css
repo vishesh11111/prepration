@@ -118,6 +118,8 @@ main .grid > * { min-width: 0; }
 /* "Write this in your notebook" from the AI teacher: a framed box in the theme colour */
 .notebook-box { margin: 0.9rem 0; border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); border-left-width: 6px; border-radius: 0.85rem; background-image: var(--brand-soft); padding: 0.4rem 0.9rem 0.6rem; }
 .notebook-box .md-h2 { border-bottom: 0; margin-top: 0.35rem; }
+.notebook-box .md-h3 { margin-top: 0.9rem; padding-top: 0.55rem; border-top: 1px dashed color-mix(in srgb, var(--accent) 35%, transparent); }
+.notebook-box ul { margin-top: 0.2rem; }
 .prose-lite strong { font-weight: 600; }
 .md-table { border-collapse: collapse; font-size: 0.85rem; min-width: 50%; }
 .md-table th, .md-table td { border: 1px solid var(--border); padding: 0.35rem 0.6rem; text-align: left; vertical-align: top; }

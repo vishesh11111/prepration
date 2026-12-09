@@ -14,7 +14,7 @@ type T = (en: string, hi: string) => string;
 
 /** The full teaching answer asked for when a lesson doubt opens. */
 export const FULL_LESSON_PROMPT =
-  "Teach me this lesson completely for my exam, in depth: a simple explanation, every idea of the lesson explained with its own example, at least 3 solved exam-style questions step by step, the most important points for the exam, the notes I should write in my notebook, key terms (English → Hindi), a memory trick, common mistakes, flashcards and a quiz.";
+  "Teach me this lesson completely for my exam, in depth: a simple explanation, every idea of the lesson explained with its own example, at least 3 solved exam-style questions step by step, the most important points for the exam, complete notebook notes I can revise from alone after months (every rule with why, examples, wrong version and trap), key terms (English → Hindi), a memory trick, common mistakes, flashcards and a quiz.";
 
 export function lessonSuggestions(t: T): AskSuggestion[] {
   void t;
@@ -23,7 +23,7 @@ export function lessonSuggestions(t: T): AskSuggestion[] {
     { icon: "🤔", en: "I still don't understand — even simpler", hi: "अभी भी समझ नहीं आया — और आसान", prompt: "I still don't understand. Explain this lesson even more simply, step by step, with a very easy everyday Indian example, then one small solved example." },
     { icon: "🃏", en: "Make 8 flashcards for revision", hi: "Revision के लिए 8 flashcards बनाओ", prompt: "Make 8 flashcards for this lesson for quick revision (definitions, formulas, facts, one trap each where useful). Use the flashcards block." },
     { icon: "📝", en: "Quiz me: 5 exam-style questions", hi: "Quiz लो: 5 exam जैसे प्रश्न", prompt: "Give me a 5-question exam-style quiz on this lesson, of increasing difficulty, in the quiz block, with the reason for each answer." },
-    { icon: "📒", en: "Exact notebook notes", hi: "Notebook में लिखने के notes", prompt: "Give me the exact notebook notes for this lesson: 6–10 short lines (definitions, formulas, mnemonics, one solved line) that I can copy." },
+    { icon: "📒", en: "Notebook notes I can revise from later", hi: "बाद में revise करने लायक notebook notes", prompt: "Give me complete notebook notes for this lesson that I can understand alone after 2–3 months: every rule with the rule in simple words, why it works, correct examples, the common wrong version, the exam trap, and a quick one-line revision list at the end." },
     { icon: "🔤", en: "Key terms: English ↔ Hindi meaning", hi: "मुख्य शब्द: English ↔ हिंदी अर्थ", prompt: "List the key English terms of this lesson with their simple Hindi meaning and a one-line example each, in a table." },
     { icon: "🎯", en: "What exactly comes in the exam?", hi: "Exam में क्या-क्या आता है?", prompt: "What exactly from this lesson comes in my exam? Typical question types, how many marks/questions, previous-year style examples and traps." },
     { icon: "⚠️", en: "Common mistakes and traps", hi: "आम ग़लतियाँ और traps", prompt: "What mistakes do students make in this lesson and what traps appear in exam questions? Show each with a wrong vs right example." },
@@ -58,7 +58,7 @@ export function lessonDoubtOpts(topicId: string, lesson: number, exams: ExamId[]
   return {
     mode: "exam_doubt",
     topicId,
-    threadPrefix: `doubt2:${topicId}:${lesson}`,
+    threadPrefix: `doubt3:${topicId}:${lesson}`,
     title: `${topic.name}`,
     subtitle: `${SUBJECT[topic.subject].name} · ${t("Lesson", "Lesson")} ${lesson + 1}/${steps.length}: ${steps[lesson]}`,
     context,

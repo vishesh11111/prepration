@@ -49,3 +49,14 @@ describe("Markdown renderer", () => {
     expect(out).not.toContain("<em>");
   });
 });
+
+describe("notebook section", () => {
+  it("keeps its Rule sub-headings inside the notebook box", () => {
+    const text = ["## 5. Write this in your notebook", "### Rule 1: Each / every", "- **Rule:** singular verb", "### Rule 2: Neither … nor", "- **Rule:** verb agrees with the nearer subject", "## 6. Key terms", "text"].join("\n");
+    const out = html(text);
+    const box = out.slice(out.indexOf("notebook-box"), out.indexOf("6. Key terms"));
+    expect(box).toContain("Rule 1: Each / every");
+    expect(box).toContain("Rule 2: Neither … nor");
+    expect(out.match(/notebook-box/g)).toHaveLength(1);
+  });
+});
