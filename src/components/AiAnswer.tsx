@@ -37,7 +37,7 @@ export function parseQuiz(body: string): Question[] {
 
 export function splitAnswer(text: string): Part[] {
   const parts: Part[] = [];
-  const re = /```(flashcards|quiz)\s*\n([\s\S]*?)```/gi;
+  const re = /```(flashcards|quiz)[^\n]*\n([\s\S]*?)(?:```|$)/gi; // an unclosed block at the end still counts
   let last = 0;
   for (let m = re.exec(text); m; m = re.exec(text)) {
     if (m.index > last) parts.push({ kind: "md", text: text.slice(last, m.index) });

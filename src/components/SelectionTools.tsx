@@ -439,6 +439,20 @@ export function AskDrawer({ quote, opts, onClose, lang, embedded = false }: { qu
   const iconBtn = "flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-panel-2 hover:text-fg";
   const smallBtn = "inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] hover:bg-panel-2";
 
+  /** the whole conversation as question → answer pairs for the notebook */
+  const chatPairs = () => {
+    const pairs: { q: string; a: string }[] = [];
+    msgs.forEach((m, i) => {
+      if (m.role === "user") pairs.push({ q: i === 0 && quote.trim() && !opts?.context ? `> ${norm(quote)}
+
+${m.shown ?? m.content}` : m.shown ?? m.content, a: "" });
+      else if (pairs.length && !pairs[pairs.length - 1]!.a) pairs[pairs.length - 1]!.a = m.content;
+    });
+    return pairs;
+  };
+  const notebookSection = `${t("AI teacher", "AI teacher")} · ${loaded?.title ?? opts?.subtitle ?? opts?.title ?? document.title}`;
+  const hasAnswer = msgs.some((m) => m.role === "assistant");
+
   const historyList = (
     <div className="flex-1 overflow-y-auto bg-bg px-3 py-3">
       <p className="mb-2 px-1 text-xs text-muted">{t("Your saved chats — tap one to open it and continue.", "आपके saved chats — खोलने और आगे पूछने के लिए tap करें।")}</p>
@@ -513,6 +527,7 @@ export function AskDrawer({ quote, opts, onClose, lang, embedded = false }: { qu
               <button role="tab" aria-selected={view === "history"} onClick={() => { setView("history"); void history.mutate(); }} className={clsx("px-2 py-1 font-semibold", view === "history" ? "bg-brand" : "hover:bg-panel-2", embedded && "md:hidden")}>🕘 {t("History", "History")}{history.data?.length ? ` (${history.data.length})` : ""}</button>
             </div>
             <button onClick={newChat} className="rounded-lg border border-border px-2 py-1 text-xs font-semibold hover:border-accent hover:text-accent" title={t("Start a new chat", "नया chat शुरू करें")}>＋ {t("New", "नया")}</button>
+            {hasAnswer && <SaveToNotebook section={notebookSection} saveKey={`ask:${threadId.current}`} tags={["ask-ai"]} topicId={topicId ?? null} items={chatPairs} label={t("📒 Save", "📒 Save")} size="xs" />}
             <div className="ml-auto flex overflow-hidden rounded-lg border border-border text-xs" role="group" aria-label={t("Answer language", "जवाब की भाषा")}>
               <button className={clsx("px-2 py-1 font-semibold", answerLang === "en" ? "bg-brand" : "hover:bg-panel-2")} onClick={() => setAnswerLang("en")} aria-pressed={answerLang === "en"} title="Answers in English">EN</button>
               <button className={clsx("px-2 py-1 font-semibold", answerLang === "hi" ? "bg-brand" : "hover:bg-panel-2")} onClick={() => setAnswerLang("hi")} aria-pressed={answerLang === "hi"} title="हिंदी में समझाना, technical words English में">हिंदी+EN</button>
@@ -588,22 +603,7 @@ export function AskDrawer({ quote, opts, onClose, lang, embedded = false }: { qu
           ))}
           {msgs.some((m) => m.role === "assistant") && (
             <div className="flex justify-end">
-              <SaveToNotebook
-                section={`${t("Ask AI", "AI से पूछें")} · ${document.title}`}
-                saveKey={`ask:${threadId.current}`}
-                tags={["ask-ai"]}
-                topicId={topicId ?? null}
-                items={() => {
-                  const pairs: { q: string; a: string }[] = [];
-                  msgs.forEach((m, i) => {
-                    if (m.role === "user") pairs.push({ q: i === 0 ? `> ${norm(quote)}
-
-${m.shown ?? m.content}` : m.shown ?? m.content, a: "" });
-                    else if (pairs.length && !pairs[pairs.length - 1]!.a) pairs[pairs.length - 1]!.a = m.content;
-                  });
-                  return pairs;
-                }}
-              />
+              <SaveToNotebook section={notebookSection} saveKey={`ask:${threadId.current}`} tags={["ask-ai"]} topicId={topicId ?? null} items={chatPairs} />
             </div>
           )}
           {busy && (

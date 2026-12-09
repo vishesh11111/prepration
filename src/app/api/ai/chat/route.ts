@@ -52,7 +52,7 @@ export const GET = authed(async ({ userId, req }) => {
     return groups.map((g) => {
       const f = first.get(g.threadId)?.content ?? "";
       // lesson chats are named "doubt:<topic>:<lesson>:<time>" — chapter and lesson come from the course data
-      const dm = /^doubt:([\w-]+):(\d+):/.exec(g.threadId);
+      const dm = /^doubt\d*:([\w-]+):(\d+):/.exec(g.threadId);
       const topicId = dm?.[1] ?? first.get(g.threadId)?.topicId ?? null;
       const topic = topicId ? GOVT_TOPIC[topicId] : undefined;
       const lessonNo = dm ? Number(dm[2]) + 1 : Number(/^Lesson (\d+) of/m.exec(f)?.[1]) || null;
@@ -81,7 +81,7 @@ export const POST = authed(async ({ userId, req }) => {
   const messages: ChatTurn[] = [...history.map((m) => ({ role: m.role as ChatTurn["role"], content: m.content })), { role: "user", content: body.message }];
   const lang = body.lang ?? uiLangFrom(req);
   const system = buildSystemPrompt(body.mode, await studentContext(userId, body.topicId), lang);
-  const reply = await aiReply(system, messages, lang, { mode: body.mode, maxTokens: body.mode === "exam_doubt" ? 6500 : undefined });
+  const reply = await aiReply(system, messages, lang, { mode: body.mode, maxTokens: body.mode === "exam_doubt" ? 12000 : undefined });
   await prisma.chatMessage.createMany({
     data: [
       { userId, threadId: body.threadId, mode: body.mode, role: "user", content: body.message, topicId: body.topicId ?? null },

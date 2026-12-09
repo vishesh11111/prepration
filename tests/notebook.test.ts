@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { notebookBody, notebookTitle, pairChat, questionHeadline } from "@/lib/notebook";
 import { languageRule, uiLangFrom } from "@/lib/ai/lang";
-import { devanagariShare, needsRewrite } from "@/lib/ai/respond";
+import { devanagariShare, keepsBlocks, needsRewrite } from "@/lib/ai/respond";
 import { buildSystemPrompt } from "@/lib/ai/prompts";
 
 describe("save to notebook", () => {
@@ -99,5 +99,12 @@ describe("notebook note reader (parseNotebook)", () => {
   it("normal notes are not treated as chats", async () => {
     const { parseNotebook } = await import("@/lib/notebook");
     expect(parseNotebook("# My note\n\nSome text\n\n---\n\nMore")).toBeNull();
+  });
+  it("keeps the original answer when the language rewrite drops flashcards or quiz", () => {
+    const head = ["## 1. Idea", "text text text", "```flashcards", "a :: b", "```"];
+    const original = [...head, "```quiz", "Q: x", "A) 1", "B) 2", "Answer: A | y", "```"].join("\n");
+    expect(keepsBlocks(original, original.replace("text", "शब्द"))).toBe(true);
+    expect(keepsBlocks(original, head.join("\n"))).toBe(false);
+    expect(keepsBlocks(original, "")).toBe(false);
   });
 });

@@ -43,4 +43,8 @@ describe("AI answer blocks", () => {
   it("keeps a block as plain text when it cannot be read", () => {
     expect(splitAnswer("```quiz\nnot a quiz\n```").map((p) => p.kind)).toEqual(["md"]);
   });
+  it("reads a flashcards block that was cut off at the end", () => {
+    const parts = splitAnswer(["## 9. Flashcards", "```flashcards", "noun :: naming word", "verb :: action word", ""].join("\n"));
+    expect(parts.map((p) => p.kind)).toEqual(["md", "cards"]);
+  });
 });

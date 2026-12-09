@@ -14,7 +14,7 @@ type T = (en: string, hi: string) => string;
 
 /** The full teaching answer asked for when a lesson doubt opens. */
 export const FULL_LESSON_PROMPT =
-  "Teach me this lesson completely for my exam: simple explanation, deep understanding with worked examples, the most important points for the exam, the notes I should write in my notebook, key terms (English → Hindi), a memory trick, common mistakes, flashcards and a quiz.";
+  "Teach me this lesson completely for my exam, in depth: a simple explanation, every idea of the lesson explained with its own example, at least 3 solved exam-style questions step by step, the most important points for the exam, the notes I should write in my notebook, key terms (English → Hindi), a memory trick, common mistakes, flashcards and a quiz.";
 
 export function lessonSuggestions(t: T): AskSuggestion[] {
   void t;
@@ -58,7 +58,7 @@ export function lessonDoubtOpts(topicId: string, lesson: number, exams: ExamId[]
   return {
     mode: "exam_doubt",
     topicId,
-    threadPrefix: `doubt:${topicId}:${lesson}`,
+    threadPrefix: `doubt2:${topicId}:${lesson}`,
     title: `${topic.name}`,
     subtitle: `${SUBJECT[topic.subject].name} · ${t("Lesson", "Lesson")} ${lesson + 1}/${steps.length}: ${steps[lesson]}`,
     context,
