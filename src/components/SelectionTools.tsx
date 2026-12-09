@@ -310,10 +310,12 @@ type Msg = { role: "user" | "assistant"; content: string; shown?: string };
 /** Width of the Ask AI column (md+): drag its left edge; remembered on this device. */
 const ASK_DEFAULT = 300;
 const ASK_MIN = 300;
-/** never wider than 600 px, and always leaves at least half of the screen for the page */
+const ASK_MAX = 1000;
+const PAGE_MIN = 360; // the page beside the box always keeps at least this much room
+/** never wider than 1000 px, and always leaves at least 360 px for the page */
 const askMax = () => {
   const page = window.innerWidth - (window.innerWidth >= 1024 ? 240 : 0); // the left menu is a column from 1024 px
-  return Math.max(ASK_MIN, Math.min(600, Math.round(page * 0.5)));
+  return Math.max(ASK_MIN, Math.min(ASK_MAX, page - PAGE_MIN));
 };
 const ASK_KEY = "askPanelWidth"; // new key: everyone starts again at the 300 px default
 function setAskWidth(w: number, save = true) {
@@ -367,7 +369,7 @@ export function AskDrawer({ quote, opts, onClose, lang, embedded = false }: { qu
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
-  const cycleWidth = () => setWidth(setAskWidth(width < 400 ? 450 : width < 560 ? 600 : ASK_DEFAULT));
+  const cycleWidth = () => { const max = askMax(); setWidth(setAskWidth(width < 480 ? 500 : width < 730 ? 750 : width < max - 10 ? max : ASK_DEFAULT)); };
 
   useEffect(() => {
     if (window.matchMedia("(min-width: 640px)").matches) inputRef.current?.focus({ preventScroll: true });
@@ -515,7 +517,7 @@ ${m.shown ?? m.content}` : m.shown ?? m.content, a: "" });
           "no-print ask-from-right fixed inset-y-0 right-0 z-[78] flex h-dvh w-full flex-col bg-panel shadow-[0_0_40px_rgba(0,0,0,0.25)] sm:border-l sm:border-border",
           // ≥ md (768px): fixed 400px column on the right, like the sidebar on the left (sidebar | page | AI),
           // full height, never covering the page. Only phones (< 768px) show it full-screen.
-          // ≥ 640 px: its own column beside the page (never over it), 300 px by default, up to 600 px
+          // ≥ 640 px: its own column beside the page (never over it), 300 px by default, up to 1000 px
           "sm:sticky sm:top-0 sm:z-20 sm:h-screen sm:w-[var(--ask-w)] sm:shadow-none",
         )}
       >
