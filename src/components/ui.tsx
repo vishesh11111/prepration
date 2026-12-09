@@ -137,8 +137,23 @@ export function ErrorText({ error }: { error?: unknown }) {
   return <p className="rounded-md border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad">{msg}</p>;
 }
 
-export function Loading() {
-  return <div className="animate-pulse text-sm text-muted">Loading…</div>;
+/** Page / card loading: a theme-coloured spinner and shimmering placeholder cards. */
+export function Loading({ label, lines = 2 }: { label?: string; lines?: number }) {
+  return (
+    <div role="status" aria-live="polite" className="space-y-3 py-1">
+      <div className="flex items-center gap-2.5 text-sm font-medium text-muted"><span className="loader-ring" aria-hidden />{label ?? "Loading…"}</div>
+      <div className="grid gap-3 sm:grid-cols-2" aria-hidden>
+        {Array.from({ length: lines }, (_, i) => (
+          <div key={i} className="space-y-2.5 rounded-2xl border border-border bg-panel p-4">
+            <div className="skeleton h-4 w-2/5" />
+            <div className="skeleton h-3 w-full" />
+            <div className="skeleton h-3 w-11/12" />
+            <div className="skeleton h-3 w-3/5" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function minutesLabel(m: number) {

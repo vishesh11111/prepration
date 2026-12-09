@@ -202,6 +202,8 @@ function pickBoth(voices: SpeechSynthesisVoice[], opts: SpeakOptions) {
 }
 
 let voicesCache: SpeechSynthesisVoice[] = [];
+/** Characters in the first AI clip: short, so speaking starts fast. */
+const FIRST_CLIP = 140;
 export function loadVoices(): Promise<SpeechSynthesisVoice[]> {
   if (!ttsSupported()) return Promise.resolve([]);
   const now = window.speechSynthesis.getVoices();
@@ -240,23 +242,31 @@ export async function speakSegments(segments: { text: string; onStart?: () => vo
   if (!ttsSupported()) return;
   stop();
   const my = ++session;
-  const voices = deviceTts() ? (voicesCache.length ? voicesCache : await loadVoices()) : [];
-  if (my !== session) return;
-  const pick = pickBoth(voices, opts);
   const useAi = (opts.engine ?? "ai") === "ai" && !cloudOff;
-  const deviceNote = !pick.en.voice && !pick.hi.voice ? "No speech voices installed on this device." : !(pick.en.genderMatched) ? `No ${opts.gender} Indian voice on this device — using ${pick.en.voice?.name ?? "default"} with adjusted pitch.` : null;
-  set({ speaking: true, paused: false, id, voiceNote: useAi ? null : deviceNote });
+  if (useAi) void aiConfigured();
+  // the AI voice does not need the device voices — don't wait for them before starting
+  const voicesP = deviceTts() ? (voicesCache.length ? Promise.resolve(voicesCache) : loadVoices()) : Promise.resolve([] as SpeechSynthesisVoice[]);
+  let pick = pickBoth(useAi ? voicesCache : await voicesP, opts);
+  if (my !== session) return;
+  const noteFor = (p: typeof pick) => (!p.en.voice && !p.hi.voice ? "No speech voices installed on this device." : !(p.en.genderMatched) ? `No ${opts.gender} Indian voice on this device — using ${p.en.voice?.name ?? "default"} with adjusted pitch.` : null);
+  set({ speaking: true, paused: false, id, voiceNote: useAi ? null : noteFor(pick) });
 
   // Flatten into chunks; the AI voice handles mixed Hindi + English in one clip, so chunks are longer.
   const items: { text: string; lang: SpeakLang; seg: number; first: boolean; last: boolean }[] = [];
   segments.forEach((seg, si) => {
-    const chunks = chunkText(cleanForSpeech(seg.text, opts.uiLang), useAi ? 600 : 180);
+    let chunks = chunkText(cleanForSpeech(seg.text, opts.uiLang), useAi ? 600 : 180);
+    // the very first AI clip is short, so the voice starts within about a second; the rest comes while it plays
+    if (useAi && !items.length && chunks[0] && chunks[0].length > FIRST_CLIP) {
+      const head = chunkText(chunks[0], FIRST_CLIP);
+      chunks = [head[0]!, ...(head.length > 1 ? [head.slice(1).join(" ")] : []), ...chunks.slice(1)];
+    }
     chunks.forEach((c, ci) => items.push({ text: c, lang: isHindiScript(c) ? "hi" : "en", seg: si, first: ci === 0, last: ci === chunks.length - 1 }));
   });
 
   let aiOk = useAi;
   const clips: Promise<string | null>[] = [];
   const clip = (i: number) => (clips[i] ??= fetchClip(items[i]!.text, items[i]!.lang, opts.gender));
+  if (aiOk && items.length) { void clip(0); if (items.length > 1) void clip(1); }
   for (let i = 0; i < items.length; i++) {
     if (my !== session) return;
     const it = items[i]!;
@@ -264,12 +274,20 @@ export async function speakSegments(segments: { text: string; onStart?: () => vo
     let spoken = false;
     if (aiOk) {
       const url = await clip(i);
-      if (i + 1 < items.length) void clip(i + 1);               // pre-load the next part while this one plays
+      for (let k = i + 1; k <= i + 2 && k < items.length; k++) void clip(k);   // pre-load the next parts while this one plays
       if (my !== session) return;
       if (url) spoken = await playClip(url, opts.rate);
-      if (!url && i === 0) { aiOk = false; set({ voiceNote: cloudOff ? deviceNote : "AI voice unavailable right now — using the device voice." }); }
+      if (!url && i === 0) {
+        aiOk = false;
+        pick = pickBoth(await voicesP, opts);
+        if (my !== session) return;
+        set({ voiceNote: cloudOff ? noteFor(pick) : "AI voice unavailable right now — using the device voice." });
+      }
     }
-    if (!spoken && my === session) await speakDeviceChunk(it.text, it.lang, opts, pick);
+    if (!spoken && my === session) {
+      if (!pick.en.voice && !pick.hi.voice && deviceTts()) pick = pickBoth(await voicesP, opts);
+      await speakDeviceChunk(it.text, it.lang, opts, pick);
+    }
     if (it.last) segments[it.seg]!.onEnd?.();
   }
   if (my === session) set({ speaking: false, paused: false, id: null });

@@ -43,6 +43,8 @@
   --shadow-sm: 0 2px 8px -2px rgba(15, 23, 42, 0.06);
   --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.07), 0 4px 10px -2px rgba(15, 23, 42, 0.03);
   --shadow-gold: 0 10px 24px -10px rgba(217, 119, 6, 0.55);
+  --heading: #b45309;     /* headings follow the theme (amber) */
+  --subheading: #c2410c;  /* sub-headings: a warmer orange from the same theme */
   color-scheme: light;
 }
 
@@ -67,6 +69,8 @@
   --shadow-sm: 0 2px 8px -2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
   --shadow-gold: 0 10px 24px -10px rgba(245, 158, 11, 0.45);
+  --heading: #fbbf24;
+  --subheading: #fdba74;
   color-scheme: dark;
 }
 
@@ -107,9 +111,13 @@ main .grid > * { min-width: 0; }
 .prose-lite ol { list-style: decimal; padding-left: 1.4rem; margin: 0.45rem 0; }
 .prose-lite li { margin: 0.2rem 0; }
 .prose-lite li > p { margin: 0.2rem 0; }
-.prose-lite .md-h2 { font-size: 1.05rem; font-weight: 600; margin: 0.9rem 0 0.35rem; }
-.prose-lite .md-h3 { font-size: 0.97rem; font-weight: 600; margin: 0.8rem 0 0.3rem; }
-.prose-lite .md-h4 { font-size: 0.92rem; font-weight: 600; margin: 0.7rem 0 0.25rem; }
+.prose-lite .md-h2 { font-size: 1.08rem; font-weight: 700; margin: 1.1rem 0 0.4rem; color: var(--heading); padding-bottom: 0.2rem; border-bottom: 2px solid color-mix(in srgb, var(--heading) 22%, transparent); }
+.prose-lite .md-h3 { font-size: 0.98rem; font-weight: 700; margin: 0.85rem 0 0.3rem; color: var(--subheading); }
+.prose-lite .md-h4 { font-size: 0.93rem; font-weight: 600; margin: 0.7rem 0 0.25rem; color: var(--subheading); }
+.prose-lite strong { color: color-mix(in srgb, var(--fg) 85%, var(--heading)); }
+/* "Write this in your notebook" from the AI teacher: a framed box in the theme colour */
+.notebook-box { margin: 0.9rem 0; border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); border-left-width: 6px; border-radius: 0.85rem; background-image: var(--brand-soft); padding: 0.4rem 0.9rem 0.6rem; }
+.notebook-box .md-h2 { border-bottom: 0; margin-top: 0.35rem; }
 .prose-lite strong { font-weight: 600; }
 .md-table { border-collapse: collapse; font-size: 0.85rem; min-width: 50%; }
 .md-table th, .md-table td { border: 1px solid var(--border); padding: 0.35rem 0.6rem; text-align: left; vertical-align: top; }
@@ -264,3 +272,10 @@ main .grid > * { min-width: 0; }
   .govt-ui .table-wrap > table { min-width: 520px; }
   .govt-ui thead th, .govt-ui tbody td { padding: 8px 9px; }
 }
+
+/* ---------- loading (theme coloured spinner + shimmering placeholders) */
+.loader-ring { display: inline-block; width: 1.15rem; height: 1.15rem; border-radius: 9999px; border: 2.5px solid color-mix(in srgb, var(--accent) 22%, transparent); border-top-color: var(--accent); animation: loader-spin 0.75s linear infinite; flex-shrink: 0; }
+@keyframes loader-spin { to { transform: rotate(360deg); } }
+.skeleton { border-radius: 0.4rem; background: linear-gradient(90deg, var(--panel-2) 25%, color-mix(in srgb, var(--accent) 14%, var(--panel-2)) 50%, var(--panel-2) 75%); background-size: 200% 100%; animation: skeleton-shimmer 1.3s ease-in-out infinite; }
+@keyframes skeleton-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .loader-ring, .skeleton { animation-duration: 3s; } }

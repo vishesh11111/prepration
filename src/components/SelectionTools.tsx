@@ -82,30 +82,21 @@ function rangesFor(snippets: string[]): Range[] {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: (n) => ((n.parentElement?.closest("script,style,textarea,[data-no-read]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)),
   });
+  // Compare without any whitespace: a selection adds line breaks between boxes (a number badge and its text,
+  // flex items, table cells) that the page text does not have, and the other way round.
   let text = "";
   const map: { node: Text; offset: number }[] = [];
-  let lastSpace = true;
-  let prevBlock: Element | null = null;
-  let prevNode: Text | null = null;
-  const BLOCK = "p,li,h1,h2,h3,h4,h5,h6,td,th,dt,dd,pre,blockquote,summary,label,section,aside,div";
   for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
     const v = n.data;
-    // a new block (paragraph, list item, cell…) starts → acts like whitespace, as in selection.toString()
-    const block = n.parentElement?.closest(BLOCK) ?? null;
-    if (block !== prevBlock && !lastSpace && prevNode) { text += " "; map.push({ node: prevNode, offset: prevNode.data.length }); lastSpace = true; }
-    prevBlock = block;
-    prevNode = n;
     for (let i = 0; i < v.length; i++) {
-      const isSpace = /\s/.test(v[i]!);
-      if (isSpace && lastSpace) continue;
-      text += isSpace ? " " : v[i]!.toLowerCase();
+      if (/\s/.test(v[i]!)) continue;
+      text += v[i]!.toLowerCase();
       map.push({ node: n, offset: i });
-      lastSpace = isSpace;
     }
   }
   const out: Range[] = [];
   for (const raw of snippets) {
-    const s = norm(raw).toLowerCase();
+    const s = raw.replace(/\s+/g, "").toLowerCase();
     if (s.length < 2) continue;
     let from = 0;
     for (let idx = text.indexOf(s, from); idx >= 0 && out.length < 500; idx = text.indexOf(s, from)) {
@@ -148,6 +139,36 @@ function useHighlights(path: string) {
 }
 
 type Sel = { text: string; x: number; y: number; below: boolean };
+
+/** While the AI writes: what it is doing now (steps advance every few seconds) and a shimmering answer outline. */
+function ThinkingCard({ deep }: { deep: boolean }) {
+  const t = useT();
+  const steps = deep
+    ? [t("Reading your lesson…", "आपका lesson पढ़ रहा है…"), t("Explaining every idea with examples…", "हर idea को example के साथ समझा रहा है…"), t("Solving exam-style questions…", "Exam जैसे questions solve कर रहा है…"), t("Writing your notebook lines…", "Notebook की lines लिख रहा है…"), t("Making flashcards and a quiz…", "Flashcards और quiz बना रहा है…"), t("Almost ready…", "लगभग तैयार…")]
+    : [t("Reading your question…", "आपका सवाल पढ़ रहा है…"), t("Thinking it through…", "सोच रहा है…"), t("Writing the answer…", "जवाब लिख रहा है…")];
+  const [n, setN] = useState(0);
+  const [sec, setSec] = useState(0);
+  useEffect(() => { const id = setInterval(() => setSec((x) => x + 1), 1000); return () => clearInterval(id); }, []);
+  useEffect(() => { setN(Math.min(steps.length - 1, Math.floor(sec / (deep ? 7 : 4)))); }, [sec, deep, steps.length]);
+  return (
+    <div role="status" aria-live="polite" className="rounded-2xl border border-accent/30 bg-panel p-3.5 shadow-sm">
+      <div className="flex items-center gap-2.5">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-sm shadow-brand" aria-hidden>✨</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 text-sm font-semibold text-accent"><span className="loader-ring !h-3.5 !w-3.5" aria-hidden />{steps[n]}</div>
+          <div className="mt-0.5 text-[11px] text-muted">{deep ? t(`A full lesson takes about 30–60 seconds · ${sec}s`, `पूरा lesson लगभग 30–60 सेकंड लेता है · ${sec}s`) : `${sec}s`}</div>
+        </div>
+      </div>
+      <div className="mt-3 flex gap-1" aria-hidden>{steps.map((_, i) => <span key={i} className={clsx("h-1 flex-1 rounded-full transition-colors", i <= n ? "bg-accent" : "bg-panel-2")} />)}</div>
+      <div className="mt-3 space-y-2" aria-hidden>
+        <div className="skeleton h-3.5 w-1/2" />
+        <div className="skeleton h-2.5 w-full" />
+        <div className="skeleton h-2.5 w-11/12" />
+        <div className="skeleton h-2.5 w-4/6" />
+      </div>
+    </div>
+  );
+}
 
 export function SelectionTools({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -456,7 +477,7 @@ ${m.shown ?? m.content}` : m.shown ?? m.content, a: "" });
   const historyList = (
     <div className="flex-1 overflow-y-auto bg-bg px-3 py-3">
       <p className="mb-2 px-1 text-xs text-muted">{t("Your saved chats — tap one to open it and continue.", "आपके saved chats — खोलने और आगे पूछने के लिए tap करें।")}</p>
-      {!history.data ? <p className="px-1 text-sm text-muted">{t("Loading…", "लोड हो रहा है…")}</p> : history.data.length === 0 ? (
+      {!history.data ? <div className="space-y-2 px-1" aria-label={t("Loading…", "लोड हो रहा है…")}>{[0, 1, 2].map((i) => <div key={i} className="space-y-1.5 rounded-xl border border-border p-2.5"><div className="skeleton h-3 w-3/4" /><div className="skeleton h-2.5 w-1/2" /></div>)}</div> : history.data.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted">{t("No chats yet. Ask a doubt on any lesson or select text and press Ask AI.", "अभी कोई chat नहीं। किसी lesson पर doubt पूछें या text चुनकर Ask AI दबाएँ।")}</p>
       ) : (
         <ul className="space-y-2">
@@ -606,12 +627,7 @@ ${m.shown ?? m.content}` : m.shown ?? m.content, a: "" });
               <SaveToNotebook section={notebookSection} saveKey={`ask:${threadId.current}`} tags={["ask-ai"]} topicId={topicId ?? null} items={chatPairs} />
             </div>
           )}
-          {busy && (
-            <div className="flex items-center gap-2 rounded-xl border border-border bg-panel px-3 py-2.5 text-sm text-muted">
-              <span className="flex gap-1" aria-hidden>{[0, 1, 2].map((d) => <span key={d} className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent" style={{ animationDelay: `${d * 0.15}s` }} />)}</span>
-              {t("Thinking…", "सोच रहा है…")}
-            </div>
-          )}
+          {busy && <ThinkingCard deep={mode === "exam_doubt"} />}
           {err && <p className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad">{err}</p>}
 
           {msgs.length > 0 && !busy && !aiOff && (

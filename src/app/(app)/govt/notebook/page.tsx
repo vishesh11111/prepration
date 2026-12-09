@@ -75,7 +75,7 @@ function NotebookPage({ topic, written, onToggle }: { topic: SyllabusTopic; writ
           <span className={clsx("rounded-md px-1.5 py-0.5 ring-1", PRIORITY_STYLE[topic.priority])}>{PRIO_LABEL[topic.priority]}</span>
           {written && <span className="rounded-md bg-ok/15 px-1.5 py-0.5 font-medium text-ok">✓ {t("written in my notebook", "मेरी नोटबुक में लिखा")}</span>}
         </div>
-        <h2 className="mt-1 text-2xl font-bold leading-tight">{nb.name}</h2>
+        <h2 className="mt-1 text-2xl font-bold leading-tight text-[var(--heading)]">{nb.name}</h2>
         <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
           {topic.weights.map((w) => <span key={w.stage} className="rounded-full bg-black/5 px-2 py-0.5 dark:bg-white/10">{w.stage}: <b>≈ {w.weight}</b> {t("Q", "प्रश्न")}</span>)}
         </div>
@@ -84,7 +84,7 @@ function NotebookPage({ topic, written, onToggle }: { topic: SyllabusTopic; writ
       <div className="space-y-7 py-5 pl-16 pr-5">
         {/* 1. important */}
         <section>
-          <h3 className="mb-2 flex items-center gap-2 text-[17px] font-bold text-amber-700 dark:text-amber-300">⭐ {t("Most important — learn these first", "सबसे ज़रूरी — पहले ये सीखें")}</h3>
+          <h3 className="mb-2 flex items-center gap-2 text-[17px] font-bold text-[var(--heading)]">⭐ {t("Most important — learn these first", "सबसे ज़रूरी — पहले ये सीखें")}</h3>
           <ol className="space-y-2">
             {nb.important.map((x, i) => (
               <li key={i} className="flex gap-3 text-[15px] leading-7">
@@ -97,13 +97,13 @@ function NotebookPage({ topic, written, onToggle }: { topic: SyllabusTopic; writ
 
         {/* 2. notebook */}
         <section>
-          <h3 className="mb-1 flex items-center gap-2 text-[17px] font-bold text-sky-700 dark:text-sky-300">📒 {t("Write this in your notebook", "यह अपनी नोटबुक में लिखें")}</h3>
+          <h3 className="mb-1 flex items-center gap-2 text-[17px] font-bold text-[var(--heading)]">📒 {t("Write this in your notebook", "यह अपनी नोटबुक में लिखें")}</h3>
           <p className="print-hide mb-3 text-xs text-muted">{t("One page per topic. Heading = lesson name; underneath, the key line in your own handwriting; box the formulas; copy the solved example's answer.", "हर टॉपिक का एक पेज। शीर्षक = पाठ का नाम; नीचे मुख्य पंक्ति अपने हाथ से; फ़ॉर्मूले बॉक्स में; हल उदाहरण का उत्तर।")}</p>
           <div className="space-y-4">
             {nb.lessons.map((l) => (
               <div key={l.n}>
-                <div className="text-[14.5px] font-bold leading-8"><span className="text-muted">{l.n}.</span> {l.title}</div>
-                {l.remember && <p className="border-l-4 border-sky-500/60 pl-3 text-[15px] leading-8">✎ {l.remember}</p>}
+                <div className="text-[14.5px] font-bold leading-8 text-[var(--subheading)]"><span className="opacity-70">{l.n}.</span> {l.title}</div>
+                {l.remember && <p className="border-l-4 border-accent/60 pl-3 text-[15px] leading-8">✎ {l.remember}</p>}
                 {l.example && (
                   <p className="pl-3 text-[13.5px] leading-7 text-fg/80">
                     <span className="font-semibold">{t("Example", "उदाहरण")}:</span> {l.example.problem.split("\n")[0]} <span className="font-semibold text-ok">→ {l.example.answer}</span>
@@ -113,8 +113,8 @@ function NotebookPage({ topic, written, onToggle }: { topic: SyllabusTopic; writ
             ))}
           </div>
           {nb.formulas.length > 0 && (
-            <div className="mt-4 rounded-xl border-2 border-dashed border-violet-500/50 p-3">
-              <div className="mb-1 text-sm font-bold text-violet-700 dark:text-violet-300">🧮 {t("Formulas — draw a box around these", "फ़ॉर्मूले — इनके चारों ओर बॉक्स बनाएँ")}</div>
+            <div className="mt-4 rounded-xl border-2 border-dashed border-accent/50 p-3">
+              <div className="mb-1 text-sm font-bold text-[var(--subheading)]">🧮 {t("Formulas — draw a box around these", "फ़ॉर्मूले — इनके चारों ओर बॉक्स बनाएँ")}</div>
               <ul className="space-y-1 text-[14.5px] leading-7">{nb.formulas.map((f, i) => <li key={i}>▢ {f}</li>)}</ul>
             </div>
           )}
@@ -123,14 +123,14 @@ function NotebookPage({ topic, written, onToggle }: { topic: SyllabusTopic; writ
         {/* 3. traps */}
         {nb.traps.length > 0 && (
           <section>
-            <h3 className="mb-2 flex items-center gap-2 text-[17px] font-bold text-rose-700 dark:text-rose-300">⚠️ {t("Exam traps — write these in red", "परीक्षा के जाल — इन्हें लाल पेन से लिखें")}</h3>
+            <h3 className="mb-2 flex items-center gap-2 text-[17px] font-bold text-[var(--heading)]">⚠️ {t("Exam traps — write these in red", "परीक्षा के जाल — इन्हें लाल पेन से लिखें")}</h3>
             <ul className="space-y-1.5">{nb.traps.map((x, i) => <li key={i} className="flex gap-2 text-[14.5px] leading-7"><span className="font-bold text-rose-600">✗</span><span>{x}</span></li>)}</ul>
           </section>
         )}
 
         {/* 4. self-test */}
         <section>
-          <h3 className="mb-2 flex items-center gap-2 text-[17px] font-bold text-emerald-700 dark:text-emerald-300">🧪 {t("Test yourself (exam style)", "खुद को जाँचें (परीक्षा जैसे)")}</h3>
+          <h3 className="mb-2 flex items-center gap-2 text-[17px] font-bold text-[var(--heading)]">🧪 {t("Test yourself (exam style)", "खुद को जाँचें (परीक्षा जैसे)")}</h3>
           <SelfTest topicId={topic.topicId} />
         </section>
 

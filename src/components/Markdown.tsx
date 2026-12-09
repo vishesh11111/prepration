@@ -191,6 +191,9 @@ function parseBlocks(lines: string[], ctx: Ctx): ReactNode[] {
 /** Sections whose heading matches this are shown in a yellow “Important” box. */
 const IMPORTANT_HEADING = /common mistakes|mistakes|pitfalls?|important|remember|warning|caution|gotchas?|\bnotes?\b|\btips?\b|ध्यान|ज़रूरी/i;
 
+/** "Write this in your notebook" (AI teacher) → a framed box in the theme colour. Checked before IMPORTANT_HEADING. */
+const NOTEBOOK_HEADING = /notebook|नोटबुक|नोट\s*बुक/i;
+
 /** Hindi labels for the standard lesson headings (shown next to the English heading). */
 export const HEADING_HI: Record<string, string> = {
   "how it works": "यह कैसे काम करता है",
@@ -244,6 +247,17 @@ export function Markdown({ text, speak = true }: { text: string; speak?: boolean
           ? <>{hi}<span className="ml-2 text-xs font-normal opacity-70">· {renderInline(s.heading, `sh${i}`)}</span></>
           : <>{renderInline(s.heading, `sh${i}`)}</>;
         const say = `${showHi ? hi : s.heading}. ${s.body.join("\n")}`;
+        if (NOTEBOOK_HEADING.test(s.heading)) {
+          return (
+            <section key={i} className="notebook-box">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="md-h2">{title}</h2>
+                {speak && <ListenButton text={say} size="xs" variant="icon" />}
+              </div>
+              {body}
+            </section>
+          );
+        }
         if (IMPORTANT_HEADING.test(s.heading)) {
           return <ImportantNote key={i} className="my-3" title={title} speakText={speak ? say : undefined}>{body}</ImportantNote>;
         }

@@ -88,6 +88,8 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const t = useT();
   const { prefs } = usePrefs();
   const hi = (en: string) => (prefs.lang === "hi" ? NAV_HI[en] ?? en : en);
+  // the sidebar always stays in English (only the pages change language)
+  const en = (english: string, _hindi?: string) => english;
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const { prefs: course } = useAccount();
@@ -121,33 +123,33 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         <Link href={main.home} className="mb-4 flex items-center gap-2.5 rounded-xl px-2 py-1.5">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-lg shadow-brand">{main.icon}</span>
           <span className="min-w-0">
-          <div className="font-display text-[14.5px] font-bold leading-tight">{main.id === "germany-it" ? "Germany IT Career Academy" : t(main.name, main.hi)}</div>
-          <div className="truncate text-xs text-muted">{main.id === "germany-it" ? t("10-month job readiness", "10 महीने में जॉब की तैयारी") : main.id === "govt" && govtExams.length ? `🎯 ${govtExams.join(" + ")}` : t("Your main course", "आपका मुख्य कोर्स")}</div>
+          <div className="font-display text-[14.5px] font-bold leading-tight">{main.id === "germany-it" ? "Germany IT Career Academy" : en(main.name, main.hi)}</div>
+          <div className="truncate text-xs text-muted">{main.id === "germany-it" ? en("10-month job readiness", "10 महीने में जॉब की तैयारी") : main.id === "govt" && govtExams.length ? `🎯 ${govtExams.join(" + ")}` : en("Your main course", "आपका मुख्य कोर्स")}</div>
           </span>
         </Link>
         <Link href="/ai" className={clsx("mb-4 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition", active("/ai") ? "bg-brand shadow-brand" : "bg-brand-soft text-accent ring-1 ring-accent/30 hover:ring-accent/60")}>
-          <span aria-hidden>✨</span>{t("AI teacher", "AI टीचर")}<span className="ml-auto text-[11px] font-normal opacity-80">{t("ask any doubt", "कोई भी doubt")}</span>
+          <span aria-hidden>✨</span>{en("AI teacher", "AI टीचर")}<span className="ml-auto text-[11px] font-normal opacity-80">{en("ask any doubt", "कोई भी doubt")}</span>
         </Link>
         <nav aria-label="Main">
           {navGroups.map((g) => (
             <div key={g.group} className="mb-3">
-              <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{hi(g.group)}</div>
+              <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{g.group}</div>
               {g.group === "Govt exams" && (
-                <Link href="/account" title={t("Change exams", "Exams बदलें")} className="mx-2 mb-1 flex flex-wrap gap-1">
-                  {govtExams.length ? govtExams.map((x, i) => <span key={x} className={clsx("rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold", i === 0 ? "bg-accent text-accent-fg" : "bg-panel-2 text-fg ring-1 ring-border")}>{i === 0 ? "★ " : ""}{x}</span>) : <span className="text-[11px] text-accent">{t("Choose your exams →", "अपने exams चुनें →")}</span>}
+                <Link href="/account" title={en("Change exams", "Exams बदलें")} className="mx-2 mb-1 flex flex-wrap gap-1">
+                  {govtExams.length ? govtExams.map((x, i) => <span key={x} className={clsx("rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold", i === 0 ? "bg-accent text-accent-fg" : "bg-panel-2 text-fg ring-1 ring-border")}>{i === 0 ? "★ " : ""}{x}</span>) : <span className="text-[11px] text-accent">{en("Choose your exams →", "अपने exams चुनें →")}</span>}
                 </Link>
               )}
               {g.items.map(([href, label]) => (
                 <Link key={href} href={href} className={clsx("block rounded-lg px-2.5 py-1.5 text-sm transition", active(href) ? "bg-brand-soft font-semibold text-accent ring-1 ring-accent/25" : "text-fg/85 hover:bg-panel-2 hover:text-fg")}>
-                  {hi(label)}
+                  {label}
                 </Link>
               ))}
             </div>
           ))}
           {hiddenCount > 0 && (
             <div className="mt-2 space-y-1 border-t border-border px-2 pt-2 text-xs">
-              <button onClick={() => setShowAll((x) => !x)} className="block text-accent hover:underline">{showAll ? t("Show only my courses", "सिर्फ़ मेरे कोर्स दिखाओ") : t(`Show all sections (+${hiddenCount})`, `सारे sections दिखाओ (+${hiddenCount})`)}</button>
-              <Link href="/account#courses" className="block text-muted hover:underline">{t("Change my courses", "मेरे कोर्स बदलें")}</Link>
+              <button onClick={() => setShowAll((x) => !x)} className="block text-accent hover:underline">{showAll ? en("Show only my courses", "सिर्फ़ मेरे कोर्स दिखाओ") : en(`Show all sections (+${hiddenCount})`, `सारे sections दिखाओ (+${hiddenCount})`)}</button>
+              <Link href="/account#courses" className="block text-muted hover:underline">{en("Change my courses", "मेरे कोर्स बदलें")}</Link>
             </div>
           )}
         </nav>
