@@ -125,10 +125,32 @@ function Quiz({ questions }: { questions: Question[] }) {
   );
 }
 
-export function AiAnswer({ text }: { text: string }) {
+const NOTEBOOK_H2 = /^##\s+.*(notebook|नोटबुक|नोट\s*बुक)/i;
+
+/**
+ * Main headings the student copies: a "# title" on top of a full lesson answer, and a page title
+ * ("#### 📒 …") as the first line of the notebook section — added when the AI left them out.
+ */
+export function withTitles(text: string, title?: string): string {
+  if (!title?.trim()) return text;
+  const lines = text.split(String.fromCharCode(10));
+  let inFence = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*```/.test(lines[i]!)) inFence = !inFence;
+    if (inFence || !NOTEBOOK_H2.test(lines[i]!)) continue;
+    const next = lines.slice(i + 1).find((l) => l.trim());
+    if (!next || !/^####\s/.test(next)) lines.splice(i + 1, 0, "", `#### 📒 ${title}`, "");
+    break;
+  }
+  const full = lines.filter((l) => /^##\s/.test(l)).length >= 3;
+  if (full && !lines.some((l) => /^#\s/.test(l))) lines.unshift(`# ${title}`, "");
+  return lines.join(String.fromCharCode(10));
+}
+
+export function AiAnswer({ text, title }: { text: string; title?: string }) {
   return (
     <>
-      {splitAnswer(text).map((p, i) =>
+      {splitAnswer(withTitles(text, title)).map((p, i) =>
         p.kind === "md" ? <Markdown key={i} text={p.text} speak={false} /> : p.kind === "cards" ? <Flashcards key={i} cards={p.cards} /> : <Quiz key={i} questions={p.questions} />)}
     </>
   );

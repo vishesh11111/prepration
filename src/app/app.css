@@ -111,6 +111,7 @@ main .grid > * { min-width: 0; }
 .prose-lite ol { list-style: decimal; padding-left: 1.4rem; margin: 0.45rem 0; }
 .prose-lite li { margin: 0.2rem 0; }
 .prose-lite li > p { margin: 0.2rem 0; }
+.prose-lite .md-h1 { font-size: 1.3rem; font-weight: 800; line-height: 1.3; margin: 0.2rem 0 0.6rem; padding: 0.55rem 0.8rem; border-radius: 0.75rem; color: var(--heading); background-image: var(--brand-soft); border-left: 5px solid var(--accent); }
 .prose-lite .md-h2 { font-size: 1.08rem; font-weight: 700; margin: 1.1rem 0 0.4rem; color: var(--heading); padding-bottom: 0.2rem; border-bottom: 2px solid color-mix(in srgb, var(--heading) 22%, transparent); }
 .prose-lite .md-h3 { font-size: 0.98rem; font-weight: 700; margin: 0.85rem 0 0.3rem; color: var(--subheading); }
 .prose-lite .md-h4 { font-size: 0.93rem; font-weight: 600; margin: 0.7rem 0 0.25rem; color: var(--subheading); }
@@ -120,6 +121,7 @@ main .grid > * { min-width: 0; }
 .notebook-box .md-h2 { border-bottom: 0; margin-top: 0.35rem; }
 .notebook-box .md-h3 { margin-top: 0.9rem; padding-top: 0.55rem; border-top: 1px dashed color-mix(in srgb, var(--accent) 35%, transparent); }
 .notebook-box ul { margin-top: 0.2rem; }
+.notebook-box .md-h4 { font-size: 1.08rem; font-weight: 800; text-align: center; color: var(--heading); margin: 0.3rem 0 0.5rem; padding-bottom: 0.4rem; border-bottom: 3px double color-mix(in srgb, var(--accent) 55%, transparent); }
 .prose-lite strong { font-weight: 600; }
 .md-table { border-collapse: collapse; font-size: 0.85rem; min-width: 50%; }
 .md-table th, .md-table td { border: 1px solid var(--border); padding: 0.35rem 0.6rem; text-align: left; vertical-align: top; }

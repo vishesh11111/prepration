@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { api, useApi } from "@/lib/client";
 import { shownQuestion } from "@/lib/ai/thread-title";
-import { AiAnswer } from "./AiAnswer";
+import { AiAnswer, withTitles } from "./AiAnswer";
 import { speakText, ttsSupported } from "@/lib/tts";
 import { Markdown } from "./Markdown";
 import { ListenButton } from "./Speak";
@@ -469,12 +469,14 @@ export function AskDrawer({ quote, opts, onClose, lang, embedded = false }: { qu
       if (m.role === "user") pairs.push({ q: i === 0 && quote.trim() && !opts?.context ? `> ${norm(quote)}
 
 ${m.shown ?? m.content}` : m.shown ?? m.content, a: "" });
-      else if (pairs.length && !pairs[pairs.length - 1]!.a) pairs[pairs.length - 1]!.a = m.content;
+      else if (pairs.length && !pairs[pairs.length - 1]!.a) pairs[pairs.length - 1]!.a = withTitles(m.content, pageTitle);
     });
     return pairs;
   };
   const notebookSection = `${t("AI teacher", "AI teacher")} · ${loaded?.title ?? opts?.subtitle ?? opts?.title ?? document.title}`;
   const hasAnswer = msgs.some((m) => m.role === "assistant");
+  // main heading of a lesson answer (and of its notebook page): chapter · subject · lesson
+  const pageTitle = opts?.topicId && opts.subtitle ? `${opts.title} · ${opts.subtitle}` : loaded?.title;
 
   const historyList = (
     <div className="flex-1 overflow-y-auto bg-bg px-3 py-3">
@@ -616,7 +618,7 @@ ${m.shown ?? m.content}` : m.shown ?? m.content, a: "" });
           ) : (
             <article key={i} className="rounded-xl border border-border bg-panel">
               <div className="flex items-center gap-1.5 border-b border-border px-3 py-1.5 text-[11px] font-semibold text-muted">✨ AI</div>
-              <div className="px-3 py-2.5"><AiAnswer text={m.content} /></div>
+              <div className="px-3 py-2.5"><AiAnswer text={m.content} title={pageTitle} /></div>
               <div className="flex flex-wrap items-center gap-1.5 border-t border-border px-3 py-2">
                 <ListenButton text={m.content} size="xs" />
                 <button className={smallBtn} onClick={() => void navigator.clipboard?.writeText(m.content)}>📋 {t("Copy", "कॉपी")}</button>

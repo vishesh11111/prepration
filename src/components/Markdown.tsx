@@ -100,7 +100,7 @@ function parseBlocks(lines: string[], ctx: Ctx): ReactNode[] {
     if (h) {
       const level = h[1]!.length;
       const content = renderInline(h[2]!, `h${ctx.k}`);
-      const cls = level <= 2 ? "md-h2" : level === 3 ? "md-h3" : "md-h4";
+      const cls = level === 1 ? "md-h1" : level === 2 ? "md-h2" : level === 3 ? "md-h3" : "md-h4";
       out.push(level <= 2 ? <h2 key={ctx.k++} className={cls}>{content}</h2> : level === 3 ? <h3 key={ctx.k++} className={cls}>{content}</h3> : <h4 key={ctx.k++} className={cls}>{content}</h4>);
       i++;
       continue;
