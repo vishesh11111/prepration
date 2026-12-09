@@ -10,7 +10,7 @@ import { useT } from "./Prefs";
  *   ```quiz        (Q: / A)–D) / Answer: X | reason) → tap an option, see right or wrong and why
  */
 type Card = { front: string; back: string };
-type Question = { q: string; options: string[]; answer: number; reason: string };
+type Question = { q: string; options: string[]; answer: number; reason: string; tag?: string };
 type Part = { kind: "md"; text: string } | { kind: "cards"; cards: Card[] } | { kind: "quiz"; questions: Question[] };
 
 export function parseCards(body: string): Card[] {
@@ -25,12 +25,22 @@ export function parseQuiz(body: string): Question[] {
   for (const chunk of body.split(/\n\s*\n/)) {
     const lines = chunk.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     const qLine = lines.find((l) => /^(Q\d*[:.)]|\d+[.)])\s*/i.test(l));
-    const opts = lines.filter((l) => /^[A-D][).:]\s+/.test(l)).map((l) => l.replace(/^[A-D][).:]\s+/, ""));
+    const opts = lines.filter((l) => /^[A-E][).:]\s+/.test(l)).map((l) => l.replace(/^[A-E][).:]\s+/, ""));
     const ans = lines.find((l) => /^(Answer|Ans|उत्तर)\s*[:：]/i.test(l));
     if (!qLine || opts.length < 2 || !ans) continue;
-    const m = /[:：]\s*\(?([A-D])\)?\s*(?:[|—–-]\s*)?(.*)$/i.exec(ans);
+    const m = /[:：]\s*\(?([A-E])\)?\s*(?:[|—–-]\s*)?(.*)$/i.exec(ans);
     if (!m) continue;
-    out.push({ q: qLine.replace(/^(Q\d*[:.)]|\d+[.)])\s*/i, ""), options: opts, answer: "ABCD".indexOf(m[1]!.toUpperCase()), reason: (m[2] ?? "").replace(/^\|\s*/, "").trim() });
+    const answer = "ABCDE".indexOf(m[1]!.toUpperCase());
+    if (answer >= opts.length) continue;
+    let q = qLine.replace(/^(Q\d*[:.)]|\d+[.)])\s*/i, "");
+    // "[IBPS SO · Prelims · Error spotting · Moderate · 40 s] question" → tag shown as a chip
+    const tm = /^\[([^\]]{2,120})\]\s*/.exec(q);
+    const tag = tm ? tm[1]!.trim() : undefined;
+    if (tm) q = q.slice(tm[0].length);
+    // lines between the question and the options (e.g. "(A) Each of the boys / (B) have done …") belong to the question
+    const qi = lines.indexOf(qLine), oi = lines.findIndex((l) => /^[A-E][).:]\s+/.test(l));
+    if (oi > qi + 1) q = [q, ...lines.slice(qi + 1, oi)].join(String.fromCharCode(10));
+    out.push({ q, options: opts, answer, reason: (m[2] ?? "").replace(/^\|\s*/, "").trim(), tag });
   }
   return out;
 }
@@ -88,7 +98,8 @@ function Quiz({ questions }: { questions: Question[] }) {
           const p = picked[i];
           return (
             <li key={i}>
-              <div className="text-[13.5px] font-semibold leading-snug">{i + 1}. {q.q}</div>
+              {q.tag && <div className="mb-1 flex flex-wrap gap-1">{q.tag.split(/\s*[·|]\s*/).filter(Boolean).map((x, j) => <span key={j} className={clsx("rounded-full px-2 py-0.5 text-[10.5px] font-semibold", j === 0 ? "bg-accent text-accent-fg" : "bg-accent/10 text-accent")}>{x}</span>)}</div>}
+              <div className="whitespace-pre-line text-[13.5px] font-semibold leading-snug">{i + 1}. {q.q}</div>
               <div className="mt-1.5 grid gap-1.5">
                 {q.options.map((o, k) => {
                   const show = p !== undefined;
@@ -99,12 +110,12 @@ function Quiz({ questions }: { questions: Question[] }) {
                         show && k === q.answer && "border-ok bg-ok/15 font-semibold",
                         show && k === p && k !== q.answer && "border-bad bg-bad/10",
                         show && k !== p && k !== q.answer && "border-border bg-panel opacity-60")}>
-                      <span className="mr-1.5 font-semibold">{"ABCD"[k]})</span>{o}
+                      <span className="mr-1.5 font-semibold">{"ABCDE"[k]})</span>{o}
                     </button>
                   );
                 })}
               </div>
-              {p !== undefined && <div className={clsx("mt-1 text-[12.5px]", p === q.answer ? "text-ok" : "text-bad")}>{p === q.answer ? "✓ " + t("Correct", "सही") : "✗ " + t(`Answer: ${"ABCD"[q.answer]}`, `उत्तर: ${"ABCD"[q.answer]}`)}{q.reason ? ` — ${q.reason}` : ""}</div>}
+              {p !== undefined && <div className={clsx("mt-1 text-[12.5px]", p === q.answer ? "text-ok" : "text-bad")}>{p === q.answer ? "✓ " + t("Correct", "सही") : "✗ " + t(`Answer: ${"ABCDE"[q.answer]}`, `उत्तर: ${"ABCDE"[q.answer]}`)}{q.reason ? ` — ${q.reason}` : ""}</div>}
             </li>
           );
         })}

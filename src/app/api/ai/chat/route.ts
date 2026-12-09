@@ -11,6 +11,18 @@ import { MASTERY_LABEL } from "@/lib/mastery";
 import { shownQuestion, threadTitle } from "@/lib/ai/thread-title";
 import { SUBJECT as GOVT_SUBJECT, TOPIC as GOVT_TOPIC } from "@/content/govt/topics";
 import { LESSON_STEPS as GOVT_STEPS } from "@/content/govt/lessons";
+import { EXAM, type ExamId } from "@/content/govt/exams";
+import { examBrief } from "@/lib/govt/examBrief";
+
+/** The student's government exams (from their saved plan) as a pattern brief for the exam teacher. */
+async function govtContext(userId: string, topicId?: string): Promise<string> {
+  const row = await prisma.visaItem.findUnique({ where: { userId_itemId: { userId, itemId: "govt:settings" } } });
+  type Saved = { exam?: string; also?: string[] };
+  let s: Saved = {};
+  try { s = row ? (JSON.parse(row.notes) as Saved) : {}; } catch { s = {}; }
+  const exams = [...new Set([s.exam, ...(s.also ?? [])])].filter((e): e is ExamId => !!e && e in EXAM);
+  return examBrief(exams, topicId && topicId in GOVT_TOPIC ? topicId : undefined);
+}
 
 async function studentContext(userId: string, topicId?: string): Promise<string> {
   const [profile, mastery, quizzes, english] = await Promise.all([
@@ -80,7 +92,7 @@ export const POST = authed(async ({ userId, req }) => {
   const history = await prisma.chatMessage.findMany({ where: { userId, threadId: body.threadId }, orderBy: { createdAt: "asc" }, take: 40 });
   const messages: ChatTurn[] = [...history.map((m) => ({ role: m.role as ChatTurn["role"], content: m.content })), { role: "user", content: body.message }];
   const lang = body.lang ?? uiLangFrom(req);
-  const system = buildSystemPrompt(body.mode, await studentContext(userId, body.topicId), lang);
+  const system = buildSystemPrompt(body.mode, body.mode === "exam_doubt" ? await govtContext(userId, body.topicId) : await studentContext(userId, body.topicId), lang);
   const reply = await aiReply(system, messages, lang, { mode: body.mode, maxTokens: body.mode === "exam_doubt" ? 12000 : undefined });
   await prisma.chatMessage.createMany({
     data: [

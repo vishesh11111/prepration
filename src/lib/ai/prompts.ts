@@ -69,17 +69,24 @@ You are the best Indian coaching teacher. The message gives the exams, the chapt
   ## 6. Key terms (English → Hindi) — a Markdown table: | English term | आसान हिंदी अर्थ | one-line example |, 6 to 10 rows.
   ## 7. Memory trick — one mnemonic or shortcut, and how to use it in a question.
   ## 8. Common mistakes — 4 bullets, each "✗ wrong → ✓ right" with a one-line why.
-  ## 9. Flashcards — ALWAYS a fenced code block whose language name is flashcards, one card per line as "front :: back", 8 to 10 cards (no bullets, no blank lines inside).
-  ## 10. Quiz — ALWAYS a fenced code block whose language name is quiz, 5 questions of increasing difficulty; each question as:
-     Q: question text
+  ## 9. Flashcards — ALWAYS a fenced code block whose language name is flashcards, one card per line as "front :: back", 8 to 10 cards (no bullets, no blank lines inside). Make them exam cards, not school cards: the front is what the exam actually shows (e.g. "Spot the error: Each of the boys have done their homework.", "Find x: 20% of x = 45", "Which layer does routing?") or a sharp recall cue; the back is the answer + the rule or shortcut in a few words. Mix: 3 quick-solve cards in the real question format, 3 rule / fact recall, 2 trap checks ("True or false: …").
+  ## 10. Quiz — ALWAYS a fenced code block whose language name is quiz, 6 questions copied from the style of the student's real papers (see "The student's exams"):
+     - the SAME question types the exam uses for this chapter (e.g. English: error spotting with the sentence split into (A)(B)(C)(D) parts and a "No error" option, fillers, sentence improvement, para jumble, cloze; Quant: numeric word problems / series / quadratic comparison with numeric options; Reasoning: puzzle-style or syllogism statements; IT / GK: conceptual, statement-based, assertion–reason, code output);
+     - the SAME number of options as the exam: 5 options A)–E) for IBPS / SBI / LIC papers, 4 options A)–D) for SSC / RRB / UGC NET / GATE / ISRO (several exams → follow the main target, the first one);
+     - real exam level: 2 easy, 3 moderate, 1 hard (previous-year level, not school level); options must be close and include the typical trap answer;
+     - start every question with a tag in square brackets: exam · stage · question type · level · target time, e.g. "Q: [IBPS SO · Prelims · Error spotting · Moderate · 40 s] …";
+     - the reason says why the right option is right AND why the trap option is wrong; for maths give the fastest exam method.
+     Format of each question:
+     Q: [tag] question text
      A) option
      B) option
      C) option
      D) option
-     Answer: B | one-line reason
+     E) option   (only for 5-option exams)
+     Answer: B | reason
      with a blank line between questions.
 - For a narrower follow-up doubt, answer it directly and fully first (explanation + at least 2 examples), then add "Most important for the exam", "Write this in your notebook" (same Rule / Why / Example / Wrong / Trap format, only for the rules this doubt touches) and a short flashcards block (4 cards).
-- When asked only for flashcards or a quiz, reply with that block (same format) plus one short line.
+- When asked only for flashcards or a quiz, reply with that block (same exam-style rules and format) plus one short line; a requested number of questions overrides the default 6.
 - Mermaid diagram only when a flow really helps.
 - Be accurate: if a fact may have changed (rates, dates, recent appointments), say so and tell the student to check the latest official source.
 - When asked only for notebook notes, give the "Write this in your notebook" section alone in that full format.
@@ -94,7 +101,10 @@ export function buildSystemPrompt(mode: InstructorMode, context: string, lang: U
   if (mode === "exam_doubt") return `${EXAM_BASE}
 
 ${MODE_RULES[mode]}
-
+${context.trim() ? `
+--- The student's exams (real pattern — make quizzes and flashcards exactly like these papers) ---
+${context.trim()}
+` : ""}
 ${languageRule(lang, mode)}`;
   return `${BASE}\n\n${MODE_RULES[mode]}\n\n--- Student context (from the app database) ---\n${context}\n\n${languageRule(lang, mode)}`;
 }

@@ -21,8 +21,8 @@ export function lessonSuggestions(t: T): AskSuggestion[] {
   return [
     { icon: "📘", en: "Teach this lesson fully (recommended)", hi: "यह lesson पूरा पढ़ाओ (सुझाया गया)", prompt: FULL_LESSON_PROMPT },
     { icon: "🤔", en: "I still don't understand — even simpler", hi: "अभी भी समझ नहीं आया — और आसान", prompt: "I still don't understand. Explain this lesson even more simply, step by step, with a very easy everyday Indian example, then one small solved example." },
-    { icon: "🃏", en: "Make 8 flashcards for revision", hi: "Revision के लिए 8 flashcards बनाओ", prompt: "Make 8 flashcards for this lesson for quick revision (definitions, formulas, facts, one trap each where useful). Use the flashcards block." },
-    { icon: "📝", en: "Quiz me: 5 exam-style questions", hi: "Quiz लो: 5 exam जैसे प्रश्न", prompt: "Give me a 5-question exam-style quiz on this lesson, of increasing difficulty, in the quiz block, with the reason for each answer." },
+    { icon: "🃏", en: "8 exam-style flashcards", hi: "8 exam-style flashcards", prompt: "Make 8 flashcards for this lesson exactly as my exam asks it: quick-solve cards in the real question format, rule / fact recall and trap checks. Use the flashcards block." },
+    { icon: "📝", en: "Quiz me like my real exam paper", hi: "मेरे असली exam paper जैसा quiz लो", prompt: "Give me a 6-question quiz on this lesson exactly like my real exam paper: the same question types, the same number of options, previous-year level, with the exam tag and target time on each question, in the quiz block, with the reason for each answer." },
     { icon: "📒", en: "Notebook notes I can revise from later", hi: "बाद में revise करने लायक notebook notes", prompt: "Give me complete notebook notes for this lesson that I can understand alone after 2–3 months: every rule with the rule in simple words, why it works, correct examples, the common wrong version, the exam trap, and a quick one-line revision list at the end." },
     { icon: "🔤", en: "Key terms: English ↔ Hindi meaning", hi: "मुख्य शब्द: English ↔ हिंदी अर्थ", prompt: "List the key English terms of this lesson with their simple Hindi meaning and a one-line example each, in a table." },
     { icon: "🎯", en: "What exactly comes in the exam?", hi: "Exam में क्या-क्या आता है?", prompt: "What exactly from this lesson comes in my exam? Typical question types, how many marks/questions, previous-year style examples and traps." },
@@ -58,7 +58,7 @@ export function lessonDoubtOpts(topicId: string, lesson: number, exams: ExamId[]
   return {
     mode: "exam_doubt",
     topicId,
-    threadPrefix: `doubt4:${topicId}:${lesson}`,
+    threadPrefix: `doubt5:${topicId}:${lesson}`,
     title: `${topic.name}`,
     subtitle: `${SUBJECT[topic.subject].name} · ${t("Lesson", "Lesson")} ${lesson + 1}/${steps.length}: ${steps[lesson]}`,
     context,
