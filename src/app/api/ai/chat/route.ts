@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db";
 import { authed, parseBody, HttpError } from "@/lib/api";
 import { chatSchema } from "@/lib/schemas";
 import { getProvider, type ChatTurn } from "@/lib/ai/provider";
-import { aiReply } from "@/lib/ai/respond";
+import { aiFullLesson, aiReply, BUDGET_MS, isFullLesson } from "@/lib/ai/respond";
 import { buildSystemPrompt } from "@/lib/ai/prompts";
 import { uiLangFrom } from "@/lib/ai/lang";
 import { masteryMap } from "@/lib/services/plan";
@@ -87,13 +87,18 @@ export const GET = authed(async ({ userId, req }) => {
 });
 
 export const POST = authed(async ({ userId, req }) => {
+  const started = Date.now(); // the live host stops a request after 60 s — the AI work is budgeted from here
   const body = await parseBody(req, chatSchema);
   if (!getProvider()) throw new HttpError(503, "The AI instructor needs an AI provider (set OPENAI_API_KEY in the server .env and restart). Static lessons, quizzes and reviews work without it.");
   const history = await prisma.chatMessage.findMany({ where: { userId, threadId: body.threadId }, orderBy: { createdAt: "asc" }, take: 40 });
   const messages: ChatTurn[] = [...history.map((m) => ({ role: m.role as ChatTurn["role"], content: m.content })), { role: "user", content: body.message }];
   const lang = body.lang ?? uiLangFrom(req);
   const system = buildSystemPrompt(body.mode, body.mode === "exam_doubt" ? await govtContext(userId, body.topicId) : await studentContext(userId, body.topicId), lang);
-  const reply = await aiReply(system, messages, lang, { mode: body.mode, maxTokens: body.mode === "exam_doubt" ? 12000 : undefined });
+  const deadline = started + BUDGET_MS;
+  const reply = body.mode === "exam_doubt" && isFullLesson(body.message)
+    ? await aiFullLesson(system, messages, lang, deadline)
+    : await aiReply(system, messages, lang, { mode: body.mode, maxTokens: body.mode === "exam_doubt" ? 6000 : undefined, deadline });
+  if (!reply.trim()) throw new HttpError(502, "The AI returned an empty answer. Please try again.");
   await prisma.chatMessage.createMany({
     data: [
       { userId, threadId: body.threadId, mode: body.mode, role: "user", content: body.message, topicId: body.topicId ?? null },
@@ -110,3 +115,4 @@ export const DELETE = authed(async ({ userId, req }) => {
   await prisma.chatMessage.deleteMany({ where: { userId, threadId } });
   return { ok: true };
 });
+export const maxDuration = 60;

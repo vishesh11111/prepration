@@ -11,7 +11,7 @@ export type ChatTurn = { role: "user" | "assistant"; content: string };
 export interface AIProvider {
   readonly name: string;
   readonly model: string;
-  chat(system: string, messages: ChatTurn[], opts?: { maxTokens?: number }): Promise<string>;
+  chat(system: string, messages: ChatTurn[], opts?: { maxTokens?: number; timeoutMs?: number }): Promise<string>;
 }
 
 export class AIUnavailableError extends Error {
@@ -36,7 +36,7 @@ class OpenAIProvider implements AIProvider {
   readonly name = "openai";
   constructor(readonly model: string, private apiKey: string) {}
 
-  async chat(system: string, messages: ChatTurn[], opts: { maxTokens?: number } = {}): Promise<string> {
+  async chat(system: string, messages: ChatTurn[], opts: { maxTokens?: number; timeoutMs?: number } = {}): Promise<string> {
     let res: Response;
     try {
       res = await fetch(ENDPOINT, {
@@ -47,11 +47,12 @@ class OpenAIProvider implements AIProvider {
           messages: [{ role: "system", content: system }, ...messages],
           max_completion_tokens: opts.maxTokens ?? 4000,
         }),
-        signal: AbortSignal.timeout(120_000),
+        signal: AbortSignal.timeout(Math.max(3000, Math.min(120_000, opts.timeoutMs ?? 120_000))),
       });
     } catch (err) {
       logger.warn("ai network error", { error: err instanceof Error ? err.message : String(err) });
-      throw new AIRequestError("Could not reach the AI provider (network or timeout). Try again.");
+      const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+      throw new AIRequestError(timedOut ? "The AI took too long to answer. Please try again (a shorter question is faster)." : "Could not reach the AI provider (network problem). Try again.", timedOut ? 504 : 502);
     }
     const data = (await res.json().catch(() => ({}))) as CompletionResponse;
     if (!res.ok) {
@@ -84,7 +85,7 @@ export function aiStatus(): { enabled: boolean; provider: string; model: string 
   return { enabled: !!p, provider: p?.name ?? "none", model: p?.model ?? null };
 }
 
-export async function aiChat(system: string, messages: ChatTurn[], opts?: { maxTokens?: number }): Promise<string> {
+export async function aiChat(system: string, messages: ChatTurn[], opts?: { maxTokens?: number; timeoutMs?: number }): Promise<string> {
   const p = getProvider();
   if (!p) throw new AIUnavailableError();
   return p.chat(system, messages, opts);

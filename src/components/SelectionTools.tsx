@@ -333,6 +333,7 @@ export function AskDrawer({ quote, opts, onClose, lang, embedded = false }: { qu
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [retry, setRetry] = useState<string | null>(null); // the question to send again after an error
   const [err, setErr] = useState<string | null>(null);
   const [showFull, setShowFull] = useState(false);
   const [savedIdx, setSavedIdx] = useState<number | null>(null);
@@ -439,13 +440,21 @@ export function AskDrawer({ quote, opts, onClose, lang, embedded = false }: { qu
       : `${q}\n\n${langInstr}`;
     setMsgs((m) => [...m, { role: "user", content, shown: q }]);
     setInput(""); setView("chat");
-    setBusy(true); setErr(null);
+    await ask(content);
+  }
+
+  /** Sends one question to the AI; any problem is shown in the box with a "Try again" button (never an empty answer). */
+  async function ask(content: string) {
+    setBusy(true); setErr(null); setRetry(null);
     try {
-      const r = await api<{ reply: string }>("/api/ai/chat", { body: { threadId: threadId.current, mode, message: content, topicId, lang: answerLang } });
-      setMsgs((m) => [...m, { role: "assistant", content: r.reply }]);
+      const r = await api<{ reply?: string }>("/api/ai/chat", { body: { threadId: threadId.current, mode, message: content, topicId, lang: answerLang }, timeoutMs: 75_000 });
+      const reply = (r?.reply ?? "").trim();
+      if (!reply) throw new Error(t("The AI sent an empty answer.", "AI ने खाली जवाब भेजा।"));
+      setMsgs((m) => [...m, { role: "assistant", content: reply }]);
       void history.mutate();
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
+      setRetry(content);
     } finally { setBusy(false); }
   }
 
@@ -632,7 +641,13 @@ ${m.shown ?? m.content}` : m.shown ?? m.content, a: "" });
             </div>
           )}
           {busy && <ThinkingCard deep={mode === "exam_doubt"} />}
-          {err && <p className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad">{err}</p>}
+          {err && (
+            <div role="alert" className="rounded-xl border border-bad/30 bg-bad/10 px-3 py-2.5 text-sm text-bad">
+              <div className="font-semibold">⚠️ {t("The answer could not be loaded", "जवाब load नहीं हो पाया")}</div>
+              <div className="mt-0.5 text-[13px] leading-snug">{err}</div>
+              {retry && !busy && <button onClick={() => void ask(retry)} className="mt-2 rounded-lg bg-bad px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">↻ {t("Try again", "फिर से कोशिश करें")}</button>}
+            </div>
+          )}
 
           {msgs.length > 0 && !busy && !aiOff && (
             <section>
