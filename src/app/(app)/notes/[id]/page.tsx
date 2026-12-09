@@ -91,7 +91,7 @@ export default function NotePage() {
               {nb && <span>· {nb.items.length} {t(nb.items.length === 1 ? "question" : "questions", "सवाल")}</span>}
             </div>
           </div>
-          <ListenButton text={speakAll} label="Listen" labelHi="सुनें" />
+          <ListenButton text={speakAll} getTarget={() => document.querySelector<HTMLElement>("main")} label="Listen" labelHi="सुनें" />
           <button className={iconBtn} onClick={() => copy(note.body, "all")}>📋 {copied === "all" ? t("Copied", "कॉपी हुआ") : t("Copy", "कॉपी")}</button>
           <button className={iconBtn} onClick={download}>⬇ .md</button>
           {!full && <button className={iconBtn} onClick={() => { setDraft({ title: note.title, body: note.body }); setEditing(true); }}>✏️ {t("Edit", "बदलें")}</button>}
@@ -174,7 +174,7 @@ function Exchange({ n, qa, copied, onCopy }: { n: number; qa: QA; copied: string
       {qa.q && (
         <div className="flex justify-end">
           <div className="max-w-[85%]">
-            <div className="mb-1 text-right text-[11px] font-medium text-muted">{t("You", "आप")}</div>
+            <div data-no-read className="mb-1 text-right text-[11px] font-medium text-muted">{t("You", "आप")}</div>
             <div className="rounded-3xl rounded-tr-md bg-panel-2 px-4 py-2.5 text-[15px] leading-7"><Markdown text={qa.q} speak={false} /></div>
           </div>
         </div>
@@ -182,11 +182,11 @@ function Exchange({ n, qa, copied, onCopy }: { n: number; qa: QA; copied: string
       <div className="flex gap-3">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm text-accent-fg" aria-hidden>✨</span>
         <div className="min-w-0 flex-1">
-          <div className="mb-1 text-[11px] font-medium text-muted">AI</div>
-          <div className="text-[15px] leading-7">{qa.a ? <Markdown text={qa.a} speak={false} /> : <p className="text-muted">{t("(no answer)", "(जवाब नहीं)")}</p>}</div>
+          <div data-no-read className="mb-1 text-[11px] font-medium text-muted">AI</div>
+          <div className="text-[15px] leading-7">{qa.a ? <Markdown text={qa.a} /> : <p className="text-muted">{t("(no answer)", "(जवाब नहीं)")}</p>}</div>
           <div className="mt-2 flex flex-wrap items-center gap-1" data-no-read>
             <button className={act} onClick={() => onCopy(qa.a, `a${n}`)}>📋 {copied === `a${n}` ? t("Copied", "कॉपी हुआ") : t("Copy answer", "जवाब कॉपी")}</button>
-            <ListenButton text={qa.a} size="xs" variant="icon" />
+            <ListenButton text={qa.a} readClosest="section" size="xs" variant="icon" />
             {qa.q && <button className={act} onClick={() => onCopy(`Q: ${qa.q}\n\nA: ${qa.a}`, `qa${n}`)}>{copied === `qa${n}` ? t("Copied", "कॉपी हुआ") : t("Copy Q&A", "सवाल-जवाब कॉपी")}</button>}
           </div>
         </div>

@@ -50,5 +50,5 @@ export function withTitles(text: string, title?: string): string {
 
 /** An AI answer: Markdown (which also draws the flashcards and quiz) with the lesson's main headings added. */
 export function AiAnswer({ text, title }: { text: string; title?: string }) {
-  return <Markdown text={withTitles(text, title)} speak={false} />;
+  return <Markdown text={withTitles(text, title)} />;
 }

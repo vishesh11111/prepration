@@ -764,10 +764,10 @@ ${m.shown ?? m.content}` : m.shown ?? m.content, a: "" });
             </div>
           ) : (
             <article key={i} className="rounded-xl border border-border bg-panel">
-              <div className="flex items-center gap-1.5 border-b border-border px-3 py-1.5 text-[11px] font-semibold text-muted">✨ AI</div>
+              <div data-no-read className="flex items-center gap-1.5 border-b border-border px-3 py-1.5 text-[11px] font-semibold text-muted">✨ AI</div>
               <div className="px-3 py-2.5"><AiAnswer text={m.content} title={pageTitle} /></div>
               <div className="flex flex-wrap items-center gap-1.5 border-t border-border px-3 py-2">
-                <ListenButton text={m.content} size="xs" />
+                <ListenButton text={m.content} readClosest="article" size="xs" />
                 <button className={smallBtn} onClick={() => void navigator.clipboard?.writeText(m.content)}>📋 {t("Copy", "कॉपी")}</button>
                 <button className={smallBtn} onClick={() => saveAnswer(m.content, i)}>📝 {savedIdx === i ? t("Saved ✓", "सेव ✓") : t("Save to notes", "नोट्स में सेव")}</button>
               </div>

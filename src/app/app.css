@@ -171,7 +171,13 @@ main .grid > * { min-width: 0; }
 .prose-lite .important-note ul { margin: 0.25rem 0; }
 
 /* ---------- read-aloud */
-.tts-reading { background: var(--note-bg); outline: 2px solid var(--note-border); outline-offset: 2px; border-radius: 4px; transition: background 0.2s; }
+.tts-reading { background: color-mix(in srgb, #fde047 22%, transparent); outline: 2px solid color-mix(in srgb, #facc15 70%, transparent); outline-offset: 3px; border-radius: 6px; transition: background 0.2s; }
+/* read-along: the word being spoken, and a pointer next to it */
+::highlight(tts-word) { background-color: #fde047; color: #1a1a1a; text-decoration: underline 2px #f59e0b; text-underline-offset: 3px; }
+.dark ::highlight(tts-word) { background-color: #facc15; color: #111; }
+.tts-finger { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; font-size: 20px; line-height: 1; opacity: 0; filter: drop-shadow(0 2px 4px rgba(234, 179, 8, 0.7)); transition: transform 0.12s ease-out, opacity 0.2s; }
+@media print { .tts-finger { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tts-finger { transition: opacity 0.2s; } }
 @keyframes tts-bar { 0%, 100% { height: 4px; } 50% { height: 14px; } }
 .tts-bar { height: 4px; animation: tts-bar 0.9s ease-in-out infinite; }
 

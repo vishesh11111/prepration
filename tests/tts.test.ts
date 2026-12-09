@@ -95,3 +95,12 @@ describe("day speech (aaj ka topic)", () => {
     expect(s).toContain("Call stack was not ticked, so it moved to");
   });
 });
+
+describe("read-along words", () => {
+  it("splits spoken text into Hindi and English words with their positions", async () => {
+    const { spokenWords } = await import("@/lib/tts");
+    const w = spokenWords("Subject और verb का number, 2 rules.");
+    expect(w.map((x) => x.w)).toEqual(["Subject", "और", "verb", "का", "number", "2", "rules"]);
+    expect(w[1]!.at).toBe(8);
+  });
+});

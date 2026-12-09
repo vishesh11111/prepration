@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useId, useState, type ReactNode, type RefObject } from "react";
 import clsx from "clsx";
-import { pause, resume, speakSegments, speakText, stop, subscribe, ttsSupported, type PlayerState } from "@/lib/tts";
+import { pause, resume, speakText, stop, subscribe, ttsSupported, type PlayerState } from "@/lib/tts";
+import { readElement, textOf } from "@/lib/readAlong";
+
+export { textOf };
 import { usePrefs, useT } from "./Prefs";
 
 export function usePlayer() {
@@ -14,8 +17,13 @@ export function usePlayer() {
  * 🔊 Listen button. Pass `text` (or `getText` for text computed on click).
  * Clicking again while it is speaking stops it.
  */
-export function ListenButton({ text, getText, label, labelHi, size = "sm", className, variant = "soft" }: {
-  text?: string; getText?: () => string; label?: string; labelHi?: string; size?: "xs" | "sm"; className?: string; variant?: "soft" | "solid" | "icon";
+export function ListenButton({ text, getText, readClosest, getTarget, label, labelHi, size = "sm", className, variant = "soft" }: {
+  text?: string; getText?: () => string;
+  /** read the page part around the button (e.g. "section") with the read-along highlight, instead of plain text */
+  readClosest?: string;
+  /** or read this element with the read-along highlight */
+  getTarget?: () => HTMLElement | null;
+  label?: string; labelHi?: string; size?: "xs" | "sm"; className?: string; variant?: "soft" | "solid" | "icon";
 }) {
   const id = useId();
   const player = usePlayer();
@@ -33,6 +41,8 @@ export function ListenButton({ text, getText, label, labelHi, size = "sm", class
       onClick={(e) => {
         e.stopPropagation();
         if (active) { stop(); return; }
+        const target = getTarget ? getTarget() : readClosest ? (e.currentTarget.closest(readClosest) as HTMLElement | null) : null;
+        if (target) { void readElement(target, speakOpts, id); return; }
         const value = getText ? getText() : text ?? "";
         if (value.trim()) void speakText(value, speakOpts, id);
       }}
@@ -58,41 +68,16 @@ export function ImportantNote({ title, children, speakText: say, className }: { 
     <aside className={clsx("important-note rounded-lg border-l-4 p-3", className)} role="note">
       <div className="mb-1 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-sm font-semibold"><span aria-hidden>⚠️</span>{title ?? t("Important", "ज़रूरी बात")}</div>
-        {say && <ListenButton text={say} size="xs" />}
+        {say && <ListenButton text={say} readClosest="aside" size="xs" />}
       </div>
       <div className="text-sm">{children}</div>
     </aside>
   );
 }
 
-const READABLE = "h1,h2,h3,h4,p,li,td,th,dt,dd,summary,label,blockquote,figcaption,[data-read]";
-
-/** Collects the visible text blocks of the open dialog (if any) or of <main>, in reading order. */
-function readableBlocks(): HTMLElement[] {
-  const dialog = document.querySelector<HTMLElement>("[role=dialog]");
-  const root = dialog ?? document.querySelector<HTMLElement>("main");
-  if (!root) return [];
-  const all = Array.from(root.querySelectorAll<HTMLElement>(READABLE));
-  const set = new Set(all);
-  return all.filter((el) => {
-    if (el.closest("pre, .code-block, [data-no-read], [aria-hidden=true], script, style")) return false;
-    if (!el.offsetParent && el.getClientRects().length === 0) return false;
-    // keep only the outermost readable element (a <p> inside an <li> is read with the <li>)
-    for (let p = el.parentElement; p && p !== root; p = p.parentElement) if (set.has(p)) return false;
-    return !!textOf(el).trim();
-  });
-}
-
 /** 🔊 icon that reads the text content of an element (used by every Card). */
 export function ListenElementButton({ target }: { target: RefObject<HTMLElement | null> }) {
-  return <ListenButton size="xs" variant="icon" getText={() => (target.current ? textOf(target.current) : "")} />;
-}
-
-/** Element text without nested buttons/inputs/code blocks. */
-export function textOf(el: HTMLElement): string {
-  const clone = el.cloneNode(true) as HTMLElement;
-  clone.querySelectorAll("button, input, select, textarea, pre, .code-block, [data-no-read], svg").forEach((n) => n.remove());
-  return (clone.innerText || clone.textContent || "").trim();
+  return <ListenButton size="xs" variant="icon" getTarget={() => target.current} />;
 }
 
 /** Header button: reads the current page (or open popup) aloud, highlighting each block. */
@@ -110,18 +95,8 @@ export function ReadPageButton() {
       className={clsx("rounded-lg border px-2.5 py-1.5 text-xs font-semibold", active ? "border-accent bg-accent text-accent-fg" : "border-accent/40 bg-accent/10 text-accent hover:bg-accent/20")}
       onClick={() => {
         if (active) { stop(); return; }
-        const blocks = readableBlocks();
-        let current: HTMLElement | null = null;
-        void speakSegments(blocks.map((el) => ({
-          text: textOf(el),
-          onStart: () => {
-            current?.classList.remove("tts-reading");
-            current = el;
-            el.classList.add("tts-reading");
-            el.scrollIntoView({ block: "center", behavior: "smooth" });
-          },
-          onEnd: () => el.classList.remove("tts-reading"),
-        })), speakOpts, "page").finally(() => current?.classList.remove("tts-reading"));
+        const root = document.querySelector<HTMLElement>("[role=dialog]") ?? document.querySelector<HTMLElement>("main");
+        if (root) void readElement(root, speakOpts, "page");
       }}
       aria-label={active ? t("Stop reading the page", "पेज पढ़ना रोकें") : t("Read this page aloud", "यह पेज सुनें")}
     >

@@ -146,7 +146,7 @@ export function LessonPlayer({ lesson, stepsDone, completed, mastery, prev, next
           )}
           {step === "deep" && (
             <Card title={t("Deep dive — how it works, syntax, examples, when to use, benefits, mistakes, interview answer", "गहराई से — कैसे काम करता है, सिंटैक्स, उदाहरण, कब इस्तेमाल करें, फ़ायदे, गलतियाँ, इंटरव्यू जवाब")}
-              listen={false} actions={lesson.deep ? <ListenButton text={deepB.text} variant="solid" label="Listen to full lesson" labelHi="पूरा लेसन सुनें" /> : undefined}>
+              listen={false} actions={lesson.deep ? <ListenButton text={deepB.text} readClosest="section" variant="solid" label="Listen to full lesson" labelHi="पूरा लेसन सुनें" /> : undefined}>
               <p className="mb-2 text-xs text-muted">{t("Tip: every section has its own 🔊 button. Yellow boxes are important.", "टिप: हर सेक्शन का अपना 🔊 बटन है। पीले बॉक्स ज़रूरी बातें हैं।")}</p>
               {lesson.deep && <LangSwitchBar lang={deepB.lang} hasHi={deepB.hasHi} setLang={deepB.setLang} />}
               {lesson.deep ? <div lang={deepB.lang}><Markdown text={deepB.text} /></div> : <p className="text-sm text-muted">Deep-dive content for this topic is being prepared. Use the key points, example and quiz in the next steps.</p>}

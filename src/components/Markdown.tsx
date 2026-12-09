@@ -54,7 +54,7 @@ const HEADING = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
 const HR = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
 const TABLE_SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 
-type Ctx = { k: number };
+type Ctx = { k: number; speak?: boolean };
 
 function isBlockStart(line: string): boolean {
   return FENCE.test(line) || HEADING.test(line) || HR.test(line) || /^\s*>/.test(line) || LIST_ITEM.test(line);
@@ -110,8 +110,25 @@ function parseBlocks(lines: string[], ctx: Ctx): ReactNode[] {
       const level = h[1]!.length;
       const content = renderInline(h[2]!, `h${ctx.k}`);
       const cls = level === 1 ? "md-h1" : level === 2 ? "md-h2" : level === 3 ? "md-h3" : "md-h4";
-      out.push(level <= 2 ? <h2 key={ctx.k++} className={cls}>{content}</h2> : level === 3 ? <h3 key={ctx.k++} className={cls}>{content}</h3> : <h4 key={ctx.k++} className={cls}>{content}</h4>);
+      const tag = level <= 2 ? <h2 className={cls}>{content}</h2> : level === 3 ? <h3 className={cls}>{content}</h3> : <h4 className={cls}>{content}</h4>;
       i++;
+      if (level < 3 || !ctx.speak) { out.push(<Fragment key={ctx.k++}>{tag}</Fragment>); continue; }
+      // a sub-heading ("### Rule 1 …") and everything under it, with its own 🔊 that reads only this part
+      const start = i;
+      let inFence = false;
+      while (i < lines.length) {
+        const l = lines[i]!;
+        if (FENCE.test(l)) inFence = !inFence;
+        else if (!inFence) { const hh = HEADING.exec(l); if (hh && hh[1]!.length <= level) break; }
+        i++;
+      }
+      const inner = parseBlocks(lines.slice(start, i), ctx);
+      out.push(
+        <section key={ctx.k++} className="md-sub">
+          <div className="flex items-center justify-between gap-2">{tag}<ListenButton readClosest="section" size="xs" variant="icon" /></div>
+          {inner}
+        </section>,
+      );
       continue;
     }
 
@@ -251,7 +268,7 @@ export function Markdown({ text: raw, speak = true }: { text: string; speak?: bo
   const text = fenceLooseBlocks(normalizeMd(raw));
   const sections = keepNotebookTogether(splitSections(text));
   const hasHeadings = sections.some((s) => s.heading);
-  const ctx: Ctx = { k: 0 };
+  const ctx: Ctx = { k: 0, speak };
   return (
     <div className="prose-lite text-sm">
       {sections.map((s, i) => {
@@ -259,7 +276,7 @@ export function Markdown({ text: raw, speak = true }: { text: string; speak?: bo
         if (!s.heading) {
           return (
             <Fragment key={i}>
-              {speak && !hasHeadings && text.length > 160 && <div className="float-right ml-2" data-no-read><ListenButton text={text} size="xs" /></div>}
+              {speak && !hasHeadings && text.length > 160 && <div className="float-right ml-2" data-no-read><ListenButton text={text} readClosest=".prose-lite" size="xs" /></div>}
               {body}
             </Fragment>
           );
@@ -276,7 +293,7 @@ export function Markdown({ text: raw, speak = true }: { text: string; speak?: bo
             <section key={i} className="notebook-box">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="md-h2">{title}</h2>
-                {speak && <ListenButton text={say} size="xs" variant="icon" />}
+                {speak && <ListenButton text={say} readClosest="section" size="xs" variant="icon" />}
               </div>
               {body}
             </section>
@@ -290,7 +307,7 @@ export function Markdown({ text: raw, speak = true }: { text: string; speak?: bo
           <section key={i}>
             <div className="flex items-center justify-between gap-2">
               <H className={s.level <= 2 ? "md-h2" : "md-h3"}>{title}</H>
-              {speak && <ListenButton text={say} size="xs" variant="icon" />}
+              {speak && <ListenButton text={say} readClosest="section" size="xs" variant="icon" />}
             </div>
             {body}
           </section>

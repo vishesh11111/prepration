@@ -170,19 +170,21 @@ async function fetchClip(text: string, lang: SpeakLang, gender: Gender): Promise
   }
 }
 
-function playClip(url: string, rate: number): Promise<boolean> {
+function playClip(url: string, rate: number, onProgress?: (fraction: number) => void): Promise<boolean> {
   return new Promise((resolve) => {
     const a = new Audio(url);
     a.playbackRate = Math.min(2, Math.max(0.5, rate));
     currentAudio = a;
-    const done = (ok: boolean) => { if (currentAudio === a) currentAudio = null; URL.revokeObjectURL(url); clipUrls.delete(url); resolve(ok); };
+    // the AI voice has no word timings: report how far the clip has played (for the read-along highlight)
+    const tick = onProgress ? setInterval(() => { if (a.duration > 0 && !a.paused) onProgress(Math.min(1, a.currentTime / a.duration)); }, 90) : undefined;
+    const done = (ok: boolean) => { clearInterval(tick); if (currentAudio === a) currentAudio = null; URL.revokeObjectURL(url); clipUrls.delete(url); resolve(ok); };
     a.onended = () => done(true);
     a.onerror = () => done(false);
     a.play().catch(() => done(false));
   });
 }
 
-function speakDeviceChunk(c: string, lang: SpeakLang, opts: SpeakOptions, pick: ReturnType<typeof pickBoth>): Promise<void> {
+function speakDeviceChunk(c: string, lang: SpeakLang, opts: SpeakOptions, pick: ReturnType<typeof pickBoth>, onChar?: (charIndex: number) => void): Promise<void> {
   return new Promise<void>((resolve) => {
     if (!deviceTts()) return resolve();
     const p = lang === "hi" && pick.hi.voice ? pick.hi : pick.en;
@@ -193,6 +195,7 @@ function speakDeviceChunk(c: string, lang: SpeakLang, opts: SpeakOptions, pick: 
     const t = setTimeout(resolve, 30000 + c.length * 120);          // never hang if the engine drops an event
     u.onend = () => { clearTimeout(t); resolve(); };
     u.onerror = () => { clearTimeout(t); resolve(); };
+    if (onChar) u.onboundary = (e) => { if (!e.name || e.name === "word") onChar(e.charIndex); };
     window.speechSynthesis.speak(u);
   });
 }
@@ -238,7 +241,14 @@ export function resume() {
  * Speaks a list of segments in order. Each segment may carry a callback that runs when it starts
  * (used by the page reader to highlight the element being read).
  */
-export async function speakSegments(segments: { text: string; onStart?: () => void; onEnd?: () => void }[], opts: SpeakOptions, id: string): Promise<void> {
+/** Words of a spoken chunk with their start position (letters, marks and digits — Hindi and English). */
+export function spokenWords(text: string): { w: string; at: number }[] {
+  return Array.from(text.matchAll(/[\p{L}\p{M}\p{N}]+/gu), (m) => ({ w: m[0], at: m.index ?? 0 }));
+}
+
+export type Segment = { text: string; onStart?: () => void; onEnd?: () => void; /** each word as it is spoken (read-along) */ onWord?: (word: string) => void };
+
+export async function speakSegments(segments: Segment[], opts: SpeakOptions, id: string): Promise<void> {
   if (!ttsSupported()) return;
   stop();
   const my = ++session;
@@ -276,7 +286,13 @@ export async function speakSegments(segments: { text: string; onStart?: () => vo
       const url = await clip(i);
       for (let k = i + 1; k <= i + 2 && k < items.length; k++) void clip(k);   // pre-load the next parts while this one plays
       if (my !== session) return;
-      if (url) spoken = await playClip(url, opts.rate);
+      if (url) {
+        const seg = segments[it.seg]!;
+        const words = seg.onWord ? spokenWords(it.text) : [];
+        let next = 0;
+        // play position → words reached so far (by characters, so long words take longer)
+        spoken = await playClip(url, opts.rate, seg.onWord ? (f) => { const upto = f * it.text.length; while (next < words.length && words[next]!.at <= upto) seg.onWord!(words[next++]!.w); } : undefined);
+      }
       if (!url && i === 0) {
         aiOk = false;
         pick = pickBoth(await voicesP, opts);
@@ -286,7 +302,9 @@ export async function speakSegments(segments: { text: string; onStart?: () => vo
     }
     if (!spoken && my === session) {
       if (!pick.en.voice && !pick.hi.voice && deviceTts()) pick = pickBoth(await voicesP, opts);
-      await speakDeviceChunk(it.text, it.lang, opts, pick);
+      const seg = segments[it.seg]!;
+      const words = seg.onWord ? spokenWords(it.text) : [];
+      await speakDeviceChunk(it.text, it.lang, opts, pick, seg.onWord ? (ci) => { const w = [...words].reverse().find((x) => x.at <= ci); if (w) seg.onWord!(w.w); } : undefined);
     }
     if (it.last) segments[it.seg]!.onEnd?.();
   }

@@ -73,10 +73,10 @@ export function Chat({ threadId, mode, topicId, starter, speechLang, height = 46
         )}
         <div className="space-y-3">
           {msgs.map((m, i) => (
-            <div key={m.id ?? `p${i}`} className={m.role === "user" ? "ml-8 rounded-lg bg-accent/10 p-3" : "mr-8 rounded-lg border border-border bg-panel-2 p-3"}>
+            <div key={m.id ?? `p${i}`} data-msg className={m.role === "user" ? "ml-8 rounded-lg bg-accent/10 p-3" : "mr-8 rounded-lg border border-border bg-panel-2 p-3"}>
               <div className="mb-1 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase text-muted">{m.role === "user" ? t("You", "आप") : t("Instructor", "इंस्ट्रक्टर")}</span>
-                {m.role === "assistant" && <ListenButton text={m.content} size="xs" />}
+                <span data-no-read className="text-[11px] font-semibold uppercase text-muted">{m.role === "user" ? t("You", "आप") : t("Instructor", "इंस्ट्रक्टर")}</span>
+                {m.role === "assistant" && <ListenButton text={m.content} readClosest="[data-msg]" size="xs" />}
               </div>
               {m.role === "assistant" ? <Markdown text={m.content} /> : <p className="whitespace-pre-wrap text-sm">{m.content}</p>}
             </div>
