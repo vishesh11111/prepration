@@ -12,7 +12,7 @@ export default function LoginPage() {
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
   const [needsSetup, setNeedsSetup] = useState(false);
-
+// 
   useEffect(() => {
     api<{ needsSetup: boolean; authenticated: boolean }>("/api/auth/status").then((s) => {
       if (s.needsSetup) router.replace("/setup");
