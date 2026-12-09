@@ -1,0 +1,112 @@
+"use client";
+import { useState } from "react";
+import clsx from "clsx";
+import { useT } from "./Prefs";
+
+/**
+ * Interactive study blocks written by the AI teacher, shown wherever an answer is shown
+ * (AI box, notebook, notes):  ```flashcards ("front :: back" per line)  and  ```quiz (Q: / A)–E) / Answer: X | reason).
+ */
+export type Card = { front: string; back: string };
+export type Question = { q: string; options: string[]; answer: number; reason: string; tag?: string };
+
+export function parseCards(body: string): Card[] {
+  return body.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.includes("::")).map((l) => {
+    const i = l.indexOf("::");
+    return { front: l.slice(0, i).replace(/^[-*\d.)\s]+/, "").trim(), back: l.slice(i + 2).trim() };
+  }).filter((c) => c.front && c.back);
+}
+
+export function parseQuiz(body: string): Question[] {
+  const out: Question[] = [];
+  for (const chunk of body.split(/\n\s*\n/)) {
+    const lines = chunk.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const qLine = lines.find((l) => /^(Q\d*[:.)]|\d+[.)])\s*/i.test(l));
+    const opts = lines.filter((l) => /^[A-E][).:]\s+/.test(l)).map((l) => l.replace(/^[A-E][).:]\s+/, ""));
+    const ans = lines.find((l) => /^(Answer|Ans|उत्तर)\s*[:：]/i.test(l));
+    if (!qLine || opts.length < 2 || !ans) continue;
+    const m = /[:：]\s*\(?([A-E])\)?\s*(?:[|—–-]\s*)?(.*)$/i.exec(ans);
+    if (!m) continue;
+    const answer = "ABCDE".indexOf(m[1]!.toUpperCase());
+    if (answer >= opts.length) continue;
+    let q = qLine.replace(/^(Q\d*[:.)]|\d+[.)])\s*/i, "");
+    // "[IBPS SO · Prelims · Error spotting · Moderate · 40 s] question" → tag shown as a chip
+    const tm = /^\[([^\]]{2,120})\]\s*/.exec(q);
+    const tag = tm ? tm[1]!.trim() : undefined;
+    if (tm) q = q.slice(tm[0].length);
+    // lines between the question and the options (e.g. "(A) Each of the boys / (B) have done …") belong to the question
+    const qi = lines.indexOf(qLine), oi = lines.findIndex((l) => /^[A-E][).:]\s+/.test(l));
+    if (oi > qi + 1) q = [q, ...lines.slice(qi + 1, oi)].join(String.fromCharCode(10));
+    out.push({ q, options: opts, answer, reason: (m[2] ?? "").replace(/^\|\s*/, "").replace(/^(reason|कारण|explanation)\s*[:：]\s*/i, "").trim(), tag });
+  }
+  return out;
+}
+
+
+export function Flashcards({ cards }: { cards: Card[] }) {
+  const t = useT();
+  const [open, setOpen] = useState<Set<number>>(new Set());
+  const flip = (i: number) => setOpen((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; });
+  return (
+    <div className="my-3">
+      <div className="mb-1.5 flex items-center justify-between text-[12px] text-muted">
+        <span>🃏 {t(`${cards.length} flashcards — tap a card to see the answer`, `${cards.length} flashcards — उत्तर देखने के लिए card पर tap करें`)}</span>
+        <button className="font-semibold text-accent hover:underline" onClick={() => setOpen(open.size === cards.length ? new Set() : new Set(cards.map((_, i) => i)))}>{open.size === cards.length ? t("Hide all", "सब छिपाएँ") : t("Show all", "सब दिखाएँ")}</button>
+      </div>
+      <div className="grid gap-2 @container sm:grid-cols-2">
+        {cards.map((c, i) => (
+          <button key={i} onClick={() => flip(i)} className={clsx("min-h-[78px] rounded-xl border p-3 text-left text-[13.5px] leading-snug transition", open.has(i) ? "border-ok/50 bg-ok/10" : "border-border bg-panel-2 hover:border-accent/50")}>
+            <div className="mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-muted">{open.has(i) ? t("Answer", "उत्तर") : `${t("Card", "Card")} ${i + 1}`}</div>
+            {open.has(i) ? c.back : c.front}
+            {!open.has(i) && <span className="mt-1 hidden border-t border-border pt-1 print:block">→ {c.back}</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Quiz({ questions }: { questions: Question[] }) {
+  const t = useT();
+  const [picked, setPicked] = useState<Record<number, number>>({});
+  const done = Object.keys(picked).length;
+  const score = questions.filter((q, i) => picked[i] === q.answer).length;
+  return (
+    <div className="my-3 rounded-xl border border-border bg-panel-2/60 p-3">
+      <div className="mb-2 flex items-center justify-between text-[12px]">
+        <span className="font-semibold">📝 {t("Quiz — tap your answer", "Quiz — अपना उत्तर चुनें")}</span>
+        <span className="text-muted">{done ? t(`Score ${score}/${done}`, `Score ${score}/${done}`) : `${questions.length} ${t("questions", "प्रश्न")}`}</span>
+      </div>
+      <ol className="!m-0 !list-none space-y-3 !pl-0">
+        {questions.map((q, i) => {
+          const p = picked[i];
+          return (
+            <li key={i}>
+              {q.tag && <div className="mb-1 flex flex-wrap gap-1">{q.tag.split(/\s*[·|]\s*/).filter(Boolean).map((x, j) => <span key={j} className={clsx("rounded-full px-2 py-0.5 text-[10.5px] font-semibold", j === 0 ? "bg-accent text-accent-fg" : "bg-accent/10 text-accent")}>{x}</span>)}</div>}
+              <div className="whitespace-pre-line text-[13.5px] font-semibold leading-snug">{i + 1}. {q.q}</div>
+              <div className="mt-1.5 grid gap-1.5">
+                {q.options.map((o, k) => {
+                  const show = p !== undefined;
+                  return (
+                    <button key={k} disabled={show} onClick={() => setPicked((x) => ({ ...x, [i]: k }))}
+                      className={clsx("rounded-lg border px-2.5 py-1.5 text-left text-[13px] transition",
+                        !show && "border-border bg-panel hover:border-accent",
+                        show && k === q.answer && "border-ok bg-ok/15 font-semibold",
+                        show && k === p && k !== q.answer && "border-bad bg-bad/10",
+                        show && k !== p && k !== q.answer && "border-border bg-panel opacity-60")}>
+                      <span className="mr-1.5 font-semibold">{"ABCDE"[k]})</span>{o}
+                    </button>
+                  );
+                })}
+              </div>
+              {p === undefined && <div className="mt-1 hidden text-[12.5px] print:block">{t("Answer", "उत्तर")}: {"ABCDE"[q.answer]}{q.reason ? ` — ${q.reason}` : ""}</div>}
+              {p !== undefined && <div className={clsx("mt-1 text-[12.5px]", p === q.answer ? "text-ok" : "text-bad")}>{p === q.answer ? "✓ " + t("Correct", "सही") : "✗ " + t(`Answer: ${"ABCDE"[q.answer]}`, `उत्तर: ${"ABCDE"[q.answer]}`)}{q.reason ? ` — ${q.reason}` : ""}</div>}
+            </li>
+          );
+        })}
+      </ol>
+      {done === questions.length && done > 0 && <button className="mt-3 text-[12px] font-semibold text-accent hover:underline" onClick={() => setPicked({})}>↺ {t("Try again", "फिर से करें")}</button>}
+    </div>
+  );
+}
+

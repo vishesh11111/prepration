@@ -5,7 +5,10 @@
  */
 export function normalizeMd(text: string): string {
   let fence: string | null = null;
-  return (text ?? "").replace(/\r\n?/g, "\n").split("\n").map((line) => {
+  const src = (text ?? "").replace(/\r\n?/g, "\n")
+    // "```" on one line and "flashcards" / "quiz" on the next → one opening fence
+    .replace(/^([ \t]*```)[ \t]*\n[ \t]*(flashcards|quiz)[ \t]*$/gim, "$1$2");
+  return src.split("\n").map((line) => {
     const f = /^\s*(`{3,}|~{3,})/.exec(line);
     if (f) { fence = fence ? (line.trim().startsWith(fence) ? null : fence) : f[1]!.slice(0, 3); return line; }
     if (fence) return line;

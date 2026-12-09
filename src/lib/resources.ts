@@ -17,7 +17,7 @@ type ResourceDef = { delegate: () => Delegate; create: ZodTypeAny; update: ZodTy
 const s = (max = 5000) => z.string().max(max);
 
 const note = z.object({
-  title: s(200).min(1), body: s(50000).default(""), tags: z.array(s(40)).max(20).default([]),
+  title: s(200).min(1), body: s(400000).default(""), tags: z.array(s(40)).max(20).default([]),
   url: z.union([z.literal(""), z.string().url().max(1000)]).default(""), topicId: s(100).nullable().optional(),
   pinned: z.boolean().default(false), bookmark: z.boolean().default(false),
 });

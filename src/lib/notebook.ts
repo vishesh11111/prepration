@@ -6,7 +6,7 @@ export type QA = { q: string; a: string };
 export type ChatMsg = { role: string; content: string };
 
 const TITLE_MAX = 200;
-const BODY_MAX = 50_000;
+const BODY_MAX = 390_000; // a full AI lesson with flashcards + quiz is 20–50k characters; several fit in one notebook note
 
 /** Pairs a chat history into question → answer items (consecutive user messages are merged). */
 export function pairChat(history: ChatMsg[]): QA[] {

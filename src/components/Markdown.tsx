@@ -5,6 +5,8 @@ import { MermaidView } from "./MermaidView";
 import { ImportantNote, ListenButton } from "./Speak";
 import { usePrefs } from "./Prefs";
 import { normalizeMd } from "@/lib/mdNormalize";
+import { fenceLooseBlocks } from "@/lib/ai/lessonParts";
+import { Flashcards, parseCards, parseQuiz, Quiz } from "./StudyBlocks";
 
 export { normalizeMd };
 
@@ -86,7 +88,11 @@ function parseBlocks(lines: string[], ctx: Ctx): ReactNode[] {
         i++;
       }
       const body = code.join("\n").replace(/\s+$/, "");
-      if ((fence[3] ?? "").toLowerCase() === "mermaid") {
+      const lang = (fence[3] ?? "").toLowerCase();
+      // the AI teacher's study blocks are interactive everywhere (AI box, notebook, notes)
+      if (lang === "flashcards") { const cards = parseCards(body); if (cards.length) { out.push(<Flashcards key={ctx.k++} cards={cards} />); continue; } }
+      if (lang === "quiz") { const questions = parseQuiz(body); if (questions.length) { out.push(<Quiz key={ctx.k++} questions={questions} />); continue; } }
+      if (lang === "mermaid") {
         out.push(
           <div key={ctx.k++} className="my-2">
             <MermaidView source={body} />
@@ -242,7 +248,7 @@ export function keepNotebookTogether(sections: Section[]): Section[] {
 
 export function Markdown({ text: raw, speak = true }: { text: string; speak?: boolean }) {
   const { prefs } = usePrefs();
-  const text = normalizeMd(raw);
+  const text = fenceLooseBlocks(normalizeMd(raw));
   const sections = keepNotebookTogether(splitSections(text));
   const hasHeadings = sections.some((s) => s.heading);
   const ctx: Ctx = { k: 0 };

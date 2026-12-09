@@ -80,7 +80,7 @@ function NotePreview({ body }: { body: string }) {
   const nb = parseNotebook(body);
   if (!nb) return <div className="max-h-48 overflow-hidden"><Markdown text={body} /></div>;
   const first = nb.items[0]!;
-  const plain = first.a.replace(/(```|~~~)[\s\S]*?(\1|$)/g, "\n[code]\n")
+  const plain = first.a.replace(/(```|~~~)[ \t]*(\w*)[\s\S]*?(\1|$)/g, (_m, _f, lang: string) => (lang === "flashcards" ? "\n🃏 Flashcards\n" : lang === "quiz" ? "\n📝 Quiz\n" : "\n[code]\n"))
     .split("\n").filter((l) => !/^\s*\|/.test(l))                 // tables are skipped in the preview
     .join(" ").replace(/[#*_`>]/g, "").replace(/\s+/g, " ").trim();
   return (

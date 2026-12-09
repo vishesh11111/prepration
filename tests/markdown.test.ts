@@ -74,3 +74,17 @@ describe("AI Markdown slips", () => {
     expect(normalizeMd(code)).toBe(code);
   });
 });
+
+describe("study blocks everywhere (notebook, notes)", () => {
+  const N = String.fromCharCode(10);
+  it("draws flashcards and quiz from Markdown, also loose or split-fence ones", () => {
+    const fenced = html(["## 9. Flashcards", "```flashcards", "noun :: naming word", "```", "## 10. Quiz", "```quiz", "Q: [IBPS · Easy] Pick the noun", "A) run", "B) Delhi", "Answer: B | proper noun", "```"].join(N));
+    expect(fenced).toContain("flashcards — ");
+    expect(fenced).toContain("Quiz — ");
+    expect(fenced).not.toContain("```");
+    const split = html(["## 9. Flashcards", "```", "flashcards", "verb :: action word", "```"].join(N));
+    expect(split).toContain("flashcards — ");
+    const loose = html(["## 10. Quiz", "Q: Pick the noun", "A) run", "B) Delhi", "Answer: B | proper noun"].join(N));
+    expect(loose).toContain("Quiz — ");
+  });
+});
