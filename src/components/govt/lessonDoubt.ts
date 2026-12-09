@@ -58,7 +58,7 @@ export function lessonDoubtOpts(topicId: string, lesson: number, exams: ExamId[]
   return {
     mode: "exam_doubt",
     topicId,
-    threadPrefix: `doubt3:${topicId}:${lesson}`,
+    threadPrefix: `doubt4:${topicId}:${lesson}`,
     title: `${topic.name}`,
     subtitle: `${SUBJECT[topic.subject].name} · ${t("Lesson", "Lesson")} ${lesson + 1}/${steps.length}: ${steps[lesson]}`,
     context,

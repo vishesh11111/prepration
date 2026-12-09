@@ -30,7 +30,7 @@ export function needsRewrite(text: string, lang: UiLang): boolean {
 }
 
 const REWRITE: Record<UiLang, string> = {
-  hi: "Rewrite the student's text in \"हिंदी + English\": simple Hindi sentences in Devanagari script, with every technical/exam term, formula, abbreviation, product name and code kept in English letters (e.g. \"Cloze test में पहले पूरा passage पढ़ो\"). Keep the meaning, Markdown structure, headings, bullet points, tables and code blocks exactly; inside ```flashcards and ```quiz blocks keep the line format (\"front :: back\", \"Q:\", \"A)\"–\"D)\", \"Answer: X | reason\") and translate only the words. Never shorten or drop a section. Output only the rewritten text.",
+  hi: "Rewrite the student's text in \"हिंदी + English\": simple Hindi sentences in Devanagari script, with every technical/exam term, formula, abbreviation, product name and code kept in English letters (e.g. \"Cloze test में पहले पूरा passage पढ़ो\"). Keep the meaning, Markdown structure, headings, bullet points, tables and code blocks exactly; inside ```flashcards and ```quiz blocks keep the line format (\"front :: back\", \"Q:\", \"A)\"–\"D)\", \"Answer: X | reason\") and translate only the words. In English-language (grammar / vocabulary) lessons keep the English example sentences in English and explain them in Hindi. Rule labels become e.g. **नियम (Rule):**, **क्यों / कैसे सोचें:**, **✓ सही Example:**, **✗ ग़लत:**, **Exam trap:**. Never shorten or drop a section. Output only the rewritten text.",
   en: "Rewrite the student's text in clear, simple English. Keep the meaning, Markdown structure, headings, bullet points and code blocks exactly; inside ```flashcards and ```quiz blocks keep the line format. Never shorten or drop a section. Output only the rewritten text.",
 };
 
@@ -42,15 +42,61 @@ export function keepsBlocks(original: string, fixed: string): boolean {
   return fences(fixed) >= fences(original) && blocks(fixed) >= blocks(original) && fixed.length >= original.length * 0.6;
 }
 
-/** aiChat + language guarantee. `mode` english is a practice conversation (mixed on purpose) and are left as they are. */
+
+const NL = "\n";
+
+/** Splits an answer before each "## " heading (headings inside code blocks are ignored). */
+export function splitTopSections(text: string): string[] {
+  const out: string[] = [];
+  let cur: string[] = [];
+  let inFence = false;
+  for (const line of text.split(NL)) {
+    if (/^\s*```/.test(line)) inFence = !inFence;
+    if (!inFence && /^##\s/.test(line) && cur.some((l) => l.trim())) { out.push(cur.join(NL)); cur = []; }
+    cur.push(line);
+  }
+  if (cur.length) out.push(cur.join(NL));
+  return out;
+}
+
+/** Hindi share of one section; flashcards / quiz blocks count as text (the student reads them), code does not. */
+export function sectionShare(section: string): number | null {
+  return devanagariShare(section.replace(/```(flashcards|quiz)[^\n]*\n([\s\S]*?)(```|$)/gi, "$2"));
+}
+
+/**
+ * Which sections must be rewritten. With Hindi selected: every section that is (almost) all English —
+ * a long answer can be Hindi on average while one section (e.g. the notebook notes) came out in English.
+ */
+export function sectionsToRewrite(sections: string[], lang: UiLang): number[] {
+  const out: number[] = [];
+  sections.forEach((sec, i) => {
+    const share = sectionShare(sec);
+    if (share === null) return;
+    if (lang === "hi" ? share < 0.25 : share > 0.3) out.push(i);
+  });
+  return out;
+}
+
+/** aiChat + language guarantee. `mode` english is a practice conversation (mixed on purpose) and is left as it is. */
 export async function aiReply(system: string, messages: ChatTurn[], lang: UiLang, opts: { maxTokens?: number; mode?: string } = {}): Promise<string> {
   const reply = await aiChat(system, messages, { maxTokens: opts.maxTokens });
-  if (opts.mode === "english" || !needsRewrite(reply, lang)) return reply;
-  try {
-    const fixed = await aiChat(REWRITE[lang], [{ role: "user", content: reply }], { maxTokens: Math.min(14000, (opts.maxTokens ?? 4000) + 2000) });
-    return keepsBlocks(reply, fixed) ? fixed : reply;
-  } catch (err) {
-    logger.warn("language rewrite failed", { error: err instanceof Error ? err.message : String(err) });
-    return reply;
-  }
+  if (opts.mode === "english") return reply;
+  const sections = splitTopSections(reply);
+  const todo = sectionsToRewrite(sections, lang);
+  if (!todo.length) return reply;
+  // each wrong-language section is rewritten on its own, in parallel: short calls, nothing gets cut off,
+  // and a section whose rewrite loses a block simply stays as it was
+  const fixed = await Promise.all(sections.map(async (sec, i) => {
+    if (!todo.includes(i)) return sec;
+    try {
+      const raw = await aiChat(REWRITE[lang], [{ role: "user", content: sec }], { maxTokens: 5000 });
+      const out = raw.replace(/^```(?:markdown|md)?\s*\n([\s\S]*?)\n```\s*$/i, "$1");
+      return keepsBlocks(sec, out) ? out : sec;
+    } catch (err) {
+      logger.warn("language rewrite failed", { error: err instanceof Error ? err.message : String(err) });
+      return sec;
+    }
+  }));
+  return fixed.join(NL);
 }

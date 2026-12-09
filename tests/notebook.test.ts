@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { notebookBody, notebookTitle, pairChat, questionHeadline } from "@/lib/notebook";
 import { languageRule, uiLangFrom } from "@/lib/ai/lang";
-import { devanagariShare, keepsBlocks, needsRewrite } from "@/lib/ai/respond";
+import { devanagariShare, keepsBlocks, needsRewrite, sectionsToRewrite, splitTopSections } from "@/lib/ai/respond";
 import { buildSystemPrompt } from "@/lib/ai/prompts";
 
 describe("save to notebook", () => {
@@ -106,5 +106,21 @@ describe("notebook note reader (parseNotebook)", () => {
     expect(keepsBlocks(original, original.replace("text", "शब्द"))).toBe(true);
     expect(keepsBlocks(original, head.join("\n"))).toBe(false);
     expect(keepsBlocks(original, "")).toBe(false);
+  });
+});
+
+describe("per-section language check", () => {
+  const hindi = "## 1. Simple explanation\nSubject और verb का number हमेशा एक जैसा होना चाहिए। जब subject एक हो तो verb भी singular होता है, जैसे The bird sings में bird एक है इसलिए sings आता है।";
+  const english = "## 5. Write this in your notebook\n### Rule 1: Singular Subject\n- **Rule:** Singular subject takes a singular verb.\n- **Why / how to think:** The subject's number determines the verb's form.\n- **✓ Example:** \"The bird sings.\"\n- **Exception / exam trap:** If using each or every, the verb is still singular.";
+  it("finds an English notebook section inside a Hindi answer", () => {
+    const answer = [hindi, hindi.replace("1. Simple", "2. Deep"), hindi.replace("1. Simple", "3. Solved"), english].join("\n\n");
+    expect(needsRewrite(answer, "hi")).toBe(false);          // the whole answer looks Hindi on average …
+    const parts = splitTopSections(answer);
+    expect(parts).toHaveLength(4);
+    expect(sectionsToRewrite(parts, "hi")).toEqual([3]);      // … but the notebook section is caught
+    expect(sectionsToRewrite(parts, "en")).toEqual([0, 1, 2]);
+  });
+  it("does not split on headings inside code blocks", () => {
+    expect(splitTopSections(["## A", "```md", "## not a heading", "```", "## B"].join("\n"))).toHaveLength(2);
   });
 });
