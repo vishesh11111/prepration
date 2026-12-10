@@ -7,6 +7,7 @@ import { usePrefs } from "./Prefs";
 import { normalizeMd } from "@/lib/mdNormalize";
 import { fenceLooseBlocks } from "@/lib/ai/lessonParts";
 import { Flashcards, parseCards, parseQuiz, Quiz } from "./StudyBlocks";
+import { MathTex } from "./MathTex";
 
 export { normalizeMd };
 
@@ -21,7 +22,26 @@ export { normalizeMd };
 
 const INLINE_RE = /(`+)([\s\S]*?[^`])\1(?!`)|\*\*([^*]+)\*\*|__([^_]+)__|~~([^~]+)~~|\*([^*\s][^*]*?)\*|(?<![\w])_([^_\s][^_]*?)_(?![\w])|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
 
+/** Inline formulas: \( … \), a one-line \[ … \], or $ … $ that really is math (has \, ^, _ or {). */
+const MATH_INLINE = /\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]|\$([^$\n]*[\\^_{][^$\n]*)\$/g;
+/** A line that opens a display formula: "\[", "$$", or a lone "[" (the AI sometimes drops the backslash). */
+const MATH_OPEN = /^\s*(\\\[|\$\$|\[\s*$)/;
+
 export function renderInline(text: string, keyPrefix = "i"): ReactNode[] {
+  if (!/\\\(|\\\[|\$/.test(text)) return renderPlainInline(text, keyPrefix);
+  const out: ReactNode[] = [];
+  let last = 0, k = 0;
+  for (const m of text.matchAll(MATH_INLINE)) {
+    const idx = m.index ?? 0;
+    if (idx > last) out.push(...renderPlainInline(text.slice(last, idx), `${keyPrefix}-t${k}`));
+    out.push(<MathTex key={`${keyPrefix}-m${k++}`} tex={m[1] ?? m[2] ?? m[3] ?? ""} />);
+    last = idx + m[0].length;
+  }
+  if (last < text.length) out.push(...renderPlainInline(text.slice(last), `${keyPrefix}-t${k}`));
+  return out;
+}
+
+function renderPlainInline(text: string, keyPrefix = "i"): ReactNode[] {
   const out: ReactNode[] = [];
   let last = 0;
   let k = 0;
@@ -56,8 +76,31 @@ const TABLE_SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 
 type Ctx = { k: number; speak?: boolean };
 
+/** Reads a display formula starting at line i; null when it is not one (then the line is normal text). */
+function readMathBlock(lines: string[], i: number): { tex: string; next: number } | null {
+  const first = lines[i]!.trim();
+  const one = /^\\\[([\s\S]+)\\\]$/.exec(first) ?? /^\$\$([\s\S]+)\$\$$/.exec(first);
+  if (one) return { tex: one[1]!, next: i + 1 };
+  const kind = first.startsWith("\\[") ? "\\]" : first.startsWith("$$") ? "$$" : first === "[" ? "]" : null;
+  if (!kind) return null;
+  const body: string[] = [first.slice(kind === "]" ? 1 : 2)];
+  for (let j = i + 1; j < lines.length && j < i + 40; j++) {
+    const l = lines[j]!;
+    const at = kind === "]" ? (l.trim() === "]" ? l.indexOf("]") : -1) : l.indexOf(kind);
+    if (at >= 0) {
+      body.push(l.slice(0, at));
+      const tex = body.join("\n").trim();
+      // a bare [ … ] only counts as a formula when it holds LaTeX commands
+      if (!tex || (kind === "]" && !/\\[a-zA-Z]/.test(tex))) return null;
+      return { tex, next: j + 1 };
+    }
+    body.push(l);
+  }
+  return null;
+}
+
 function isBlockStart(line: string): boolean {
-  return FENCE.test(line) || HEADING.test(line) || HR.test(line) || /^\s*>/.test(line) || LIST_ITEM.test(line);
+  return FENCE.test(line) || HEADING.test(line) || HR.test(line) || /^\s*>/.test(line) || LIST_ITEM.test(line) || MATH_OPEN.test(line);
 }
 
 function splitRow(row: string): string[] {
@@ -103,6 +146,12 @@ function parseBlocks(lines: string[], ctx: Ctx): ReactNode[] {
         out.push(<CodeBlock key={ctx.k++} code={body} lang={fence[3]} />);
       }
       continue;
+    }
+
+    // display formula: \[ … \] or $$ … $$ (one line or several), or a bare [ … ] block holding LaTeX
+    if (MATH_OPEN.test(line)) {
+      const math = readMathBlock(lines, i);
+      if (math) { out.push(<MathTex key={ctx.k++} tex={math.tex} display />); i = math.next; continue; }
     }
 
     const h = HEADING.exec(line);
@@ -208,6 +257,7 @@ function parseBlocks(lines: string[], ctx: Ctx): ReactNode[] {
     if (para.length) {
       out.push(<p key={ctx.k++}>{para.map((p, j) => <Fragment key={j}>{j > 0 && <br />}{renderInline(p, `p${ctx.k}-${j}`)}</Fragment>)}</p>);
     } else {
+      out.push(<p key={ctx.k++}>{renderInline(lines[i]!.trim(), `p${ctx.k}`)}</p>); // a line that only looked like a block start
       i++;
     }
   }

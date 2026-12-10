@@ -88,3 +88,35 @@ describe("study blocks everywhere (notebook, notes)", () => {
     expect(loose).toContain("Quiz — ");
   });
 });
+
+describe("math formulas", () => {
+  const sample = String.raw`### 2.1 Simple Percentage
+प्रतिशत परिवर्तन को एक फार्मूला से व्यक्त किया जा सकता है:
+\[
+\text{Percentage Change} = \frac{\text{New} - \text{Old}}{\text{Old}} \times 100
+\]
+
+उदाहरण: inline \(a^2 + b^2\) and $\frac{1}{2}$ but $5 and $10 stay text.
+[
+\text{Net} = a + b + \frac{a \times b}{100}
+]
+[
+just a bracket
+]`;
+  it("draws display and inline formulas with KaTeX, keeps prices and plain brackets as text", () => {
+    const out = html(sample);
+    expect((out.match(/class="math-block/g) ?? []).length).toBe(2);
+    expect((out.match(/class="math-inline/g) ?? []).length).toBe(2);
+    expect(out).toContain("katex");
+    expect(out).not.toContain(String.raw`\frac`);
+    expect(out).toContain("$5 and $10 stay text");
+    expect(out).toContain("just a bracket");
+  });
+  it("speaks formulas as words", async () => {
+    const { texToSpeech, speakMathIn } = await import("@/lib/mathSpeech");
+    expect(texToSpeech(String.raw`\text{Percentage Change} = \frac{250 - 200}{200} \times 100 = 25\%`)).toBe("Percentage Change equals 250 minus 200, divided by 200, times 100 equals 25 percent");
+    expect(texToSpeech("a^2 + b^{n}")).toBe("a squared plus b to the power n");
+    expect(speakMathIn(String.raw`So \(x^3\) here`)).toBe("So x cubed here");
+  });
+});
+

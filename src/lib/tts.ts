@@ -11,6 +11,8 @@
  * - Markdown, code, URLs and symbols are cleaned so the voice reads naturally.
  */
 
+import { speakMathIn } from "./mathSpeech";
+
 export type Gender = "female" | "male";
 export type SpeakLang = "en" | "hi";
 export type SpeakOptions = { gender: Gender; rate: number; voiceEn?: string; voiceHi?: string; uiLang: SpeakLang; engine?: "ai" | "device" };
@@ -67,7 +69,7 @@ export function pickVoice(voices: SpeechSynthesisVoice[], lang: SpeakLang, gende
 /** Turns Markdown/UI text into something pleasant to listen to. */
 export function cleanForSpeech(text: string, uiLang: SpeakLang = "en"): string {
   const codeNote = uiLang === "hi" ? " कोड का उदाहरण स्क्रीन पर देखें. " : " See the code example on screen. ";
-  return text
+  return speakMathIn(text)                                    // formulas → words first
     .replace(/(```|~~~)[\s\S]*?(\1|$)/g, codeNote)           // fenced code
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")                  // links → text
